@@ -1,0 +1,927 @@
+/* Project presentation follows unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
+
+:root,
+.room-share-gate {
+  --rr-scheme: light;
+  --rr-bg: #f5f4ef;
+  --rr-panel: #fdfcf8;
+  --rr-raised: #eeede6;
+  --rr-border: #d9d8ce;
+  --rr-ink: #242622;
+  --rr-copy: #4b5048;
+  --rr-muted: #5d635b;
+  --rr-accent: #2f5948;
+  --rr-on-accent: #ffffff;
+  --rr-active: #e2ebe1;
+  --rr-control-border: #7b8378;
+  --rr-warm: #faf0e1;
+  --rr-caution: #88401e;
+  --rr-sans: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --rr-serif: Georgia, "Noto Serif TC", "Songti TC", PMingLiU, serif;
+}
+
+html[data-studio-theme="dark"] {
+  --rr-scheme: dark;
+  --rr-bg: #191a18;
+  --rr-panel: #20211e;
+  --rr-raised: #282b26;
+  --rr-border: #393b35;
+  --rr-ink: #efeee7;
+  --rr-copy: #c8c9bd;
+  --rr-muted: #a9ada0;
+  --rr-accent: #a9c7b3;
+  --rr-on-accent: #17241b;
+  --rr-active: #303d33;
+  --rr-control-border: #666b61;
+  --rr-warm: #362c23;
+  --rr-caution: #efbf96;
+}
+
+@media screen {
+  html[data-studio-theme] {
+    color-scheme: var(--rr-scheme);
+  }
+
+  /* The embedded readers ship with a legacy night stylesheet. Resolve its
+     blanket paint here before applying the rules for individual controls. */
+  html body:where(.room-root, .room-ticket) {
+    --ink: var(--rr-ink);
+    --muted: var(--rr-muted);
+    --bg: var(--rr-bg);
+    --card: var(--rr-panel);
+    --line: var(--rr-border);
+    --nav: var(--rr-panel);
+    background: var(--rr-bg) !important;
+    color: var(--rr-ink) !important;
+  }
+
+  body:where(.room-root, .room-ticket)
+    :where(main, section, article, aside, header, footer, nav, div, details, summary, blockquote, th, td) {
+    background-color: transparent !important;
+  }
+
+  body:where(.room-root, .room-ticket)
+    :where(main, section, article, aside, header, footer, nav, div, details, summary, p, li, h1, h2, h3, h4,
+      h5, h6, span, strong, small, label, blockquote, td, th) {
+    color: var(--rr-ink) !important;
+    border-color: var(--rr-border) !important;
+  }
+
+  body:where(.room-root, .room-ticket) a {
+    color: var(--rr-accent) !important;
+  }
+
+  body:where(.room-root, .room-ticket) :where(button, select, textarea, input:not([type=range])) {
+    background: var(--rr-panel) !important;
+    color: var(--rr-ink) !important;
+    border-color: var(--rr-control-border) !important;
+  }
+
+  body:where(.room-root, .room-ticket) button:hover,
+  body:where(.room-root, .room-ticket) button.active {
+    background: var(--rr-raised) !important;
+  }
+
+  body:where(.room-root, .room-ticket) :focus-visible {
+    outline-color: var(--rr-accent) !important;
+  }
+
+  :is(html.room-share-gate body, body.room-share-gate) {
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    color-scheme: light;
+    background: var(--rr-bg);
+    color: var(--rr-ink);
+    font: 400 16px/1.65 var(--rr-sans);
+  }
+
+  .room-share-gate .room-share-card {
+    box-sizing: border-box;
+    width: min(100%, 512px);
+    max-width: 512px;
+    margin: 0;
+    padding: 28px;
+    border: 1px solid var(--rr-border);
+    border-top: 3px solid var(--rr-accent);
+    border-radius: 12px;
+    background: var(--rr-panel);
+  }
+
+  .room-share-card .room-share-name {
+    display: block;
+    margin-bottom: 16px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .room-share-card h1 {
+    margin: 0 0 8px;
+    color: var(--rr-ink);
+    font: 500 clamp(26px, 5vw, 34px)/1.3 var(--rr-serif);
+  }
+
+  .room-share-card p {
+    margin: 0;
+    color: var(--rr-copy);
+  }
+
+  .room-root > .reading-language-bar {
+    box-sizing: border-box;
+    justify-content: flex-end;
+    min-height: 52px;
+    padding: 4px 20px;
+    gap: 8px;
+    background: var(--rr-panel) !important;
+    color: var(--rr-ink) !important;
+    border-color: var(--rr-border) !important;
+  }
+
+  .room-root > .reading-language-bar .reading-language-label {
+    color: var(--rr-muted) !important;
+    font-size: 12px;
+  }
+
+  .room-root > .reading-language-bar [role="group"] {
+    gap: 0;
+    padding: 2px;
+    border-color: var(--rr-border) !important;
+    border-radius: 8px;
+    background: transparent !important;
+  }
+
+  .room-root > .reading-language-bar button {
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent !important;
+    color: var(--rr-copy) !important;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .room-root > .reading-language-bar button[aria-pressed="true"] {
+    background: var(--rr-active) !important;
+    color: var(--rr-accent) !important;
+  }
+
+  :is(.room-collection, #medicalResearch, #ticketResearch, #studioProject, #studioOffice) {
+    background: var(--rr-bg) !important;
+    color: var(--rr-ink) !important;
+    font-family: var(--rr-sans);
+    accent-color: var(--rr-accent);
+  }
+
+  body :where(.room-collection, #medicalResearch, #ticketResearch, #studioProject, #studioOffice)
+    :where(h1, h2, h3, h4, h5, h6, strong) {
+    color: var(--rr-ink) !important;
+  }
+
+  body :where(.room-collection, #medicalResearch, #ticketResearch, #studioProject, #studioOffice)
+    :where(p, li, dd, blockquote, label, small, figcaption, summary, span) {
+    color: var(--rr-copy) !important;
+  }
+
+  body :where(.room-collection, #medicalResearch, #ticketResearch, #studioProject, #studioOffice)
+    :where(a, [role="doc-noteref"]) {
+    color: var(--rr-accent) !important;
+    text-underline-offset: 4px;
+  }
+
+  body :where(.room-collection, #medicalResearch, #ticketResearch, #studioProject, #studioOffice)
+    :where(button, input:not([type=range]), select, textarea) {
+    border-color: var(--rr-control-border) !important;
+    border-radius: 8px;
+    background: var(--rr-panel) !important;
+    color: var(--rr-ink) !important;
+    font-weight: 500;
+  }
+
+  #medicalResearch {
+    --pm-ink: var(--rr-ink);
+    --pm-muted: var(--rr-muted);
+    --pm-bg: var(--rr-bg);
+    --pm-line: var(--rr-border);
+    --pm-paper: var(--rr-panel);
+    --pm-accent: var(--rr-active);
+  }
+
+  #ticketResearch {
+    --paper: var(--rr-bg);
+  }
+
+  body :where(.room-collection, #medicalResearch, #ticketResearch, #studioProject, #studioOffice)
+    :where(button:hover:not(:disabled), summary:hover) {
+    background: var(--rr-raised) !important;
+  }
+
+  :is(.room-collection, #medicalResearch, #ticketResearch, #studioProject, #studioOffice,
+      .room-election, .room-tote, .room-tote-design, .room-office, .room-share-gate)
+    :focus-visible {
+    outline: 2px solid var(--rr-accent) !important;
+    outline-offset: 3px !important;
+  }
+
+  body :where(.room-collection, #medicalResearch, #ticketResearch, #studioProject)
+    :where(table, .tablewrap, .pm-table-wrap, .tp-table-wrap) {
+    background: var(--rr-panel) !important;
+    border-color: var(--rr-border) !important;
+    color: var(--rr-ink) !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body :where(.room-collection, #medicalResearch, #ticketResearch, #studioProject)
+    :where(td, th) {
+    background: var(--rr-panel) !important;
+    border-color: var(--rr-border) !important;
+    color: var(--rr-ink) !important;
+  }
+
+  body :where(.room-collection, #medicalResearch, #ticketResearch, #studioProject) th {
+    background: var(--rr-raised) !important;
+    font-weight: 600;
+  }
+
+  .room-collection > main,
+  .room-collection :is(.view, [data-view], .planLibraryEntry, .searchline, .filtergrid),
+  .room-collection :is(.hero, .topline, .tools, .lead),
+  #medicalResearch :is(.pm-main, [data-pm-panel], .pm-top, .pm-actions, .pm-brief-body, .pm-report),
+  #ticketResearch :is(.tk-content, .tp-page-head, .tp-report-layout, .tp-report-actions),
+  #studioOffice :is(.ol-head, .ol-nav, [data-ol-panel]),
+  #studioProject :is(.studio-project-header, .studio-columns, .studio-actions, .studio-panel-head) {
+    background: transparent !important;
+    border-color: var(--rr-border) !important;
+  }
+
+  .room-collection :is(.panel, .paper, .filters, .notice, .stats, .currentScope),
+  #medicalResearch :is(.pm-step, .pm-card, .pm-fnotes, .pm-db-filter),
+  #ticketResearch :is(.tk-panel, .tp-report-body, .dp-card),
+  #studioOffice :is(.ol-gallery, .ol-two),
+  #studioProject :is(.studio-panel, .studio-paper) {
+    background: var(--rr-panel) !important;
+    border-color: var(--rr-border) !important;
+    border-radius: 8px;
+  }
+
+  .room-collection :is(.hero, .englishOutline) h1,
+  #medicalResearch #pmContent h1,
+  #ticketResearch :is(.tp-page-head, .tk-content) h1,
+  #studio :is(#studioProject, #studioOffice) h1 {
+    margin: 8px 0 12px;
+    color: var(--rr-ink) !important;
+    font: 500 clamp(30px, 4.4vw, 50px)/1.25 var(--rr-serif) !important;
+    letter-spacing: 0;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .room-collection > .sidebar,
+  #medicalResearch .pm-nav,
+  #ticketResearch .tk-sidebar {
+    background: var(--rr-panel) !important;
+    color: var(--rr-ink) !important;
+    border-inline-end: 1px solid var(--rr-border) !important;
+    padding: 16px;
+  }
+
+  .room-collection > .sidebar :where(nav, .brand, .sidebottom, .storage, .studio-project-context),
+  #medicalResearch .pm-nav :where(nav, .pm-brand, .pm-nav-foot),
+  #ticketResearch .tk-sidebar :where(nav, .tk-brand, .tk-sidefoot, details, summary),
+  #roomDragonContents {
+    background: transparent !important;
+  }
+
+  #roomDragonContents {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  #roomDragonContents > summary {
+    display: none;
+  }
+
+  .room-collection .sidebar nav,
+  #medicalResearch .pm-nav nav,
+  #ticketResearch .tk-sidebar nav {
+    gap: 4px;
+  }
+
+  .room-collection .sidebar nav button,
+  #medicalResearch .pm-nav nav button,
+  #ticketResearch .tk-sidebar nav button {
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent !important;
+    color: var(--rr-copy) !important;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: start;
+  }
+
+  .room-collection .sidebar nav button:hover,
+  #medicalResearch .pm-nav nav button:hover,
+  #ticketResearch .tk-sidebar nav button:hover {
+    background: var(--rr-raised) !important;
+  }
+
+  .room-collection .sidebar nav button.active,
+  #medicalResearch .pm-nav nav button[aria-current="page"],
+  #ticketResearch .tk-sidebar nav button.active {
+    background: var(--rr-active) !important;
+    color: var(--rr-accent) !important;
+    font-weight: 600;
+  }
+
+  #medicalResearch .pm-nav nav button span {
+    color: var(--rr-muted) !important;
+    opacity: 1;
+  }
+
+  body.room-root #medicalResearch .pm-db-tabs button[aria-pressed="true"] {
+    border-color: var(--rr-active) !important;
+    background: var(--rr-active) !important;
+    color: var(--rr-accent) !important;
+  }
+
+  #medicalResearch .pm-primary {
+    border-color: var(--rr-accent) !important;
+    background: var(--rr-accent) !important;
+    color: var(--rr-on-accent) !important;
+  }
+
+  #medicalResearch .pm-primary:hover {
+    background: var(--rr-active) !important;
+    color: var(--rr-accent) !important;
+  }
+
+  .room-collection .sidebar nav button.active span,
+  #medicalResearch .pm-nav nav button[aria-current="page"] span,
+  #ticketResearch .tk-sidebar nav button.active span {
+    background: transparent !important;
+    color: inherit !important;
+    opacity: 1;
+  }
+
+  .room-collection .sidebar :is(.navnum, .brand small, .studio-project-context) {
+    display: none;
+  }
+
+  .room-collection .sidebar .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 20px 0 12px;
+    color: var(--rr-ink) !important;
+    font: 500 19px/1.25 var(--rr-serif);
+  }
+
+  .room-collection .sidebar .brand svg {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 20px;
+    background: transparent;
+  }
+
+  .room-collection .sidebar :is(.studio-legacy-return, .studio-legacy-theme),
+  #medicalResearch .pm-home,
+  #ticketResearch #ticketShareCopy,
+  #studio :is(#studioProject, #studioOffice) .studio-back {
+    min-height: 36px;
+    width: auto;
+    margin: 0 0 8px;
+    padding: 4px 8px;
+    border: 0 !important;
+    border-radius: 8px;
+    background: transparent !important;
+    color: var(--rr-accent) !important;
+    font-size: 13px;
+    text-align: start;
+  }
+
+  .room-collection .sidebar :is(.studio-legacy-return, .studio-legacy-theme):hover,
+  #medicalResearch .pm-home:hover,
+  #ticketResearch #ticketShareCopy:hover,
+  #studio :is(#studioProject, #studioOffice) .studio-back:hover {
+    background: var(--rr-raised) !important;
+  }
+
+  .room-collection .sidebar :is(.studio-legacy-return, .studio-legacy-theme) {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 0;
+  }
+
+  .room-collection :where(.navnum, .studio-kicker),
+  #medicalResearch :where(.pm-kicker, .pm-top),
+  #ticketResearch :where(.tp-kicker, .tk-brand small, .tp-page-head .eyebrow),
+  #studioOffice .ol-head p:first-child {
+    letter-spacing: 0 !important;
+    font-weight: 500;
+  }
+
+  .room-collection > main .topline {
+    margin-bottom: 16px;
+    gap: 8px;
+    color: var(--rr-muted) !important;
+    letter-spacing: 0;
+  }
+
+  .room-collection .hero :is(.kicker, .eyebrow) {
+    background: transparent !important;
+    color: var(--rr-muted) !important;
+    letter-spacing: 0;
+  }
+
+  .room-collection :is(.currentScope, .notice) {
+    margin-block: 16px;
+    padding: 12px 16px;
+    border-inline-start: 2px solid var(--rr-accent) !important;
+    color: var(--rr-copy) !important;
+  }
+
+  .room-collection .stat {
+    background: transparent !important;
+    border-color: var(--rr-border) !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .room-collection .stat b {
+    color: var(--rr-ink) !important;
+  }
+
+  #medicalResearch .pm-nav :is(.pm-brand, .pm-nav-foot),
+  #ticketResearch .tk-sidebar :is(.tk-brand, .tk-sidefoot) {
+    margin-block: 8px 16px;
+  }
+
+  #ticketResearch .tk-sidebar {
+    gap: 8px;
+  }
+
+  #medicalResearch #pmContent .pm-top {
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+  }
+
+  #medicalResearch #pmContent :is(.pm-kicker, .pm-lead),
+  #ticketResearch #tkReportView :is(.tp-subtitle, .tp-report-meta) {
+    color: var(--rr-muted) !important;
+  }
+
+  #medicalResearch .pm-main :is(.pm-brief-body, .pm-report),
+  #ticketResearch #tkReportView .tp-report-body {
+    line-height: 1.82;
+  }
+
+  #ticketResearch .tp-page-head {
+    padding-block: 16px 24px;
+    margin-bottom: 16px;
+  }
+
+  #ticketResearch #tkReportView .tp-report-body {
+    border-color: var(--rr-border) !important;
+    padding: clamp(16px, 3vw, 36px);
+  }
+
+  #medicalResearch .pm-main h2,
+  #ticketResearch .tk-content h2 {
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  #studio :is(#studioProject, #studioOffice) {
+    max-width: 1152px;
+    margin: auto;
+    font-size: 15px;
+  }
+
+  #studio :is(#studioProject, #studioOffice) .studio-back {
+    margin-bottom: 12px;
+  }
+
+  #studioOffice .ol-head {
+    margin: 8px 0 16px;
+  }
+
+  #studioOffice .ol-head p {
+    margin-block: 4px 0;
+  }
+
+  #studioOffice .ol-nav {
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+    gap: 8px;
+  }
+
+  #studioOffice .ol-nav button[aria-pressed="true"],
+  #studioOffice .ol-controls button[aria-pressed="true"] {
+    background: var(--rr-active) !important;
+    color: var(--rr-accent) !important;
+  }
+
+  #studioOffice :where(.ol-timeline li, .ol-game) {
+    background: transparent !important;
+    border-color: var(--rr-border) !important;
+  }
+
+  #studioOffice .ol-game p {
+    color: var(--rr-muted) !important;
+  }
+
+  #studio .studio-dialog,
+  #studio .studio-dialog :where(header, section, div, input, textarea) {
+    color: var(--rr-ink) !important;
+    border-color: var(--rr-control-border) !important;
+    background: var(--rr-panel) !important;
+  }
+
+  .room-election {
+    --ink: var(--rr-accent);
+    --text: var(--rr-ink);
+    --muted: var(--rr-muted);
+    --paper: var(--rr-bg);
+    --line: var(--rr-border);
+    --pale: var(--rr-active);
+    --warm: var(--rr-warm);
+    --rust: var(--rr-caution);
+    color: var(--rr-ink);
+    background: var(--rr-bg);
+  }
+
+  .room-election > header {
+    padding-top: 8px;
+    background: var(--rr-panel);
+  }
+
+  .room-election .brandline {
+    gap: 12px;
+  }
+
+  .room-election .brandline .brand {
+    color: var(--rr-ink);
+    font: 500 clamp(18px, 3vw, 24px)/1.3 var(--rr-serif);
+  }
+
+  .room-election > header nav {
+    margin-top: 8px;
+    gap: 8px;
+  }
+
+  .room-election > header nav a {
+    padding: 8px clamp(12px, 3vw, 32px);
+    border-bottom-width: 2px;
+    white-space: nowrap;
+  }
+
+  .room-election :is(button, select, input, textarea, .button) {
+    border-radius: 8px;
+  }
+
+  .room-election :is(button, select, input, textarea, .button, .stat, .panel, .filters,
+    .sectorcard, .personbox, .fact, .empty, .reader-document, #status) {
+    background-color: var(--rr-panel);
+    color: var(--rr-ink);
+    border-color: var(--rr-border);
+  }
+
+  .room-election :is(button, .button):hover:not(:disabled) {
+    background-color: var(--rr-raised);
+  }
+
+  .room-election :is(.primary, .editionbar button[aria-pressed="true"]),
+  .room-election :is(.primary, .editionbar button[aria-pressed="true"]):hover {
+    background-color: var(--rr-accent);
+    color: var(--rr-on-accent);
+  }
+
+  .room-election .textbutton {
+    background-color: transparent;
+    color: var(--rr-accent);
+  }
+
+  .room-election :is(h1, h2, h3, th) {
+    color: var(--rr-ink);
+  }
+
+  .room-election th {
+    background: var(--rr-raised);
+  }
+
+  .room-election .selected td {
+    background: var(--rr-active);
+  }
+
+  .room-election #main h1 {
+    font: 500 clamp(28px, 4vw, 46px)/1.25 var(--rr-serif);
+  }
+
+  .room-election #edition .editionbar {
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  .room-election .stat strong,
+  .room-election :is(td, th, .countline) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .room-tote {
+    background: var(--rr-bg);
+    color: var(--rr-ink);
+  }
+
+  .room-tote > nav {
+    box-sizing: border-box;
+    gap: 8px;
+    padding: 4px clamp(12px, 2vw, 24px);
+    border-color: var(--rr-border);
+    background: var(--rr-panel);
+  }
+
+  .room-tote > nav :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--rr-accent);
+    text-decoration: none;
+    font-size: 13px;
+  }
+
+  .room-tote > nav :is(button, a):hover,
+  .room-tote > nav button[aria-pressed="true"] {
+    background: var(--rr-active);
+  }
+
+  .room-tote-design :is(button, select, input, a[download]) {
+    border-radius: 8px;
+    border-color: var(--rr-control-border);
+    background-color: var(--rr-panel);
+    color: var(--rr-ink);
+  }
+
+  .room-tote-design :is(button, a, input):focus-visible {
+    outline: 2px solid var(--rr-accent);
+    outline-offset: 2px;
+  }
+
+  .room-tote-design button[aria-pressed="true"] {
+    background-color: var(--rr-active);
+    color: var(--rr-accent);
+    box-shadow: inset 0 -2px 0 currentColor;
+  }
+
+  .room-tote-design:has(main.grid) {
+    background: var(--rr-bg);
+    color: var(--rr-ink);
+  }
+
+  .room-tote-design:has(main.grid) :is(header, main, article, figure, figcaption, a) {
+    background-color: var(--rr-panel);
+    color: var(--rr-ink);
+    border-color: var(--rr-border);
+  }
+
+  .room-tote-design:has(main.grid) a:hover {
+    color: var(--rr-accent);
+  }
+
+  .room-tote-design:has(main.grid) small {
+    color: var(--rr-muted);
+  }
+
+  .room-office-player {
+    background: var(--rr-bg);
+    color: var(--rr-ink);
+  }
+
+  .room-office-player :is(.plan, .glass, .sheet, .load-panel, #viewDock, dialog,
+    .plan header, .loading, #loading, .location, #hint, #touchHint, #originalHint, #toast,
+    .review-tools, #reviewNumbers, #diagnostics) {
+    color: var(--rr-ink);
+    background: var(--rr-panel);
+    border-color: var(--rr-border);
+    border-radius: 8px;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .room-office-player :is(.plan, .glass, .hud, .sheet, #viewDock, #touchPad, .pad, .toolbar, dialog, .loading, #loading)
+    :is(button, a) {
+    color: var(--rr-ink);
+    background-color: var(--rr-raised);
+    border-color: var(--rr-control-border);
+    border-radius: 8px;
+  }
+
+  .room-office-player :is(.plan, .glass, .hud, .sheet, #viewDock)
+    button:is([aria-pressed="true"], [aria-current="true"]):not(:disabled) {
+    background: var(--rr-active);
+    color: var(--rr-accent);
+  }
+
+  .room-office-player :is(.plan header, .sheet, .location, .load-panel, #viewDock)
+    :where(span, p, small, .pano-info),
+  .room-office-player :is(#mapToggle span, #loadPercent, #viewDock #retryPano) {
+    color: var(--rr-copy);
+  }
+
+  .room-office-player #moves {
+    background: transparent;
+  }
+
+  .room-office-player progress {
+    accent-color: var(--rr-accent);
+  }
+
+  .room-office-reading {
+    background: var(--rr-bg);
+    color: var(--rr-ink);
+    font-family: var(--rr-sans);
+  }
+
+  .room-office-reading :is(main, #story) :is(h1, h2) {
+    color: var(--rr-ink);
+    font-family: var(--rr-serif);
+    font-weight: 500;
+  }
+
+  .room-office-reading :is(header, details, #story) {
+    background-color: var(--rr-panel);
+    color: var(--rr-ink);
+  }
+
+  .room-office-reading :is(.lead, .subline, figcaption, .note, thead) {
+    color: var(--rr-copy);
+  }
+
+  .room-office-reading button {
+    background-color: var(--rr-accent);
+    color: var(--rr-on-accent);
+    border-color: var(--rr-accent);
+  }
+
+  .room-office-reading :is(main, #story) a {
+    color: var(--rr-accent);
+    text-underline-offset: 4px;
+  }
+
+  .room-office-reading :is(main, #story) :is(nav, section, article) {
+    border-color: var(--rr-border);
+  }
+
+  @media (min-width: 801px) {
+    .room-collection {
+      grid-template-columns: 240px minmax(0, 1fr);
+    }
+
+    html[data-reading-language] .room-collection > .sidebar {
+      align-self: start;
+      top: 52px;
+      max-height: calc(100dvh - 52px);
+    }
+
+    .room-collection > main {
+      padding-top: 20px;
+    }
+  }
+
+  @media (max-width: 800px) {
+    .room-root > .reading-language-bar {
+      padding: 4px 12px;
+    }
+
+    .room-root > .reading-language-bar button {
+      min-height: 44px;
+    }
+
+    .room-collection > .sidebar,
+    html[data-reading-language] .room-collection > .sidebar {
+      position: relative;
+      top: auto;
+      height: auto;
+      max-height: none;
+      padding: 12px 16px;
+      margin: 0;
+      border-inline-end: 0 !important;
+      border-bottom: 1px solid var(--rr-border) !important;
+    }
+
+    .room-collection .sidebar :is(.studio-legacy-return, .studio-legacy-theme) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 0;
+    }
+
+    .room-collection .sidebar .brand {
+      margin: 4px 0 8px;
+    }
+
+    #roomDragonContents > summary {
+      display: list-item;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--rr-control-border) !important;
+      border-radius: 8px;
+      color: var(--rr-ink) !important;
+      cursor: pointer;
+    }
+
+    #roomDragonContents[open] nav {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(138px, 100%), 1fr));
+      padding-block: 8px 0;
+    }
+
+    #roomDragonContents nav button {
+      min-height: 44px;
+    }
+
+    .room-collection > main {
+      padding: 12px 16px 40px;
+    }
+
+    .room-collection > main .topline {
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    #medicalResearch .pm-nav,
+    #ticketResearch .tk-sidebar {
+      padding: 8px 16px 12px;
+      border-inline-end: 0 !important;
+      border-bottom: 1px solid var(--rr-border) !important;
+    }
+
+    #medicalResearch .pm-nav .pm-brand,
+    #ticketResearch .tk-sidebar .tk-brand {
+      margin-block: 4px 8px;
+      color: var(--rr-ink) !important;
+      font: 500 19px/1.35 var(--rr-serif);
+    }
+
+    #medicalResearch .pm-nav .pm-brand br,
+    #ticketResearch .tk-sidebar .tk-brand br {
+      display: none;
+    }
+
+    #medicalResearch .pm-home,
+    #ticketResearch #ticketShareCopy {
+      min-height: 44px;
+      margin-bottom: 0;
+    }
+
+    #medicalResearch #pmContent,
+    #ticketResearch :is(#tkReportView, .tk-content) {
+      padding: 16px 16px 40px !important;
+    }
+
+    #medicalResearch #pmContent .pm-top {
+      margin-bottom: 12px;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    #ticketResearch .tp-page-head {
+      padding-block: 8px 16px;
+      margin-bottom: 8px;
+    }
+
+    #ticketResearch #tkReportView .tp-report-body {
+      padding: 12px !important;
+    }
+
+    .room-election .brandline {
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+
+    .room-election > header nav a {
+      min-height: 44px;
+    }
+
+    .room-tote > nav :is(button, a) {
+      min-height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.room-collection, #medicalResearch, #ticketResearch, #studioOffice, .room-election, .room-tote)
+      :where(button, a, summary) {
+      transition: none;
+    }
+  }
+}

@@ -27,8 +27,9 @@
  const bridge=doc.createElement('script');bridge.textContent="document.addEventListener('click',e=>{const a=e.target.closest('a[data-pod-page]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.button===0){e.preventDefault();parent.__podNavigate(a.dataset.podPage);}});";doc.body.append(bridge);
  if(token!==rendering)return;
  doc.body.classList.add('room-tote-design');
+ doc.documentElement.dataset.studioTheme=document.documentElement.dataset.studioTheme;
  const presentation=doc.createElement('link');presentation.rel='stylesheet';
- presentation.href=new URL('../room-presentation-20261130.css',location.href).href;doc.head.append(presentation);
+ presentation.href=new URL('../room-presentation-20261130-palette.css',location.href).href;doc.head.append(presentation);
  document.getElementById('latest').setAttribute('aria-pressed',String(file===latest));
  document.getElementById('compare').setAttribute('aria-pressed',String(file==='compare.html'));
  const frame=document.createElement('iframe');frame.id='design-frame';frame.title=doc.title||'布袋設計預覽';frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;mount.replaceChildren(frame);document.title=(doc.title||'布袋設計')+' · Research Studio';status.hidden=true;window.__podCurrent=file;

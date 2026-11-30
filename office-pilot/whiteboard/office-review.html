@@ -9,7 +9,12 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./review.css">
 <title>辦公室漫遊 v14 · 水面晃動短片同更新紀錄</title>
-<link rel="stylesheet" href="../../room-presentation-20261130.css">
+<script>(() => {
+  let saved;
+  try { saved = localStorage.getItem('research_studio_theme_v1'); } catch {}
+  document.documentElement.dataset.studioTheme = saved === 'dark' ? 'dark' : 'light';
+})();</script>
+<link rel="stylesheet" href="../../room-presentation-20261130-palette.css">
 </head>
 <body class="room-office room-office-reading">
 <main>

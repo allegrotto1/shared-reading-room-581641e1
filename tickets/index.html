@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-HK" class="room-share-gate"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><link rel="stylesheet" href="../room-presentation-20261130.css"><title>升級盛事經濟　改善票務分配｜Research Studio</title><style>html{color-scheme:dark;--ink:#e6efed;--paper:#111b1b;--muted:#b5c9c3;--line:#475f59;--card:#192625}*{box-sizing:border-box}body{margin:0;background:#101919;color:#edf3f0;font:16px/1.65 system-ui,"Microsoft JhengHei",sans-serif}button,input,select,textarea{font:inherit}button,summary{cursor:pointer}a{color:#a4e2d0}#ticketShareCopy{min-height:44px;padding:.5rem .7rem;border:1px solid #76978c;color:#ddf6e9;background:#1a332b;border-radius:5px}#ticketShareStatus{display:block;font-size:.85rem}#reportTicketDatabase{margin:1rem 0;padding:.85rem;border:1px solid #71998c;border-radius:5px;max-width:100%;min-width:0}#reportTicketDatabase>summary{font-weight:700;min-height:32px}#reportPriceHost,#reportPriceHost .tk-content{min-width:0;max-width:100%}#reportPriceHost .tk-content{padding:0}#ticketResearch [hidden]{display:none!important}@media print{#ticketShareCopy,#ticketShareStatus,#reportTicketDatabase{display:none!important}}</style><main class="room-share-card"><span class="room-share-name">Research Studio</span><h1>升級盛事經濟　改善票務分配</h1><p id="read-status" role="status">請用這項票務研究的完整分享連結開啟。</p></main><script>(async()=>{
+<!doctype html><html lang="zh-HK" class="room-share-gate"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><link rel="stylesheet" href="../room-presentation-20261130-palette.css"><title>升級盛事經濟　改善票務分配｜Research Studio</title><style>html{color-scheme:dark;--ink:#e6efed;--paper:#111b1b;--muted:#b5c9c3;--line:#475f59;--card:#192625}*{box-sizing:border-box}body{margin:0;background:#101919;color:#edf3f0;font:16px/1.65 system-ui,"Microsoft JhengHei",sans-serif}button,input,select,textarea{font:inherit}button,summary{cursor:pointer}a{color:#a4e2d0}#ticketShareCopy{min-height:44px;padding:.5rem .7rem;border:1px solid #76978c;color:#ddf6e9;background:#1a332b;border-radius:5px}#ticketShareStatus{display:block;font-size:.85rem}#reportTicketDatabase{margin:1rem 0;padding:.85rem;border:1px solid #71998c;border-radius:5px;max-width:100%;min-width:0}#reportTicketDatabase>summary{font-weight:700;min-height:32px}#reportPriceHost,#reportPriceHost .tk-content{min-width:0;max-width:100%}#reportPriceHost .tk-content{padding:0}#ticketResearch [hidden]{display:none!important}@media print{#ticketShareCopy,#ticketShareStatus,#reportTicketDatabase{display:none!important}}</style><main class="room-share-card"><span class="room-share-name">Research Studio</span><h1>升級盛事經濟　改善票務分配</h1><p id="read-status" role="status">請用這項票務研究的完整分享連結開啟。</p></main><script>(async()=>{
  const status=document.getElementById('read-status');
  const route=new URLSearchParams(location.hash.slice(1)),keyText=route.get('key');
  if(!keyText)return;
@@ -11,12 +11,13 @@
  const html=await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
  route.set('view','tickets');if(!route.has('ticketSection'))route.set('ticketSection','report');
  history.replaceState(null,'',location.pathname+location.search+'#'+route);
- const presentation = new URL('../room-presentation-20261130.css', location.href).href;
- const appearance = "try{if(localStorage.getItem('research_studio_theme_v1')==='light')document.documentElement.dataset.roomTheme='light'}catch{}";
+ const presentation = new URL('../room-presentation-20261130-palette.css', location.href).href;
+ const appearance = "(() => {\n  let saved;\n  try { saved = localStorage.getItem('research_studio_theme_v1'); } catch {}\n  document.documentElement.dataset.studioTheme = saved === 'dark' ? 'dark' : 'light';\n})();";
  const chrome = '<link rel="stylesheet" href="'+presentation+'"><script>'+appearance+'<'+ '/script>';
- const styled = /<\/head>/i.test(html)
-   ? html.replace(/<\/head>/i, () => chrome+'</head>')
-   : html.replace(/<body(?=[\s>])/i, () => chrome+'<body');
+ const themed = html.replace(/<body(?=[\s>])/i, '<body class="room-ticket"');
+ const styled = /<\/head>/i.test(themed)
+   ? themed.replace(/<\/head>/i, () => chrome+'</head>')
+   : themed.replace(/<body(?=[\s>])/i, () => chrome+'<body');
  document.open();document.write(styled);document.close();
  }catch{status.textContent='無法開啟。請使用「複製本研究分享連結」取得的完整網址。';}
  })();</script></html>

@@ -16,7 +16,12 @@
     button { color: #173f39; background: #fff; border: 1px solid #82998a; border-radius: 4px;
       padding: 8px 14px; font: inherit; }
   </style>
-<link rel="stylesheet" href="../room-presentation-20261130.css">
+<script>(() => {
+  let saved;
+  try { saved = localStorage.getItem('research_studio_theme_v1'); } catch {}
+  document.documentElement.dataset.studioTheme = saved === 'dark' ? 'dark' : 'light';
+})();</script>
+<link rel="stylesheet" href="../room-presentation-20261130-palette.css">
 </head>
 <body class="room-share-gate">
   <main class="room-share-card"><span class="room-share-name">Research Studio</span>
@@ -26,6 +31,6 @@
     <button id="share-retry" hidden>重試</button>
     <noscript>請啟用 JavaScript 以閱讀研究。</noscript>
   </main>
-  <script src="studio-loader.js?v=20261130-reading-room" data-bundle="studio-flow-20261122"></script>
+  <script src="studio-loader.js?v=20261130-palette" data-bundle="studio-flow-20261122"></script>
 </body>
 </html>
