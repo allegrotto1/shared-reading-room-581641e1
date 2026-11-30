@@ -355,16 +355,27 @@ html[data-room-theme="light"],
     letter-spacing: 0;
   }
 
+  .room-collection .hero :is(.kicker, .eyebrow) {
+    background: transparent !important;
+    color: var(--rr-muted) !important;
+    letter-spacing: 0;
+  }
+
   .room-collection :is(.currentScope, .notice) {
     margin-block: 16px;
     padding: 12px 16px;
     border-inline-start: 2px solid var(--rr-accent) !important;
+    color: var(--rr-copy) !important;
   }
 
   .room-collection .stat {
     background: transparent !important;
     border-color: var(--rr-border) !important;
     font-variant-numeric: tabular-nums;
+  }
+
+  .room-collection .stat b {
+    color: var(--rr-ink) !important;
   }
 
   #medicalResearch .pm-nav :is(.pm-brand, .pm-nav-foot),
