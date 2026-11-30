@@ -78,6 +78,7 @@
       const body = document.createElement('template');
       body.innerHTML = app.body;
       document.body.replaceChildren(body.content);
+      document.body.classList.replace('room-share-gate', 'room-election');
       window.__researchStudio = { ...studio, data: app.data };
       const runtime = document.createElement('script');
       runtime.textContent = app.js;

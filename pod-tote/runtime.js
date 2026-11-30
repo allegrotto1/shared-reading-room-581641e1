@@ -25,7 +25,13 @@
  await Promise.all([...doc.querySelectorAll('script[src]')].map(async e=>{e.src=await module(resolve(file,e.getAttribute('src')));}));
  await Promise.all([...doc.querySelectorAll('a[href]')].map(async e=>{const href=e.getAttribute('href');if(!href||href.startsWith('#')||/^(https?:|mailto:|data:|blob:)/i.test(href))return;const target=resolve(file,href);if(!target)return;if(target.endsWith('.html')){e.href=routeURL(target);e.dataset.podPage=target;e.target='_top';}else{e.href=await asset(target);if(e.hasAttribute('download'))e.download=target.split('/').pop();}}));
  const bridge=doc.createElement('script');bridge.textContent="document.addEventListener('click',e=>{const a=e.target.closest('a[data-pod-page]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.button===0){e.preventDefault();parent.__podNavigate(a.dataset.podPage);}});";doc.body.append(bridge);
- if(token!==rendering)return;const frame=document.createElement('iframe');frame.id='design-frame';frame.title=doc.title||'布袋設計預覽';frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;mount.replaceChildren(frame);document.title=(doc.title||'布袋設計')+' · Research Studio';status.hidden=true;window.__podCurrent=file;
+ if(token!==rendering)return;
+ doc.body.classList.add('room-tote-design');
+ const presentation=doc.createElement('link');presentation.rel='stylesheet';
+ presentation.href=new URL('../room-presentation-20261130.css',location.href).href;doc.head.append(presentation);
+ document.getElementById('latest').setAttribute('aria-pressed',String(file===latest));
+ document.getElementById('compare').setAttribute('aria-pressed',String(file==='compare.html'));
+ const frame=document.createElement('iframe');frame.id='design-frame';frame.title=doc.title||'布袋設計預覽';frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;mount.replaceChildren(frame);document.title=(doc.title||'布袋設計')+' · Research Studio';status.hidden=true;window.__podCurrent=file;
  }catch(e){if(token===rendering){status.hidden=false;status.textContent='載入未完成，請重新整理。';console.error('Design load failed',e);}}}
  window.__podNavigate=file=>{if(!manifest.files[file]||!file.endsWith('.html'))return;history.pushState({},'',routeURL(file));render(file);};
  document.getElementById('latest').onclick=()=>window.__podNavigate(latest);document.getElementById('compare').onclick=()=>window.__podNavigate('compare.html');window.addEventListener('popstate',()=>render(new URLSearchParams(location.hash.slice(1)).get('page')||latest));
