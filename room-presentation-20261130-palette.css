@@ -702,6 +702,14 @@ html[data-studio-theme="dark"] {
     color: var(--rr-muted);
   }
 
+  html[data-studio-theme="dark"] .room-tote-design:has(main.grid) header img {
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border-radius: 4px;
+    background: #fdfcf8;
+    mix-blend-mode: normal;
+  }
+
   .room-office-player {
     background: var(--rr-bg);
     color: var(--rr-ink);
