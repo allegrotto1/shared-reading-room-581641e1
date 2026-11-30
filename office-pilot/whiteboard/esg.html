@@ -6,4 +6,10 @@
 <title>Office walkthrough</title>
 <script>const entry=new URL('../office-native/',location.href);entry.search=location.search;entry.hash=location.hash;location.replace(entry.href);</script>
 <noscript><meta http-equiv="refresh" content="0; url=../office-native/"></noscript>
-</head><body><a href="../office-native/">Open the office walkthrough</a></body></html>
+<script>(() => {
+  let saved;
+  try { saved = localStorage.getItem('research_studio_theme_v1'); } catch {}
+  document.documentElement.dataset.studioTheme = saved === 'dark' ? 'dark' : 'light';
+})();</script>
+<link rel="stylesheet" href="../../room-presentation-20261130-complete.css">
+</head><body class="room-office room-office-reading"><a href="../office-native/">Open the office walkthrough</a></body></html>

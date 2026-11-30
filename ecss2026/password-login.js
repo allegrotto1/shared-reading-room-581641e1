@@ -1,4 +1,5 @@
 (()=>{'use strict';
+const archiveCss=document.currentScript?.dataset.roomArchive;
 // Link-based access only. No password form, derivation, or stored password.
 const status=document.getElementById('status');
 document.querySelector('#login')?.remove();
@@ -26,10 +27,17 @@ async function openShare(){
   try{sessionStorage.setItem(slot,secret);sessionStorage.removeItem(slot+':locked');}catch{}
   const h=new URLSearchParams(location.hash.slice(1));h.set('key',secret);if(!h.has('view'))h.set('view','projects');
   history.replaceState(null,'',location.pathname+location.search+'#'+h.toString());
-  document.open();document.write(html);document.close();
+  const styled = archiveCss ? (() => {
+   const presentation = new URL(archiveCss, location.href).href;
+   const appearance = "(() => {\n  let saved;\n  try { saved = localStorage.getItem('research_studio_theme_v1'); } catch {}\n  document.documentElement.dataset.studioTheme = saved === 'dark' ? 'dark' : 'light';\n})();";
+   const chrome = '<link rel="stylesheet" href="'+presentation+'"><script>'+appearance+'<'+ '/script>';
+   const themed = html.replace(/<body(?=[\s>])/i, '<body class="room-election room-election-archive"');
+   return /<\/head>/i.test(themed)
+     ? themed.replace(/<\/head>/i, () => chrome+'</head>')
+     : themed.replace(/<body(?=[\s>])/i, () => chrome+'<body');
+  })() : html;
+  document.open();document.write(styled);document.close();
  }catch{busy=false;message('此分享連結未能開啟，請重新使用完整的研究分享連結。');}
 }
 window.addEventListener('hashchange',openShare);openShare();
 })();
-
-
