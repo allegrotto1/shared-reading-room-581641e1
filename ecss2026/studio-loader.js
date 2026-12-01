@@ -56,7 +56,7 @@
         }
       };
 
-      const app = await studio.load('app');
+      const app = await studio.load(script.dataset.app || 'app');
       if (new URLSearchParams(location.hash.slice(1)).get('key') &&
           new URLSearchParams(location.hash.slice(1)).get('key') !== secret) {
         opening = false;
