@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>香港低軌衛星、6G 與 AI 運算｜Research Studio</title>
+  <link rel="stylesheet" href="./leo-assets/styles.css">
+  <script src="./leo-assets/app.js" type="module"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./"><span aria-hidden="true">R</span> Research Studio</a>
+    <button id="share" class="button" type="button" hidden>複製資料庫分享連結</button>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="section-title">研究資料庫</p>
+      <h1>香港低軌衛星、6G 與 AI 運算</h1>
+      <p>查閱企業財報、已簽合約、試驗紀錄、工程研究及可重算的原始資料。</p>
+      <p class="date">資料截點　2026 年 12 月 1 日</p>
+    </section>
+    <p id="gate" role="status">正在開啟資料庫…</p>
+    <div id="database" hidden>
+      <nav id="sections" class="sections" aria-label="資料庫頁面">
+        <a data-page="records" href="?view=records">證據紀錄 <span data-count="records"></span></a>
+        <a data-page="data" href="?view=data">數據表 <span data-count="data"></span></a>
+        <a data-page="sources" href="?view=sources">來源索引 <span data-count="sources"></span></a>
+      </nav>
+      <section id="records" aria-labelledby="record-title">
+        <h2 id="record-title" class="sr-only">證據紀錄</h2>
+        <div class="filters">
+          <label class="search">搜尋證據 <input id="record-search" type="search" placeholder="如 珩灣、Sentinel-1、840" autocomplete="off"></label>
+          <label>應用領域 <select id="theme"><option value="">全部領域</option></select></label>
+          <label>證據類型 <select id="stage"><option value="">全部類型</option></select></label>
+          <button id="reset" class="button" type="button">清除篩選</button>
+        </div>
+        <p id="record-count" class="results" aria-live="polite"></p>
+        <div id="record-list" class="record-list"></div>
+      </section>
+      <section id="data" aria-labelledby="data-title" hidden>
+        <h2 id="data-title" class="sr-only">數據表</h2>
+        <div class="filters">
+          <label class="search">選擇數據表 <select id="dataset"></select></label>
+          <button id="download-csv" class="button" type="button">下載本表 CSV</button>
+          <button id="download-zip" class="button primary" type="button">下載全部重算資料 ZIP</button>
+        </div>
+        <p id="download-status" class="results" role="status"></p>
+        <div id="dataset-content"></div>
+      </section>
+      <section id="sources" aria-labelledby="source-title" hidden>
+        <h2 id="source-title" class="sr-only">來源索引</h2>
+        <div class="filters">
+          <label class="search">搜尋來源 <input id="source-search" type="search" placeholder="搜尋機構、標題或網址" autocomplete="off"></label>
+        </div>
+        <p id="source-count" class="results" aria-live="polite"></p>
+        <ol id="source-list" class="source-list"></ol>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <p>斜坡原始資料屬香港特別行政區政府，由土木工程拓展署土力工程處 GEO Data Portal／CSDI 提供。<a href="https://www.ginfo.cedd.gov.hk/geoopendata/eng/Feature.aspx" target="_blank" rel="noopener noreferrer">資料使用條款</a></p>
+    <p>Contains modified Copernicus Sentinel data 2024–2026. 影像編目來源為 Alaska Satellite Facility 與 Copernicus Data Space Ecosystem。</p>
+  </footer>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <h2 id="share-title">只限本資料庫的分享連結</h2>
+    <p id="share-help">將連結交給需要核對資料的人。</p>
+    <input id="share-url" type="text" readonly aria-label="資料庫分享連結">
+    <form method="dialog"><button class="button" type="submit">關閉</button></form>
+  </dialog>
+</body>
+</html>
