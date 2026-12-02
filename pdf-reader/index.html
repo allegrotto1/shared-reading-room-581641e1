@@ -7,7 +7,7 @@
   <meta name="description" content="在瀏覽器閱讀 PDF，對照原文及白話解讀，整理 APA 或 Chicago 引用。">
   <title>PDF 閱讀器 · sam's research studio</title>
   <link rel="stylesheet" href="./reader.css">
-  <script type="module" src="./reader.mjs"></script>
+  <script type="module" src="./reader.mjs?v=20261202-zh"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳至閱讀器</a>
@@ -31,7 +31,7 @@
         </label>
         <p id="analysisNotice" class="helper">白話解讀喺裝置上進行，需要 WebGPU。首次會下載數百 MB 嘅模型，之後可以沿用快取。</p>
         <p id="fileName" class="file-name"></p>
-        <p id="readerStatus" class="status" role="status" aria-live="polite"></p>
+        <p id="readerStatus" class="status" role="status" aria-live="polite">準備閱讀器…</p>
         <div id="progressBox" hidden>
           <progress id="readProgress" max="100" value="0" aria-label="讀取進度"></progress>
         </div>

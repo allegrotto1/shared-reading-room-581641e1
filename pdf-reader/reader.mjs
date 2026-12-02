@@ -1,5 +1,5 @@
 import * as citation from './citations.mjs';
-import { explainText, summarizePdf } from './analysis.mjs';
+import { explainText, summarizePdf } from './analysis.mjs?v=20261202-zh';
 
 const get = id => document.getElementById(id);
 const ui = Object.fromEntries([
@@ -405,3 +405,4 @@ ui.copyCitation.addEventListener('click', async () => {
   }
 });
 ui.fileInput.disabled = false;
+ui.readerStatus.textContent = '';
