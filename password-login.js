@@ -9,6 +9,67 @@ const slot='studio-session:'+location.pathname.replace(/(?:ecss2026\/)?[^/]*$/, 
 const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 let busy=false;
 const message=s=>{if(status)status.textContent=s;};
+
+async function addAfterglow(html, secret){
+ const edits = [
+ [
+  "      <div id=\"studioProjects\" data-language-preserve></div>",
+  "      <div id=\"studioProjects\" data-language-preserve></div>\n      <script id=\"roomAfterglowFile\" type=\"application/octet-stream\">__GAME_BYTES__</script>"
+ ],
+ [
+  " function renderProjects() {",
+  " let afterglowUrl;\n function afterglowHref() {\n  if (!afterglowUrl) {\n    const source = el('roomAfterglowFile').textContent;\n    const bytes = Uint8Array.from(atob(source), character => character.charCodeAt(0));\n    afterglowUrl = URL.createObjectURL(new Blob([bytes], { type: 'text/html;charset=utf-8' }));\n  }\n  return afterglowUrl;\n }\n function renderProjects() {"
+ ],
+ [
+  "    {\n      kind: ['遊戲', 'Game'],\n      title: ['尚未開放', 'Not yet available'],\n    },",
+  "    {\n      kind: ['遊戲', 'Game'],\n      title: ['Afterglow：秋日湖區', 'Afterglow: Autumn Lake District'],\n      description: [\n        '在秋日湖區自由飛行，可切換北向、追蹤和駕駛艙視角。',\n        'Fly freely over the autumn lakes in north-up, chase, or cockpit view.',\n      ],\n      href: afterglowHref(),\n      action: ['開始遊戲', 'Play game'],\n    },"
+ ],
+ [
+  "  el('studioProjects').innerHTML = [...published, ...personal].map((item, index) => {\n    const titleId = `room-project-title-${index}`;\n    return `<article class=\"room-project${item.target ? '' : ' room-on-hold'}\" aria-labelledby=\"${titleId}\">",
+  "  el('studioProjects').innerHTML = [...published, ...personal].map((item, index) => {\n    const titleId = `room-project-title-${index}`;\n    const available = item.href || item.target;\n    return `<article class=\"room-project${available ? '' : ' room-on-hold'}\" aria-labelledby=\"${titleId}\">"
+ ],
+ [
+  "      ${item.target ? `<div class=\"room-project-actions\">\n        <button class=\"room-action\" type=\"button\" aria-describedby=\"${titleId}\" ${item.target}>${pair(item.action)}<span aria-hidden=\"true\">→</span></button>",
+  "      ${available ? `<div class=\"room-project-actions\">\n        ${item.href\n          ? `<a class=\"room-action\" href=\"${escapeHTML(item.href)}\" target=\"_blank\" rel=\"noopener noreferrer\" aria-describedby=\"${titleId}\">${pair(item.action)}<span aria-hidden=\"true\">↗</span></a>`\n          : `<button class=\"room-action\" type=\"button\" aria-describedby=\"${titleId}\" ${item.target}>${pair(item.action)}<span aria-hidden=\"true\">→</span></button>`}"
+ ]
+];
+ if (!edits.every(([before]) => {
+  const first = html.indexOf(before);
+  return first !== -1 && html.indexOf(before, first + before.length) === -1;
+ })) return html;
+
+ const controller = new AbortController();
+ const timeout = setTimeout(() => controller.abort(), 2500);
+ try {
+  const response = await fetch(new URL('game/afterglow.json', location.href), {
+   signal: controller.signal,
+   referrerPolicy: 'no-referrer',
+  });
+  if (!response.ok) return html;
+  const encrypted = await response.json();
+  const encoder = new TextEncoder();
+  const material = await crypto.subtle.importKey('raw', bytes(secret), 'HKDF', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({
+   name: 'HKDF', hash: 'SHA-256',
+   salt: encoder.encode("HK Research Studio / project access / 2026"), info: encoder.encode("Afterglow / game asset / v1"),
+  }, material, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+  const compressed = await crypto.subtle.decrypt({name: 'AES-GCM', iv: bytes(encrypted.iv)}, key, bytes(encrypted.data));
+  const game = new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  let binary = '';
+  for (let position = 0; position < game.length; position += 8192) {
+   binary += String.fromCharCode(...game.subarray(position, position + 8192));
+  }
+  const encodedGame = btoa(binary);
+  for (const [before, after] of edits) {
+   html = html.replace(before, () => after.replace('__GAME_BYTES__', encodedGame));
+  }
+  return html;
+ } catch {
+  return html;
+ } finally {
+  clearTimeout(timeout);
+ }
+}
 async function openShare(){
  if(busy)return;
  let secret=new URLSearchParams(location.hash.slice(1)).get('key');
@@ -43,7 +104,8 @@ async function openShare(){
      ? themed.replace(/<\/head>/i, () => chrome+'</head>')
      : themed.replace(/<body(?=[\s>])/i, () => chrome+'<body');
   })() : html;
-  document.open();document.write(styled);document.close();
+  const enhanced = archiveCss ? styled : await addAfterglow(styled, secret);
+  document.open();document.write(enhanced);document.close();
  }catch{busy=false;message('這條連結未能開啟。請向分享者索取完整的分享連結。');}
 }
 window.addEventListener('hashchange',openShare);openShare();
