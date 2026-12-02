@@ -1,5 +1,5 @@
 import * as citation from './citations.mjs';
-import { explainText, summarizePdf } from './analysis.mjs?v=20261202-zh';
+import { explainText, summarizePdf } from './analysis.mjs?v=20261202-reader';
 
 const get = id => document.getElementById(id);
 const ui = Object.fromEntries([
