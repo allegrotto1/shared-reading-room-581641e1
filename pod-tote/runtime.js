@@ -33,7 +33,7 @@
  presentation.href=new URL('../room-presentation-20261130-complete.css',location.href).href;doc.head.append(presentation);
  document.getElementById('latest').setAttribute('aria-pressed',String(file===latest));
  document.getElementById('compare').setAttribute('aria-pressed',String(file==='compare.html'));
- const frame=document.createElement('iframe');frame.id='design-frame';frame.title=doc.title||'布袋設計預覽';frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;mount.replaceChildren(frame);document.title=(doc.title||'布袋設計')+' · Research Studio';status.hidden=true;window.__podCurrent=file;
+ const frame=document.createElement('iframe');frame.id='design-frame';frame.title=doc.title||'布袋設計預覽';frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;mount.replaceChildren(frame);document.title=(doc.title||'布袋設計')+" · sam's research studio";status.hidden=true;window.__podCurrent=file;
  }catch(e){if(token===rendering){status.hidden=false;status.textContent='載入未完成，請重新整理。';console.error('Design load failed',e);}}}
  window.__podNavigate=file=>{if(!manifest.files[file]||!file.endsWith('.html'))return;history.pushState({},'',routeURL(file));render(file);};
  document.getElementById('latest').onclick=()=>window.__podNavigate(latest);document.getElementById('compare').onclick=()=>window.__podNavigate('compare.html');window.addEventListener('popstate',()=>render(new URLSearchParams(location.hash.slice(1)).get('page')||latest));

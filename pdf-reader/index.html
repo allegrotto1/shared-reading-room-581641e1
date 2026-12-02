@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="在瀏覽器閱讀 PDF，對照原文及白話解讀，整理 APA 或 Chicago 引用。">
+  <title>PDF 閱讀器 · sam's research studio</title>
+  <link rel="stylesheet" href="./reader.css">
+  <script type="module" src="./reader.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至閱讀器</a>
+  <header class="masthead">
+    <div class="page-width masthead-inner">
+      <a class="wordmark" href="../" aria-label="返回 sam's research studio 首頁">sam's research studio</a>
+      <button type="button" class="quiet-button" id="themeToggle">深色模式</button>
+    </div>
+  </header>
+  <main id="main" class="page-width" tabindex="-1">
+    <section class="intake" aria-labelledby="pageTitle">
+      <div class="intake-title">
+        <h1 id="pageTitle">PDF 閱讀器</h1>
+        <p>將難讀嘅段落拆成白話，撳頁碼對照原文，再整理引用。</p>
+      </div>
+      <div class="file-control">
+        <label id="dropZone" class="drop-zone" for="fileInput">
+          <input id="fileInput" class="file-input" type="file" accept=".pdf,application/pdf" aria-describedby="analysisNotice" disabled>
+          <span class="file-button">選擇 PDF</span>
+          <span class="drop-prompt">或將檔案拖放到這裏</span>
+        </label>
+        <p id="analysisNotice" class="helper">白話解讀喺裝置上進行，需要 WebGPU。首次會下載數百 MB 嘅模型，之後可以沿用快取。</p>
+        <p id="fileName" class="file-name"></p>
+        <p id="readerStatus" class="status" role="status" aria-live="polite"></p>
+        <div id="progressBox" hidden>
+          <progress id="readProgress" max="100" value="0" aria-label="讀取進度"></progress>
+        </div>
+      </div>
+    </section>
+    <noscript><p>請啟用 JavaScript 以開啟 PDF 閱讀器。</p></noscript>
+
+    <div id="readerWorkspace" hidden>
+      <nav class="workspace-links" aria-label="本頁工具">
+        <a href="#documentPanel">PDF 原文</a>
+        <a href="#analysisPanel">白話解讀</a>
+        <a href="#citationPanel">引用資料</a>
+      </nav>
+      <div class="reader-grid">
+        <section id="documentPanel" class="reader-panel" aria-labelledby="documentHeading" tabindex="-1">
+          <div class="panel-heading">
+            <h2 id="documentHeading">PDF 原文</h2>
+            <div class="view-switch" role="group" aria-label="原文顯示方式">
+              <button type="button" id="viewCanvas" aria-controls="canvasPane" aria-pressed="true">版面</button>
+              <button type="button" id="viewText" aria-controls="textPane" aria-pressed="false">可選文字</button>
+            </div>
+          </div>
+          <div class="page-controls" role="group" aria-label="翻頁">
+            <button type="button" id="pagePrev">上一頁</button>
+            <div class="page-location">
+              <label for="pageNumber">第</label>
+              <input id="pageNumber" type="number" min="1" step="1" value="1" aria-label="目前頁碼">
+              <span>／ <span id="pageCount">–</span> 頁</span>
+            </div>
+            <button type="button" id="pageNext">下一頁</button>
+          </div>
+          <div class="document-surface" id="canvasPane">
+            <canvas id="pdfCanvas" role="img" aria-label="目前頁面的 PDF 原貌"></canvas>
+          </div>
+          <div class="text-surface" id="textPane" hidden>
+            <div id="pageText" tabindex="0" role="region" aria-label="目前頁面可選取的原文"></div>
+          </div>
+        </section>
+
+        <section id="analysisPanel" class="reading-notes" aria-labelledby="analysisHeading" tabindex="-1">
+          <div class="analysis-block">
+            <div class="panel-heading">
+              <h2 id="analysisHeading">閱讀重點</h2>
+              <button type="button" id="analyzePdf" class="primary-button">白話解讀</button>
+            </div>
+            <p id="resultStatus" class="status" role="status"></p>
+            <div class="summary-section" hidden>
+              <h3>一句摘要</h3>
+              <p id="summarySentence"></p>
+            </div>
+            <div class="points-section" hidden>
+              <h3>重點與原文頁碼</h3>
+              <ol id="summaryPoints"></ol>
+            </div>
+          </div>
+          <div class="explanation-block">
+            <h2>段落解說</h2>
+            <p class="helper">在「可選文字」揀選一段原文，或直接解說目前頁面。</p>
+            <div class="action-row">
+              <button type="button" id="explainSelection">解說所選文字</button>
+              <button type="button" id="explainPage">解說目前頁面</button>
+            </div>
+            <p id="explainStatus" class="status" role="status"></p>
+            <div id="explainOutput"></div>
+          </div>
+        </section>
+      </div>
+
+      <section id="citationPanel" class="citation-panel" aria-labelledby="citationHeading" tabindex="-1">
+        <div class="panel-heading">
+          <h2 id="citationHeading">引用資料</h2>
+          <label class="style-select">格式
+            <select id="citeStyle">
+              <option value="apa">APA 第 7 版</option>
+              <option value="chicago">Chicago 第 18 版書目</option>
+            </select>
+          </label>
+        </div>
+        <p class="helper">對照原文核實作者、日期及出版資料，再複製引用。</p>
+        <div class="metadata-grid">
+          <label>資料類型
+            <select id="citeType">
+              <option value="article">期刊文章</option><option value="report">報告</option>
+              <option value="book">書籍</option><option value="webpage">網頁</option>
+            </select>
+          </label>
+          <label>年份或日期
+            <input id="citeYear" type="text" placeholder="YYYY 或 YYYY-MM-DD">
+          </label>
+          <label class="field-wide">題名
+            <input id="citeTitle" type="text">
+          </label>
+          <label class="field-wide">作者<span class="field-hint">每行一位。個人填「姓, 名」，機構填全名。</span>
+            <textarea id="citeAuthor" rows="2"></textarea>
+          </label>
+          <label>出版社或機構
+            <input id="citePublisher" type="text">
+          </label>
+          <label>期刊名稱
+            <input id="citeJournal" type="text">
+          </label>
+          <div class="issue-fields field-wide">
+            <label>卷<input id="citeVolume" type="text"></label>
+            <label>期<input id="citeIssue" type="text"></label>
+            <label>頁碼<input id="citePages" type="text"></label>
+          </div>
+          <label>DOI<input id="citeDoi" type="text" spellcheck="false"></label>
+          <label>網址<input id="citeUrl" type="url" spellcheck="false"></label>
+        </div>
+        <div class="citation-result">
+          <div class="panel-heading">
+            <h3>引用預覽</h3>
+            <button id="copyCitation" type="button">複製引用</button>
+          </div>
+          <output id="citationPreview" aria-live="off"></output>
+          <p id="citationStatus" class="status" role="status"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

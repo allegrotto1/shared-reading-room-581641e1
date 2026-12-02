@@ -73,7 +73,7 @@
       style.textContent = app.css;
       document.head.append(style);
       document.getElementById('share-style').remove();
-      document.title = '誰是落選者｜Research Studio';
+      document.title = "誰是落選者｜sam's research studio";
 
       const body = document.createElement('template');
       body.innerHTML = app.body;

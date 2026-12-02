@@ -265,7 +265,7 @@ async function start() {
     }
     if (!validSecret.test(provided || root || "")) {
       el("gate").replaceChildren(document.createTextNode("請用完整的資料庫分享連結，或從已開啟的 "),
-        Object.assign(node("a", "Research Studio"), {href:"./?project=leo"}),
+        Object.assign(node("a", "sam's research studio"), {href:"./?project=leo"}),
         document.createTextNode(" 進入。"));
       return;
     }
@@ -273,7 +273,7 @@ async function start() {
     const key = await crypto.subtle.importKey("raw", bytes(secret), "AES-GCM", false, ["decrypt"]);
     run(JSON.parse(decode.decode(await openAsset("catalogue.enc.json", key))), key, secret, !provided);
   } catch {
-    el("gate").textContent = "未能開啟資料庫。請核對完整分享連結，或在 Research Studio 重新開啟此項目。";
+    el("gate").textContent = "未能開啟資料庫。請核對完整分享連結，或在 sam's research studio 重新開啟此項目。";
   }
 }
 start();
