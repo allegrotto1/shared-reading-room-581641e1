@@ -116,6 +116,34 @@
     }
     .up { color: var(--up); }
     .down { color: var(--down); }
+
+    .stats { margin-top: 28px; }
+    .stats h2 { margin-top: 0; }
+    .stats h3 { font-size: 16px; margin: 20px 0 8px; }
+    .band {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .band-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: baseline;
+    }
+    .band-name { font-weight: 500; }
+    .band-rate {
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .band-detail {
+      margin-top: 6px;
+      color: var(--secondary);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
     .note {
       margin-top: 24px;
       color: var(--secondary);
@@ -129,6 +157,66 @@
     <h1>讓球篩選記錄</h1>
     <p class="meta">資料截至香港時間 2026年12月4日 21:38</p>
     <p class="lead">呢頁係紙上研究記錄，不是下注建議，亦不是戶口盈虧。列入原因只記列出當時嘅跨莊價格差，未驗證勝率或盈利。</p>
+
+
+    <section class="stats">
+      <h2>紙上成功率</h2>
+      <p class="lead">只計已完場嘅 13 場。全贏 5 場、贏半 1 場、輸半 1 場、輸 6 場。只計全贏，成功率係 5/13，即 38.5%。如果贏半都算贏，就係 6/13，即 46.2%。未開波嘅 4 場未有賽果，冇計入。</p>
+      <p class="lead">分段用記錄頁「列入原因」入面、列出當時嘅跨莊價格差。每場有兩個數，一個對 Pinnacle，一個對 Bet365，所以分開分段。每段由該百分比起計，去到未夠下一個百分比。</p>
+
+      <h3>按列出時 Pinnacle 價格差</h3>
+      <div class="stack">
+        <article class="band">
+          <div class="band-top"><p class="band-name">0% 至不足 1%</p><p class="band-rate">全贏 0%</p></div>
+          <p class="band-detail">1 場 · 贏 0 · 贏半 0 · 輸半 0 · 輸 1</p>
+        </article>
+        <article class="band">
+          <div class="band-top"><p class="band-name">1% 至不足 2%</p><p class="band-rate">全贏 0%</p></div>
+          <p class="band-detail">2 場 · 贏 0 · 贏半 1 · 輸半 1 · 輸 0</p>
+        </article>
+        <article class="band">
+          <div class="band-top"><p class="band-name">2% 至不足 3%</p><p class="band-rate">全贏 66.7%</p></div>
+          <p class="band-detail">6 場 · 贏 4 · 贏半 0 · 輸半 0 · 輸 2</p>
+        </article>
+        <article class="band">
+          <div class="band-top"><p class="band-name">3% 至不足 4%</p><p class="band-rate">全贏 50%</p></div>
+          <p class="band-detail">2 場 · 贏 1 · 贏半 0 · 輸半 0 · 輸 1</p>
+        </article>
+        <article class="band">
+          <div class="band-top"><p class="band-name">4% 至不足 5%</p><p class="band-rate">全贏 0%</p></div>
+          <p class="band-detail">1 場 · 贏 0 · 贏半 0 · 輸半 0 · 輸 1</p>
+        </article>
+        <article class="band">
+          <div class="band-top"><p class="band-name">5% 或以上</p><p class="band-rate">全贏 0%</p></div>
+          <p class="band-detail">1 場 · 贏 0 · 贏半 0 · 輸半 0 · 輸 1</p>
+        </article>
+      </div>
+
+      <h3>按列出時 Bet365 價格差</h3>
+      <div class="stack">
+        <article class="band">
+          <div class="band-top"><p class="band-name">1% 至不足 2%</p><p class="band-rate">全贏 66.7%</p></div>
+          <p class="band-detail">3 場 · 贏 2 · 贏半 0 · 輸半 1 · 輸 0</p>
+        </article>
+        <article class="band">
+          <div class="band-top"><p class="band-name">2% 至不足 3%</p><p class="band-rate">全贏 42.9%</p></div>
+          <p class="band-detail">7 場 · 贏 3 · 贏半 0 · 輸半 0 · 輸 4</p>
+        </article>
+        <article class="band">
+          <div class="band-top"><p class="band-name">3% 至不足 4%</p><p class="band-rate">全贏 0%</p></div>
+          <p class="band-detail">1 場 · 贏 0 · 贏半 1 · 輸半 0 · 輸 0</p>
+        </article>
+        <article class="band">
+          <div class="band-top"><p class="band-name">4% 至不足 5%</p><p class="band-rate">全贏 0%</p></div>
+          <p class="band-detail">2 場 · 贏 0 · 贏半 0 · 輸半 0 · 輸 2</p>
+        </article>
+      </div>
+      <p class="lead">呢 13 場入面，列出時價格差較大嘅分段冇顯示較高嘅全贏比例。樣本太少，每段得一兩場至六七場，未驗證勝率，亦不是下注建議。</p>
+
+      <h3>最新價格差變成負數</h3>
+      <p class="lead">建議唔好因為最新價格差變成負數，就刪走已列入、尚未開波嘅選擇。列入原因繼續記列出當時嘅價格差。最新價格差照寫，負數都保留。紙上結算仍然用列出時盤口同列出時馬會價。</p>
+      <p class="lead">唔建議將更新加到每日 24 次。維持每日四次：香港時間 09:00、15:00、19:00、21:30。價格差變負唔會改變已列選擇，亦唔會改變紙上賽果。每小時更新只會多啲中途快照，而家嘅樣本亦未證明更密嘅更新會提高成功率。</p>
+    </section>
 
     <h2>未開波</h2>
     <div class="stack">
