@@ -4,23 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="dark">
   <title>讓球篩選記錄</title>
   <style>
     :root {
-      --bg: #f7f4ee;
-      --card: #fdfbf7;
-      --ink: #1f1b16;
-      --secondary: #5e554a;
-      --muted: #7b7266;
-      --line: rgba(31, 27, 22, 0.08);
-      --up: #1d6b45;
-      --down: #9c3b32;
-      --track: rgba(31, 27, 22, 0.08);
-      --glow-unchanged: rgba(36, 120, 210, 0.55);
-      --glow-unchanged-soft: rgba(36, 120, 210, 0.22);
-      --glow-moved: rgba(210, 120, 28, 0.58);
-      --glow-moved-soft: rgba(210, 120, 28, 0.24);
-      --glow-strong: rgba(180, 40, 160, 0.45);
+      --bg: #0d1118;
+      --card: #1a2230;
+      --ink: #e8eef7;
+      --secondary: #a8b3c7;
+      --muted: #8090a8;
+      --line: rgba(200, 214, 235, 0.12);
+      --up: #3dcf8a;
+      --down: #ff7b72;
+      --track: rgba(200, 214, 235, 0.12);
+      --warn: #ffb454;
     }
     * { box-sizing: border-box; }
     html { -webkit-text-size-adjust: 100%; }
@@ -39,13 +36,13 @@
       margin: 0 auto;
       padding: 24px 16px 48px;
     }
-    h1 { font-size: 28px; font-weight: 500; line-height: 1.25; margin: 0 0 8px; }
-    h2 { font-size: 18px; font-weight: 500; margin: 32px 0 12px; }
-    h3 { font-size: 18px; font-weight: 500; line-height: 1.35; margin: 4px 0 0; }
+    h1 { font-size: 28px; font-weight: 500; line-height: 1.25; margin: 0 0 8px; color: var(--ink); }
+    h2 { font-size: 18px; font-weight: 500; margin: 32px 0 12px; color: var(--ink); }
+    h3 { font-size: 18px; font-weight: 500; line-height: 1.35; margin: 4px 0 0; color: var(--ink); }
     p { margin: 0; }
     .meta, .lead { color: var(--secondary); font-size: 15px; }
     .lead { margin-top: 8px; }
-    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
     .card {
       background: var(--card);
       border: 1px solid var(--line);
@@ -53,30 +50,12 @@
       padding: 16px;
       position: relative;
     }
-    .card.watch-unchanged {
-      border-color: rgba(36, 120, 210, 0.45);
-      box-shadow: 0 0 0 2px rgba(36, 120, 210, 0.35), 0 0 18px 4px var(--glow-unchanged-soft);
-      -webkit-box-shadow: 0 0 0 2px rgba(36, 120, 210, 0.35), 0 0 18px 4px var(--glow-unchanged-soft);
-    }
-    .card.watch-moved {
-      border-color: rgba(210, 120, 28, 0.5);
-      box-shadow: 0 0 0 2px rgba(210, 120, 28, 0.38), 0 0 20px 5px var(--glow-moved-soft);
-      -webkit-box-shadow: 0 0 0 2px rgba(210, 120, 28, 0.38), 0 0 20px 5px var(--glow-moved-soft);
-    }
-    .card.watch-unchanged.watch-strong {
-      box-shadow: 0 0 0 2px rgba(36, 120, 210, 0.55), 0 0 26px 8px var(--glow-unchanged), 0 0 40px 10px rgba(36,120,210,0.18);
-      -webkit-box-shadow: 0 0 0 2px rgba(36, 120, 210, 0.55), 0 0 26px 8px var(--glow-unchanged), 0 0 40px 10px rgba(36,120,210,0.18);
-    }
-    .card.watch-moved.watch-strong {
-      box-shadow: 0 0 0 2px rgba(210, 120, 28, 0.6), 0 0 28px 8px var(--glow-moved), 0 0 42px 12px rgba(210,120,28,0.2);
-      -webkit-box-shadow: 0 0 0 2px rgba(210, 120, 28, 0.6), 0 0 28px 8px var(--glow-moved), 0 0 42px 12px rgba(210,120,28,0.2);
-    }
     .card.watch-last-hour {
-      outline: 2px dashed rgba(180, 40, 160, 0.7);
-      outline-offset: 2px;
+      outline: 2px dashed rgba(220, 120, 255, 0.85);
+      outline-offset: 3px;
     }
     .when { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-    .pick { margin-top: 4px; font-size: 16px; font-weight: 500; }
+    .pick { margin-top: 4px; font-size: 16px; font-weight: 500; color: var(--ink); }
     dl {
       margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line);
       display: flex; flex-direction: column; gap: 8px;
@@ -84,7 +63,7 @@
     .kv { display: grid; grid-template-columns: 7.8em 1fr; gap: 8px; align-items: start; }
     dt { color: var(--muted); font-size: 13px; }
     dd { margin: 0; font-size: 15px; color: var(--ink); overflow-wrap: anywhere; }
-    dd.warn { color: #8a4b16; font-weight: 500; }
+    dd.warn { color: var(--warn); font-weight: 500; }
     .num { font-variant-numeric: tabular-nums; }
     .topline { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
     .result { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -98,33 +77,24 @@
       font-size: 12px;
       font-weight: 600;
       letter-spacing: 0.02em;
-      color: #0b3a6e;
-      background: rgba(36, 120, 210, 0.14);
-      border: 1px solid rgba(36, 120, 210, 0.45);
-      box-shadow: 0 0 10px rgba(36, 120, 210, 0.35);
-      -webkit-box-shadow: 0 0 10px rgba(36, 120, 210, 0.35);
+      color: #d7ecff;
+      background: rgba(72, 168, 255, 0.18);
+      border: 1px solid rgba(72, 168, 255, 0.5);
     }
-    .watch-moved > .flag-badge,
     .card.watch-moved .flag-badge {
-      color: #6a3a08;
-      background: rgba(210, 120, 28, 0.16);
-      border-color: rgba(210, 120, 28, 0.5);
-      box-shadow: 0 0 12px rgba(210, 120, 28, 0.4);
-      -webkit-box-shadow: 0 0 12px rgba(210, 120, 28, 0.4);
-    }
-    .flag-badge.strong {
-      box-shadow: 0 0 16px rgba(180, 40, 160, 0.45), 0 0 8px rgba(255, 255, 255, 0.5) inset;
-      -webkit-box-shadow: 0 0 16px rgba(180, 40, 160, 0.45), 0 0 8px rgba(255, 255, 255, 0.5) inset;
+      color: #ffe6bf;
+      background: rgba(255, 168, 56, 0.18);
+      border-color: rgba(255, 168, 56, 0.55);
     }
     .flag-badge.last-hour {
       border-style: dashed;
-      border-color: rgba(180, 40, 160, 0.75);
+      border-color: rgba(220, 120, 255, 0.9);
     }
     .counter {
       margin-top: 10px;
       padding: 8px 10px;
       border-radius: 8px;
-      background: rgba(156, 59, 50, 0.08);
+      background: rgba(255, 123, 114, 0.12);
       color: var(--down);
       font-size: 13px;
     }
@@ -139,10 +109,17 @@
       display: inline-block;
       width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px;
     }
-    .swatch.unchanged { background: rgba(36,120,210,0.7); box-shadow: 0 0 8px rgba(36,120,210,0.6); }
-    .swatch.moved { background: rgba(210,120,28,0.75); box-shadow: 0 0 8px rgba(210,120,28,0.6); }
+    .swatch.unchanged { background: rgba(72,168,255,0.85); box-shadow: 0 0 10px rgba(72,168,255,0.75); }
+    .swatch.moved { background: rgba(255,168,56,0.9); box-shadow: 0 0 10px rgba(255,168,56,0.75); }
     .bucket-stats { margin-top: 10px; font-size: 14px; color: var(--secondary); }
     .bucket-stats strong { color: var(--ink); font-weight: 500; }
+    .glow-scale {
+      margin-top: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(72,168,255,0.25), rgba(72,168,255,0.95) 45%, rgba(255,168,56,0.95));
+      box-shadow: 0 0 14px rgba(72,168,255,0.35), 0 0 18px rgba(255,168,56,0.25);
+    }
     .stats { margin-top: 28px; }
     .stats h2 { margin-top: 0; }
     .stats h3 { font-size: 16px; margin: 20px 0 10px; }
@@ -156,7 +133,7 @@
     .outcome-top {
       display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 10px;
     }
-    .outcome-top strong { font-weight: 500; }
+    .outcome-top strong { font-weight: 500; color: var(--ink); }
     .outcome-bar {
       display: flex; height: 18px; border-radius: 999px; overflow: hidden; background: var(--track);
     }
@@ -201,7 +178,7 @@
 
 <main>
     <h1>讓球篩選記錄</h1>
-    <p class="meta">資料截至香港時間 2026年12月5日 16:55</p>
+    <p class="meta">資料截至香港時間 2026年12月5日 16:59</p>
     <p class="lead">呢頁係紙上研究記錄，不是下注建議，亦不是戶口盈虧。列入原因只記列出當時嘅跨莊價格差，未驗證勝率或盈利。列出嘅價格差係未驗證嘅跨莊差距，唔係推薦。</p>
 
     <section class="stats">
@@ -280,11 +257,11 @@
       <p class="lead">呢 17 場入面，列出時價格差較大嘅分段冇顯示較高嘅全贏比例。樣本太少，每段得一兩場至幾場，未驗證勝率，亦不是下注建議。</p>
 
       <h3>高價差跟進觀察（發光標誌）</h3>
-      <p class="lead">已列入嘅選擇會繼續跟進：馬會主線有冇轉、而家同線外部價同用列出時馬會價計嘅價格差、最後跟進時間。若最後跟進距離開波超過 60 分鐘，會標明「未有開波前一小時紀錄」。發光只係觀察標誌，唔代表預測結果。</p>
+      <p class="lead">已列入嘅選擇會繼續跟進：馬會主線有冇轉、而家同線外部價同用列出時馬會價計嘅價格差、最後跟進時間。若最後跟進距離開波超過 60 分鐘，會標明「未有開波前一小時紀錄」。發光強度跟住觀測最高價差由弱到強；只係觀察標誌，唔代表預測結果。</p>
       <div class="legend-box">
   <p><span class="swatch unchanged"></span><strong>高價差·未轉盤</strong>：觀測最高價差 ≥ 5%，馬會主線仍係列出時盤口。已完場 1 場，全贏 0/1（輸 1）。阿爾巴尼亞女足[-0.5/-1]（輸）</p>
   <p class="lead" style="margin-top:8px"><span class="swatch moved"></span><strong>高價差·已轉盤</strong>：觀測最高價差 ≥ 5%，馬會主線已唔再係列出時盤口。已完場 4 場，全贏 1/4（贏 1、走水 1、輸 2）。南墨爾本[-1]（贏）；格羅寧根[0]（走水）；帕索體育會[+2]（輸）；艾薩德[-1]（輸）</p>
-  <p class="bucket-stats">門檻：最高價差 ≥ 5% 先標；≥ 8% 用更強發光。開波前一小時內先見到轉盤會再加虛線外框。呢啲只係研究觀察標誌，樣本好少，亦有反例（例如艾薩德：高價差又轉盤，紙上仍全輸）。唔係「一定會開出」或「一定唔會開出」，亦唔係下注建議。</p>
+  <p class="bucket-stats">門檻：最高價差 ≥ 5% 開始淡淡發光；價差愈高光愈強（例如約 8%、再上到 11%–16% 如艾薩德、南墨爾本會更光）。藍光＝高價差·未轉盤，橙光＝高價差·已轉盤。開波前一小時內先見到轉盤會再加最亮強調同虛線外框。呢啲只係研究觀察標誌，樣本好少，亦有反例（例如艾薩德：高價差又轉盤，紙上仍全輸）。唔係「一定會開出」或「一定唔會開出」，亦唔係下注建議。</p>
 </div>
 
       <h3>最新價格差變成負數</h3>
@@ -294,7 +271,7 @@
 
     <h2>未開波</h2>
     <div class="stack">
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月6日 00:00</p>
     
@@ -314,7 +291,7 @@
     <div class="kv"><dt>開波前一小時</dt><dd class="warn">未有開波前一小時紀錄</dd></div>
   </dl>
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月6日 03:00</p>
     
@@ -334,7 +311,7 @@
     <div class="kv"><dt>開波前一小時</dt><dd class="warn">未有開波前一小時紀錄</dd></div>
   </dl>
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月6日 04:30</p>
     
@@ -358,12 +335,12 @@
 
     <h2>已完場</h2>
     <div class="stack">
-<article class="card watch-flag watch-moved watch-strong">
+<article class="card watch-flag watch-moved" style="border-color:rgba(255,168,56,0.899);box-shadow:0 0 0 3.00px rgba(255,168,56,0.829), 0 0 32.0px 10.0px rgba(255,168,56,0.699), 0 0 51.9px 18.0px rgba(255,168,56,0.729);-webkit-box-shadow:0 0 0 3.00px rgba(255,168,56,0.829), 0 0 32.0px 10.0px rgba(255,168,56,0.699), 0 0 51.9px 18.0px rgba(255,168,56,0.729);--glow-t:0.998">
   <div class="topline">
     <p class="when">開波 12月5日 12:00</p>
     <p class="result up">贏　+1.00</p>
   </div>
-  <span class="flag-badge strong" title="觀測最高價差 +15.98%；已轉盤。只係研究觀察，不是預測。">高價差·已轉盤</span>
+  <span class="flag-badge" style="color:#ffe6bf;background:rgba(255,168,56,0.340);border-color:rgba(255,168,56,0.849);box-shadow:0 0 24.0px rgba(255,168,56,0.899);-webkit-box-shadow:0 0 24.0px rgba(255,168,56,0.899)" title="觀測最高價差 +15.98%；已轉盤；發光強度跟住價差由弱到強。只係研究觀察，不是預測。">高價差·已轉盤</span>
   <h3>布羅德梅多魔術 vs 南墨爾本</h3>
   <p class="pick">南墨爾本[-1]</p>
   <dl>
@@ -379,12 +356,12 @@
   </dl>
   
 </article>
-<article class="card watch-flag watch-moved">
+<article class="card watch-flag watch-moved" style="border-color:rgba(255,168,56,0.398);box-shadow:0 0 0 1.55px rgba(255,168,56,0.299), 0 0 10.7px 2.3px rgba(255,168,56,0.236), 0 0 19.2px 4.5px rgba(255,168,56,0.199);-webkit-box-shadow:0 0 0 1.55px rgba(255,168,56,0.299), 0 0 10.7px 2.3px rgba(255,168,56,0.236), 0 0 19.2px 4.5px rgba(255,168,56,0.199);--glow-t:0.034">
   <div class="topline">
     <p class="when">開波 12月5日 03:00</p>
     <p class="result">走水　0.00</p>
   </div>
-  <span class="flag-badge" title="觀測最高價差 +5.37%；已轉盤。只係研究觀察，不是預測。">高價差·已轉盤</span>
+  <span class="flag-badge" style="color:#ffe6bf;background:rgba(255,168,56,0.166);border-color:rgba(255,168,56,0.464);box-shadow:0 0 8.5px rgba(255,168,56,0.369);-webkit-box-shadow:0 0 8.5px rgba(255,168,56,0.369)" title="觀測最高價差 +5.37%；已轉盤；發光強度跟住價差由弱到強。只係研究觀察，不是預測。">高價差·已轉盤</span>
   <h3>泰斯達 vs 格羅寧根</h3>
   <p class="pick">格羅寧根[0]</p>
   <dl>
@@ -400,7 +377,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月4日 23:30</p>
     <p class="result down">輸　−1.00</p>
@@ -421,7 +398,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月4日 23:15</p>
     <p class="result up">贏　+0.85</p>
@@ -442,12 +419,12 @@
   </dl>
   
 </article>
-<article class="card watch-flag watch-unchanged">
+<article class="card watch-flag watch-unchanged" style="border-color:rgba(72,168,255,0.432);box-shadow:0 0 0 1.65px rgba(72,168,255,0.335), 0 0 12.2px 2.8px rgba(72,168,255,0.268), 0 0 21.4px 5.4px rgba(72,168,255,0.235);-webkit-box-shadow:0 0 0 1.65px rgba(72,168,255,0.335), 0 0 12.2px 2.8px rgba(72,168,255,0.268), 0 0 21.4px 5.4px rgba(72,168,255,0.235);--glow-t:0.100">
   <div class="topline">
     <p class="when">開波 12月4日 15:00</p>
     <p class="result down">輸　−1.00</p>
   </div>
-  <span class="flag-badge" title="觀測最高價差 +6.11%；未轉盤。只係研究觀察，不是預測。">高價差·未轉盤</span>
+  <span class="flag-badge" style="color:#d7ecff;background:rgba(72,168,255,0.178);border-color:rgba(72,168,255,0.490);box-shadow:0 0 9.6px rgba(72,168,255,0.405);-webkit-box-shadow:0 0 9.6px rgba(72,168,255,0.405)" title="觀測最高價差 +6.11%；未轉盤；發光強度跟住價差由弱到強。只係研究觀察，不是預測。">高價差·未轉盤</span>
   <h3>阿爾巴尼亞女足 vs 泰國女足</h3>
   <p class="pick">阿爾巴尼亞女足[-0.5/-1]</p>
   <dl>
@@ -463,7 +440,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月4日 04:57</p>
     <p class="result down">輸　−1.00</p>
@@ -484,12 +461,12 @@
   </dl>
   
 </article>
-<article class="card watch-flag watch-moved">
+<article class="card watch-flag watch-moved" style="border-color:rgba(255,168,56,0.495);box-shadow:0 0 0 1.83px rgba(255,168,56,0.402), 0 0 14.9px 3.8px rgba(255,168,56,0.326), 0 0 25.5px 7.1px rgba(255,168,56,0.302);-webkit-box-shadow:0 0 0 1.83px rgba(255,168,56,0.402), 0 0 14.9px 3.8px rgba(255,168,56,0.326), 0 0 25.5px 7.1px rgba(255,168,56,0.302);--glow-t:0.221">
   <div class="topline">
     <p class="when">開波 12月4日 02:00</p>
     <p class="result down">輸　−1.00</p>
   </div>
-  <span class="flag-badge" title="觀測最高價差 +7.43%；已轉盤。只係研究觀察，不是預測。">高價差·已轉盤</span>
+  <span class="flag-badge" style="color:#ffe6bf;background:rgba(255,168,56,0.200);border-color:rgba(255,168,56,0.539);box-shadow:0 0 11.5px rgba(255,168,56,0.472);-webkit-box-shadow:0 0 11.5px rgba(255,168,56,0.472)" title="觀測最高價差 +7.43%；已轉盤；發光強度跟住價差由弱到強。只係研究觀察，不是預測。">高價差·已轉盤</span>
   <h3>帕索體育會 vs 西維爾</h3>
   <p class="pick">帕索體育會[+2]</p>
   <dl>
@@ -505,7 +482,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月4日 01:45</p>
     <p class="result up">贏　+0.79</p>
@@ -526,12 +503,12 @@
   </dl>
   
 </article>
-<article class="card watch-flag watch-moved watch-strong">
+<article class="card watch-flag watch-moved" style="border-color:rgba(255,168,56,0.672);box-shadow:0 0 0 2.34px rgba(255,168,56,0.589), 0 0 22.4px 6.5px rgba(255,168,56,0.490), 0 0 37.1px 11.9px rgba(255,168,56,0.489);-webkit-box-shadow:0 0 0 2.34px rgba(255,168,56,0.589), 0 0 22.4px 6.5px rgba(255,168,56,0.490), 0 0 37.1px 11.9px rgba(255,168,56,0.489);--glow-t:0.562">
   <div class="topline">
     <p class="when">開波 12月3日 23:30</p>
     <p class="result down">輸　−1.00</p>
   </div>
-  <span class="flag-badge strong" title="觀測最高價差 +11.18%；已轉盤。只係研究觀察，不是預測。">高價差·已轉盤</span>
+  <span class="flag-badge" style="color:#ffe6bf;background:rgba(255,168,56,0.261);border-color:rgba(255,168,56,0.675);box-shadow:0 0 17.0px rgba(255,168,56,0.659);-webkit-box-shadow:0 0 17.0px rgba(255,168,56,0.659)" title="觀測最高價差 +11.18%；已轉盤；發光強度跟住價差由弱到強。只係研究觀察，不是預測。">高價差·已轉盤</span>
   <h3>多哈艾阿里 vs 艾薩德</h3>
   <p class="pick">艾薩德[-1]</p>
   <dl>
@@ -547,7 +524,7 @@
   </dl>
   <p class="counter">反例：高價差又已轉盤，紙上結果仍係全輸。唔等於「轉盤就會開出」。</p>
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月3日 18:00</p>
     <p class="result down">輸　−1.00</p>
@@ -568,7 +545,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月3日 10:00</p>
     <p class="result down">輸半　−0.50</p>
@@ -587,7 +564,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月3日 08:30</p>
     <p class="result up">贏　+0.71</p>
@@ -607,7 +584,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月3日 05:57</p>
     <p class="result up">贏　+0.77</p>
@@ -627,7 +604,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月3日 03:00</p>
     <p class="result up">贏　+0.75</p>
@@ -646,7 +623,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月3日 01:30</p>
     <p class="result up">贏半　+0.375</p>
@@ -665,7 +642,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月2日 18:00</p>
     <p class="result down">輸　−1.00</p>
@@ -684,7 +661,7 @@
   </dl>
   
 </article>
-<article class="card">
+<article class="card" >
   <div class="topline">
     <p class="when">開波 12月2日 01:00</p>
     <p class="result up">贏　+1.15</p>
