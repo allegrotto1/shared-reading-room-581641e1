@@ -1,5 +1,5 @@
 {
-  "as_of_hkt": "2026-12-07 05:59",
+  "as_of_hkt": "2026-12-07 06:10",
   "disclaimer": "紙上研究記錄，不是下注建議，亦不是戶口盈虧。列入原因只記列出當時的跨莊價格差，未驗證勝率或盈利。發光標誌只係研究觀察。",
   "watch_flag_meta": {
     "high_edge_threshold": 0.05,
@@ -202,10 +202,10 @@
         "bucket": null,
         "label": null,
         "css_classes": [],
-        "last_checked_hkt": "2026-12-07 05:59",
+        "last_checked_hkt": "2026-12-07 06:10",
         "has_last_hour_record": false,
         "last_hour_note": "最後跟進已過開波時間",
-        "minutes_before_kick_at_last_check": -89.0,
+        "minutes_before_kick_at_last_check": -100.0,
         "current_edge_pinnacle": 0.04199004975124376,
         "current_edge_bet365": -0.01201044386422967,
         "current_pin_home": 2.38,
@@ -213,8 +213,8 @@
         "current_second_name": "Bet365",
         "current_second_home": 2.15,
         "current_second_away": 1.68,
-        "current_hkjc_home_odds": 2.0,
-        "current_hkjc_away_odds": 1.74,
+        "current_hkjc_home_odds": 2.13,
+        "current_hkjc_away_odds": 1.65,
         "threshold_note": "高價差＝列出後觀測到嘅 Pinnacle 或 Bet365 有效本金價格差最大值 ≥ 5%；≥ 8% 用更強發光。轉盤＝馬會現時主線不再係列出時盤口。只係研究觀察標誌，不是預測。"
       },
       "watch_flags": {
@@ -296,10 +296,10 @@
         "bucket": null,
         "label": null,
         "css_classes": [],
-        "last_checked_hkt": "2026-12-07 05:59",
+        "last_checked_hkt": "2026-12-07 06:10",
         "has_last_hour_record": false,
         "last_hour_note": "最後跟進已過開波時間",
-        "minutes_before_kick_at_last_check": -2.0,
+        "minutes_before_kick_at_last_check": -13.0,
         "current_edge_pinnacle": -0.018461538461538307,
         "current_edge_bet365": 0.009020618556700999,
         "current_pin_home": 1.7,
@@ -307,8 +307,8 @@
         "current_second_name": "Bet365",
         "current_second_home": 1.63,
         "current_second_away": 2.25,
-        "current_hkjc_home_odds": 1.74,
-        "current_hkjc_away_odds": 2.05,
+        "current_hkjc_home_odds": 1.94,
+        "current_hkjc_away_odds": 1.79,
         "threshold_note": "高價差＝列出後觀測到嘅 Pinnacle 或 Bet365 有效本金價格差最大值 ≥ 5%；≥ 8% 用更強發光。轉盤＝馬會現時主線不再係列出時盤口。只係研究觀察標誌，不是預測。"
       },
       "watch_flags": {
@@ -331,21 +331,21 @@
       "status": "open",
       "followup": {
         "listed_line": "[-1]",
-        "current_main_line": "[-1/-1.5]",
-        "line_moved": true,
+        "current_main_line": "[-1]",
+        "line_moved": false,
         "max_observed_edge": 0.05660759493670886,
         "high_edge": true,
         "strong_edge": false,
-        "bucket": "high_edge_moved",
-        "label": "高價差·已轉盤",
+        "bucket": "high_edge_unchanged",
+        "label": "高價差·未轉盤",
         "css_classes": [
           "watch-flag",
-          "watch-moved"
+          "watch-unchanged"
         ],
-        "last_checked_hkt": "2026-12-07 05:59",
+        "last_checked_hkt": "2026-12-07 06:10",
         "has_last_hour_record": false,
         "last_hour_note": "最後跟進已過開波時間",
-        "minutes_before_kick_at_last_check": -1.0,
+        "minutes_before_kick_at_last_check": -12.0,
         "current_edge_pinnacle": 0.05660759493670886,
         "current_edge_bet365": 0.055352480417754535,
         "current_pin_home": 1.73,
@@ -353,19 +353,19 @@
         "current_second_name": "Bet365",
         "current_second_home": 1.68,
         "current_second_away": 2.15,
-        "current_hkjc_home_odds": 2.03,
-        "current_hkjc_away_odds": 1.77,
+        "current_hkjc_home_odds": 1.73,
+        "current_hkjc_away_odds": 2.01,
         "threshold_note": "高價差＝列出後觀測到嘅 Pinnacle 或 Bet365 有效本金價格差最大值 ≥ 5%；≥ 8% 用更強發光。轉盤＝馬會現時主線不再係列出時盤口。只係研究觀察標誌，不是預測。"
       },
       "watch_flags": {
-        "bucket": "high_edge_moved",
-        "label": "高價差·已轉盤",
+        "bucket": "high_edge_unchanged",
+        "label": "高價差·未轉盤",
         "css_classes": [
           "watch-flag",
-          "watch-moved"
+          "watch-unchanged"
         ],
         "max_observed_edge": 0.05660759493670886,
-        "line_moved": true,
+        "line_moved": false,
         "has_last_hour_record": false
       }
     }
