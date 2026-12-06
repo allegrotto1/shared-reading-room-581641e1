@@ -1,5 +1,5 @@
 {
-  "as_of_hkt": "2026-12-07 07:29",
+  "as_of_hkt": "2026-12-07 07:45",
   "disclaimer": "紙上研究記錄，不是下注建議，亦不是戶口盈虧。列入原因只記列出當時的跨莊價格差，未驗證勝率或盈利。發光標誌只係研究觀察。",
   "watch_flag_meta": {
     "high_edge_threshold": 0.05,
@@ -296,10 +296,10 @@
         "bucket": null,
         "label": null,
         "css_classes": [],
-        "last_checked_hkt": "2026-12-07 07:29",
+        "last_checked_hkt": "2026-12-07 07:45",
         "has_last_hour_record": false,
         "last_hour_note": "最後跟進已過開波時間",
-        "minutes_before_kick_at_last_check": -92.0,
+        "minutes_before_kick_at_last_check": -108.0,
         "current_edge_pinnacle": -0.018461538461538307,
         "current_edge_bet365": 0.009020618556700999,
         "current_pin_home": 1.7,
@@ -307,8 +307,8 @@
         "current_second_name": "Bet365",
         "current_second_home": 1.63,
         "current_second_away": 2.25,
-        "current_hkjc_home_odds": 1.94,
-        "current_hkjc_away_odds": 1.79,
+        "current_hkjc_home_odds": 1.96,
+        "current_hkjc_away_odds": 1.77,
         "threshold_note": "高價差＝列出後觀測到嘅 Pinnacle 或 Bet365 有效本金價格差最大值 ≥ 5%；≥ 8% 用更強發光。轉盤＝馬會現時主線不再係列出時盤口。只係研究觀察標誌，不是預測。"
       },
       "watch_flags": {
@@ -342,10 +342,10 @@
           "watch-flag",
           "watch-moved"
         ],
-        "last_checked_hkt": "2026-12-07 07:29",
+        "last_checked_hkt": "2026-12-07 07:45",
         "has_last_hour_record": false,
         "last_hour_note": "最後跟進已過開波時間",
-        "minutes_before_kick_at_last_check": -91.0,
+        "minutes_before_kick_at_last_check": -107.0,
         "current_edge_pinnacle": 0.05660759493670886,
         "current_edge_bet365": 0.055352480417754535,
         "current_pin_home": 1.73,
@@ -353,8 +353,8 @@
         "current_second_name": "Bet365",
         "current_second_home": 1.68,
         "current_second_away": 2.15,
-        "current_hkjc_home_odds": 1.91,
-        "current_hkjc_away_odds": 1.81,
+        "current_hkjc_home_odds": 2.72,
+        "current_hkjc_away_odds": 1.41,
         "threshold_note": "高價差＝列出後觀測到嘅 Pinnacle 或 Bet365 有效本金價格差最大值 ≥ 5%；≥ 8% 用更強發光。轉盤＝馬會現時主線不再係列出時盤口。只係研究觀察標誌，不是預測。"
       },
       "watch_flags": {
