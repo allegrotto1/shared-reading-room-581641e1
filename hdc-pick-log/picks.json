@@ -1,5 +1,5 @@
 {
-  "as_of_hkt": "2026-12-06 09:00",
+  "as_of_hkt": "2026-12-06 09:16",
   "disclaimer": "紙上研究記錄，不是下注建議，亦不是戶口盈虧。列入原因只記列出當時的跨莊價格差，未驗證勝率或盈利。發光標誌只係研究觀察。",
   "watch_flag_meta": {
     "high_edge_threshold": 0.05,
@@ -227,7 +227,7 @@
       "status": "open",
       "followup": {
         "listed_line": "[+1/+1.5]",
-        "current_main_line": "[+2/+2.5]",
+        "current_main_line": "[+2]",
         "line_moved": true,
         "max_observed_edge": 0.12718421052631568,
         "high_edge": true,
@@ -239,10 +239,10 @@
           "watch-moved",
           "watch-strong"
         ],
-        "last_checked_hkt": "2026-12-06 09:00",
+        "last_checked_hkt": "2026-12-06 09:16",
         "has_last_hour_record": false,
         "last_hour_note": "最後跟進已過開波時間",
-        "minutes_before_kick_at_last_check": -90.0,
+        "minutes_before_kick_at_last_check": -106.0,
         "current_edge_pinnacle": 0.12718421052631568,
         "current_edge_bet365": 0.09513157894736834,
         "current_pin_home": 1.69,
@@ -250,8 +250,8 @@
         "current_second_name": "Bet365",
         "current_second_home": 1.75,
         "current_second_away": 2.05,
-        "current_hkjc_home_odds": 1.62,
-        "current_hkjc_away_odds": 2.18,
+        "current_hkjc_home_odds": 2.34,
+        "current_hkjc_away_odds": 1.54,
         "threshold_note": "高價差＝列出後觀測到嘅 Pinnacle 或 Bet365 有效本金價格差最大值 ≥ 5%；≥ 8% 用更強發光。轉盤＝馬會現時主線不再係列出時盤口。只係研究觀察標誌，不是預測。"
       },
       "watch_flags": {
@@ -286,10 +286,10 @@
         "bucket": null,
         "label": null,
         "css_classes": [],
-        "last_checked_hkt": "2026-12-06 09:00",
+        "last_checked_hkt": "2026-12-06 09:16",
         "has_last_hour_record": false,
         "last_hour_note": "最後跟進已過開波時間",
-        "minutes_before_kick_at_last_check": -63.0,
+        "minutes_before_kick_at_last_check": -79.0,
         "current_edge_pinnacle": 0.002083333333333215,
         "current_edge_bet365": 0.0303797468354432,
         "current_pin_home": 2.08,
@@ -297,8 +297,8 @@
         "current_second_name": "BetfairExchange",
         "current_second_home": 2.2,
         "current_second_away": 1.75,
-        "current_hkjc_home_odds": 2.07,
-        "current_hkjc_away_odds": 1.69,
+        "current_hkjc_home_odds": 2.13,
+        "current_hkjc_away_odds": 1.65,
         "threshold_note": "高價差＝列出後觀測到嘅 Pinnacle 或 Bet365 有效本金價格差最大值 ≥ 5%；≥ 8% 用更強發光。轉盤＝馬會現時主線不再係列出時盤口。只係研究觀察標誌，不是預測。"
       },
       "watch_flags": {
