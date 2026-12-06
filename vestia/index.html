@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f5f3ee">
+<title>VESTIA 虛擬試穿間 · Sam’s Research Studio</title>
+<style>
+:root{color-scheme:light;--ink:#252720;--mute:#5e6058;--paper:#f5f3ee;--rule:#c8c6bc}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font:16px/1.5 "Microsoft JhengHei","PingFang TC",system-ui,sans-serif}a{color:inherit}button{color:inherit;font:inherit}a:focus-visible,button:focus-visible{outline:3px solid #a13725;outline-offset:4px}[hidden]{display:none!important}
+.frame{width:min(100% - 48px,1400px);margin:auto}.mast{display:flex;align-items:center;justify-content:space-between;min-height:78px;border-bottom:1px solid var(--rule);gap:18px}.mast>a{text-decoration:none;font-size:14px}.mast strong{font:36px/1 Georgia,serif;letter-spacing:-2px}.notice{max-width:640px;margin:clamp(60px,12vh,145px) auto}.notice h1,.film-title h1{margin:0;font:normal clamp(32px,4vw,52px)/1.14 Georgia,"Microsoft JhengHei",serif;letter-spacing:-1px}.notice p,.film-title p{color:var(--mute)}.notice a,.notice button{display:inline-block;background:none;border:0;text-decoration:underline;text-underline-offset:4px;cursor:pointer;margin-right:18px;padding:0}
+.film{max-width:1250px;margin:22px auto 26px}.film-title{display:flex;align-items:center;gap:15px;justify-content:space-between;margin-bottom:15px}.film-title h1{font-size:clamp(25px,3vw,42px)}.film-title p{margin:4px 0 0;font-size:14px}.controls{display:flex;gap:8px;flex-wrap:wrap}.controls a,.controls button{padding:7px 14px;border:1px solid var(--rule);border-radius:20px;font-size:14px;text-decoration:none;background:transparent;cursor:pointer}.controls a:hover,.controls button:hover{border-color:var(--ink)}.controls a:first-child{background:var(--ink);color:white;border-color:var(--ink)}#movie{display:block;width:100%;max-height:calc(100dvh - 210px);aspect-ratio:16/9;background:#20211e;object-fit:contain}
+@media(max-width:720px){.frame{width:calc(100% - 24px)}.mast{min-height:62px}.film-title{align-items:flex-start;flex-direction:column}.film{margin-top:24px}#movie{max-height:none}.controls a,.controls button{font-size:13px}}
+</style>
+</head>
+<body><div class="frame">
+<header class="mast"><a href="../#view=projects" data-studio-home aria-label="返回 Sam’s Research Studio">← Sam’s Research Studio</a><strong>VESTIA</strong></header>
+<main>
+<section id="notice" class="notice" aria-live="polite"><h1>VESTIA 虛擬試穿間</h1><p id="status">正在開啟 Studio 專案…</p><a href="../#view=projects" id="home" hidden>返回 Studio</a><button type="button" id="retry" hidden>重新載入</button><noscript>請啟用 JavaScript 以進入試穿間。</noscript></section>
+<section id="film" class="film" aria-labelledby="film-title" hidden>
+  <div class="film-title"><div><h1 id="film-title">VESTIA 展示影片</h1><p>16 秒 · 原創立體聲配樂</p></div>
+  <nav class="controls" aria-label="VESTIA 專案"><a href="./">進入試穿間</a><a id="save-movie" download="VESTIA-showcase.mp4">下載 MP4</a><button type="button" id="studio-kit">下載套件</button></nav></div>
+  <video id="movie" controls playsinline preload="auto" aria-label="VESTIA 16 秒配樂試穿展示"></video>
+</section>
+</main></div>
+<script>
+(() => {
+  'use strict';
+  const files = {"room":"./room-78d03352c5ddd2.bin","film":"./film-007b04b023e7a8.bin","kit":"./kit-c026b9a29b776b.bin"};
+  const studioPath = new URL('../', location.href).pathname;
+  const isFilm = new URLSearchParams(location.search).get('view') === 'film';
+  const message = document.getElementById('status');
+  const home = document.getElementById('home');
+  const retry = document.getElementById('retry');
+  const ascii = new TextEncoder();
+  let projectKey, kitURL;
+  function asBytes(value) {
+    const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'));
+    const bytes = new Uint8Array(binary.length);
+    for (let i=0; i<binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+  async function loadAsset(name) {
+    const response = await fetch(files[name], {referrerPolicy:'no-referrer'});
+    if (!response.ok) throw Error('Asset unavailable');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return crypto.subtle.decrypt({name:'AES-GCM', iv:bytes.subarray(0,12)}, projectKey, bytes.subarray(12));
+  }
+  function attachKit() {
+    const button = document.getElementById('studio-kit');
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      button.textContent = '正在準備…';
+      try {
+        if (!kitURL) kitURL = URL.createObjectURL(new Blob([await loadAsset('kit')],{type:'application/zip'}));
+        const link = document.createElement('a');
+        link.href = kitURL;
+        link.download = 'VESTIA-fitting-room.zip';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        button.textContent = '下載套件';
+      } catch {button.textContent = '重試下載';}
+      finally {button.disabled = false;}
+    });
+  }
+  async function showFilm() {
+    const video = document.getElementById('movie');
+    const url = URL.createObjectURL(new Blob([await loadAsset('film')],{type:'video/mp4'}));
+    video.src = url;
+    document.getElementById('save-movie').href = url;
+    document.getElementById('notice').hidden = true;
+    document.getElementById('film').hidden = false;
+    document.title = 'VESTIA 展示影片 · Sam’s Research Studio';
+    attachKit();
+  }
+  async function showRoom() {
+    const bytes = await loadAsset('room');
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const {html, photos} = await new Response(stream).json();
+    const urls = {};
+    for (const [id,encoded] of Object.entries(photos)) {
+      urls[id] = URL.createObjectURL(new Blob([asBytes(encoded)],{type:'image/jpeg'}));
+    }
+    const room = html.replace('__STUDIO_VESTIA_PHOTOS__', () => JSON.stringify(urls));
+    document.open();
+    document.write(room);
+    document.close();
+    attachKit();
+  }
+  async function openProject() {
+    let studioKey;
+    try {studioKey = sessionStorage.getItem('studio-session:'+studioPath);} catch {}
+    if (!studioKey) {
+      message.textContent = '請用原有的 Studio 分享連結進入，再從專案列表開啟 VESTIA。';
+      home.hidden = false;
+      return;
+    }
+    try {
+      const material = await crypto.subtle.importKey('raw', asBytes(studioKey), 'HKDF', false, ['deriveKey']);
+      projectKey = await crypto.subtle.deriveKey({
+        name:'HKDF', hash:'SHA-256', salt:ascii.encode('HK Research Studio / project access / 2026'),
+        info:ascii.encode('shared-reading-room-581641e1/vestia/v1')
+      }, material, {name:'AES-GCM',length:256}, false, ['decrypt']);
+      message.textContent = isFilm ? '正在載入展示影片…' : '正在載入試穿圖…';
+      if (isFilm) await showFilm(); else await showRoom();
+    } catch {
+      message.textContent = '暫時無法載入專案。可重試，或用原有的 Studio 分享連結重新進入。';
+      home.hidden=false; retry.hidden=false;
+    }
+  }
+  retry.addEventListener('click', () => location.reload());
+  openProject();
+})();
+
+</script>
+</body></html>
