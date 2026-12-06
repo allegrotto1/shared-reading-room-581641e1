@@ -1,5 +1,5 @@
 {
-  "as_of_hkt": "2026-12-06 21:38",
+  "as_of_hkt": "2026-12-06 21:39",
   "disclaimer": "紙上研究記錄，不是下注建議，亦不是戶口盈虧。列入原因只記列出當時的跨莊價格差，未驗證勝率或盈利。發光標誌只係研究觀察。",
   "watch_flag_meta": {
     "high_edge_threshold": 0.05,
@@ -97,49 +97,6 @@
     }
   },
   "open": [
-    {
-      "listed_at": "2026-12-06 09:43",
-      "kick_hkt": "2026-12-06 21:30",
-      "match": "阿積士 vs 烏德勒支：阿積士[-1.5/-2]",
-      "selection": "阿積士[-1.5/-2]",
-      "listed_hkjc_odds": 2.06,
-      "listed_line": "[-1.5/-2]",
-      "listed_reason": "列出時價格差 Pinnacle +0.10%／Bet365 +0.29%",
-      "status": "open",
-      "followup": {
-        "listed_line": "[-1.5/-2]",
-        "current_main_line": "[-1.5/-2]",
-        "line_moved": false,
-        "max_observed_edge": 0.030000000000000027,
-        "high_edge": false,
-        "strong_edge": false,
-        "bucket": null,
-        "label": null,
-        "css_classes": [],
-        "last_checked_hkt": "2026-12-06 21:38",
-        "has_last_hour_record": false,
-        "last_hour_note": "最後跟進已過開波時間",
-        "minutes_before_kick_at_last_check": -8.0,
-        "current_edge_pinnacle": 0.030000000000000027,
-        "current_edge_bet365": 0.030000000000000027,
-        "current_pin_home": 1.94,
-        "current_pin_away": 1.94,
-        "current_second_name": "Bet365",
-        "current_second_home": 1.9,
-        "current_second_away": 1.9,
-        "current_hkjc_home_odds": 1.85,
-        "current_hkjc_away_odds": 1.93,
-        "threshold_note": "高價差＝列出後觀測到嘅 Pinnacle 或 Bet365 有效本金價格差最大值 ≥ 5%；≥ 8% 用更強發光。轉盤＝馬會現時主線不再係列出時盤口。只係研究觀察標誌，不是預測。"
-      },
-      "watch_flags": {
-        "bucket": null,
-        "label": null,
-        "css_classes": [],
-        "max_observed_edge": 0.030000000000000027,
-        "line_moved": false,
-        "has_last_hour_record": false
-      }
-    },
     {
       "listed_at": "2026-12-06 09:43",
       "kick_hkt": "2026-12-06 23:45",
