@@ -1,5 +1,5 @@
 {
-  "as_of_hkt": "2026-12-07 04:41",
+  "as_of_hkt": "2026-12-07 05:01",
   "disclaimer": "紙上研究記錄，不是下注建議，亦不是戶口盈虧。列入原因只記列出當時的跨莊價格差，未驗證勝率或盈利。發光標誌只係研究觀察。",
   "watch_flag_meta": {
     "high_edge_threshold": 0.05,
@@ -194,18 +194,18 @@
       "status": "open",
       "followup": {
         "listed_line": "[+1/+0.5]",
-        "current_main_line": "[+1/+0.5]",
-        "line_moved": false,
+        "current_main_line": "[+0.5/0]",
+        "line_moved": true,
         "max_observed_edge": 0.04199004975124376,
         "high_edge": false,
         "strong_edge": false,
         "bucket": null,
         "label": null,
         "css_classes": [],
-        "last_checked_hkt": "2026-12-07 04:40",
+        "last_checked_hkt": "2026-12-07 05:00",
         "has_last_hour_record": false,
         "last_hour_note": "最後跟進已過開波時間",
-        "minutes_before_kick_at_last_check": -10.0,
+        "minutes_before_kick_at_last_check": -30.0,
         "current_edge_pinnacle": 0.04199004975124376,
         "current_edge_bet365": -0.01201044386422967,
         "current_pin_home": 2.38,
@@ -213,8 +213,8 @@
         "current_second_name": "Bet365",
         "current_second_home": 2.15,
         "current_second_away": 1.68,
-        "current_hkjc_home_odds": 2.25,
-        "current_hkjc_away_odds": 1.63,
+        "current_hkjc_home_odds": 1.84,
+        "current_hkjc_away_odds": 1.88,
         "threshold_note": "高價差＝列出後觀測到嘅 Pinnacle 或 Bet365 有效本金價格差最大值 ≥ 5%；≥ 8% 用更強發光。轉盤＝馬會現時主線不再係列出時盤口。只係研究觀察標誌，不是預測。"
       },
       "watch_flags": {
@@ -222,7 +222,7 @@
         "label": null,
         "css_classes": [],
         "max_observed_edge": 0.04199004975124376,
-        "line_moved": false,
+        "line_moved": true,
         "has_last_hour_record": false
       }
     },
@@ -296,10 +296,10 @@
         "bucket": null,
         "label": null,
         "css_classes": [],
-        "last_checked_hkt": "2026-12-07 04:41",
-        "has_last_hour_record": false,
-        "last_hour_note": "未有開波前一小時紀錄",
-        "minutes_before_kick_at_last_check": 76.0,
+        "last_checked_hkt": "2026-12-07 05:01",
+        "has_last_hour_record": true,
+        "last_hour_note": "跟進時間距離開波約 56 分鐘（開波前一小時內）",
+        "minutes_before_kick_at_last_check": 56.0,
         "current_edge_pinnacle": -0.020411311053984527,
         "current_edge_bet365": 0.009020618556700999,
         "current_pin_home": 1.7,
@@ -317,7 +317,7 @@
         "css_classes": [],
         "max_observed_edge": 0.009465648854961817,
         "line_moved": false,
-        "has_last_hour_record": false
+        "has_last_hour_record": true
       }
     },
     {
@@ -342,10 +342,10 @@
           "watch-flag",
           "watch-moved"
         ],
-        "last_checked_hkt": "2026-12-07 04:40",
-        "has_last_hour_record": false,
-        "last_hour_note": "未有開波前一小時紀錄",
-        "minutes_before_kick_at_last_check": 78.0,
+        "last_checked_hkt": "2026-12-07 05:00",
+        "has_last_hour_record": true,
+        "last_hour_note": "跟進時間距離開波約 58 分鐘（開波前一小時內）",
+        "minutes_before_kick_at_last_check": 58.0,
         "current_edge_pinnacle": 0.05660759493670886,
         "current_edge_bet365": 0.055352480417754535,
         "current_pin_home": 1.73,
@@ -366,7 +366,7 @@
         ],
         "max_observed_edge": 0.05660759493670886,
         "line_moved": true,
-        "has_last_hour_record": false
+        "has_last_hour_record": true
       }
     }
   ],
