@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+  <title>Afterglow · Sam's Research Studio</title>
+  <style>
+    body{max-width:40rem;margin:10vh auto;padding:0 1.5rem;background:#f8f8f4;color:#192922;font:1rem/1.6 system-ui,sans-serif}
+    h1{font:500 2rem/1.2 Georgia,serif}button{font:inherit}
+  </style>
+</head><body><main><h1>Afterglow</h1><p id="error" role="status" hidden></p><button type="button" id="retry" hidden>再試一次 / Try again</button></main>
+<script>
+  'use strict';
+  const files = { game: 'game/afterglow.json', paper: 'game/afterglow-paper.json' };
+  const decode = value => Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')), character => character.charCodeAt(0));
+  async function openAsset() {
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    const kind = Object.keys(files).find(name => fragment.has(name));
+    const error = document.getElementById('error'), retry = document.getElementById('retry');
+    error.hidden = true; retry.hidden = true;
+    try {
+      if (!kind || !/^[\w-]{43}$/.test(fragment.get(kind))) throw Error('share link');
+      const response = await fetch(files[kind], {referrerPolicy:'no-referrer'});
+      if (!response.ok) throw Error('asset');
+      const {iv, data} = await response.json();
+      const key = await crypto.subtle.importKey('raw', decode(fragment.get(kind)), 'AES-GCM', false, ['decrypt']);
+      const bytes = await crypto.subtle.decrypt({name:'AES-GCM', iv:decode(iv)}, key, decode(data));
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const page = new Blob([await new Response(stream).arrayBuffer()], {type:'text/html;charset=utf-8'});
+      location.replace(URL.createObjectURL(page));
+    } catch {
+      error.textContent = '未能開啟這份作品。請重試，或從項目目錄重新開啟。 / Could not open this work. Retry or reopen it from the catalogue.';
+      error.hidden = false; retry.hidden = false;
+    }
+  }
+  document.getElementById('retry').addEventListener('click', openAsset);
+  openAsset();
+</script></body></html>
