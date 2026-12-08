@@ -390,6 +390,8 @@ function startStudioHome() {
       const count = group === 'all' ? all.length : all.filter(p => p.group === group).length;
       button.hidden = group === 'local' && !count;
       button.setAttribute('aria-pressed', String(group === category));
+      button.setAttribute('aria-controls', 'studioProjects');
+      button.setAttribute('aria-label', pick(label) + (locale() ? ', ' + count + (count === 1 ? ' project' : ' projects') : '，' + count + ' 個項目'));
       button.replaceChildren(document.createTextNode(pick(label)), tag('small', '', String(count)));
     }
   }
@@ -596,7 +598,7 @@ function startStudioHome() {
         <label class="search">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
           <span class="sr-only"><span lang="zh-Hant">搜尋項目</span><span lang="en">Search projects</span></span>
-          <input id="query" type="search" placeholder="搜尋項目" autocomplete="off">
+          <input id="query" type="search" placeholder="搜尋項目" autocomplete="off" aria-controls="studioProjects">
         </label>
       </div>
       <p class="sr-only" id="resultCount" role="status"></p>
