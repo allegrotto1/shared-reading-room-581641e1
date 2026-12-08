@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer"><link rel="icon" href="data:,">
+<title>世界切片 XL · World Slices XL · Sam’s Research Studio</title>
+<style>
+:root{color-scheme:dark}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#18282d;color:#f3ecdb;font:16px/1.6 system-ui,"Microsoft JhengHei",sans-serif}
+main{max-width:27rem;margin:1.5rem}h1{font:500 2.5rem/1.13 Georgia,serif;margin:0 0 1rem}p{margin:0 0 1rem}a,button{color:#f2d49b;font:inherit}button{background:none;border:none;padding:0;margin-right:1rem;cursor:pointer;text-decoration:underline}a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+</style>
+<script>
+(() => {
+  let complete,fail;
+  const pending=new Promise((resolve,reject)=>{complete=resolve;fail=reject;});
+  pending.catch(()=>{});
+  window.ready=pending;
+  window.addEventListener('DOMContentLoaded',()=>start().catch(report),{once:true});
+  const folder=new URL('./',location.href),studio=new URL('../',folder);
+  const id='world-slices-xl', slot='studio-session:'+studio.pathname, scopedSlot='studio-project:'+folder.pathname;
+  function read(name){try{return sessionStorage.getItem(name);}catch{return null;}}
+  function decode(value){return Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),char=>char.charCodeAt(0));}
+  const text=new TextEncoder();
+  async function start(){
+    const status=document.querySelector('#opening');
+    const fragment=new URLSearchParams(location.hash.slice(1));
+    const parent=read(slot);
+    const limited=fragment.get('play')||(!parent&&!read(slot+':locked')&&read(scopedSlot));
+    if(!limited&&!parent){
+      status.textContent='請用原有嘅 Studio 分享連結進入「研究項目」，再揀《世界切片 XL》。';
+      fail(new Error('Studio access required'));return;
+    }
+    const value=limited||parent;
+    if(!/^[\w-]{43}$/.test(value))throw new Error('access');
+    const cipherKey=limited
+      ?await crypto.subtle.importKey('raw',decode(limited),'AES-GCM',false,['decrypt'])
+      :await crypto.subtle.deriveKey(
+        {name:'HKDF',hash:'SHA-256',salt:text.encode('HK Research Studio / project access / 2026'),info:text.encode('shared-reading-room-581641e1/world-slices-xl/v1')},
+        await crypto.subtle.importKey('raw',decode(parent),'HKDF',false,['deriveKey']),
+        {name:'AES-GCM',length:256},false,['decrypt']);
+    const response=await fetch(new URL('world-21e51e2f5bbd0327.bin',folder),{referrerPolicy:'no-referrer'});
+    if(!response.ok)throw new Error('network');
+    const packet=new Uint8Array(await response.arrayBuffer());
+    const compressed=await crypto.subtle.decrypt({name:'AES-GCM',iv:packet.subarray(0,12),additionalData:text.encode(id+'/v1/scene')},cipherKey,packet.subarray(12));
+    if(fragment.has('play')){
+      const next=new URL(location.href),view=fragment.get('scene')||'';
+      try{
+        sessionStorage.setItem(scopedSlot,limited);
+        next.hash=view;
+        history.replaceState(null,'',next);
+      }catch{if(view)history.replaceState(null,'',location.pathname+location.search+'#'+view);}
+    }
+    const html=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    document.open();document.write(html);document.close();
+    const actual=window.ready;
+    if(actual===pending||!actual)throw new Error('scene');
+    actual.then(complete,fail);
+    const dock=document.getElementById('dock');
+    if(dock){
+      const back=document.createElement('a');
+      back.id='return-studio';back.href=studio.href;back.textContent='← Studio';
+      back.setAttribute('aria-label','返回 Sam’s Research Studio');
+      back.style.cssText='font-size:12px;white-space:nowrap;color:#f4e8d4;text-decoration:underline;text-underline-offset:3px;padding:4px 3px;';
+      dock.append(back);
+    }
+  }
+  function report(error){
+    const status=document.querySelector('#opening'),retry=document.querySelector('#retry');
+    if(status)status.textContent=error.name==='OperationError'||error.message==='access'
+      ?'這次連線未能開啟遊戲。請使用原有嘅 Studio 分享連結重新進入。'
+      :'遊戲暫時未能載入，請重新載入。';
+    if(retry){retry.hidden=false;retry.onclick=()=>location.reload();}
+    fail(new Error('World Slices XL could not be opened'));
+  }
+})();
+</script></head>
+<body><main><h1>World Slices XL</h1><p id="opening" role="status">正在開啟世界切片 XL…</p><button id="retry" type="button" hidden>重新載入</button><a href="../?project=world-slices-xl">前往 Studio</a><noscript><p>請啟用 JavaScript 以進入遊戲。</p></noscript></main></body></html>
