@@ -13,9 +13,11 @@
 .film{max-width:1250px;margin:22px auto 26px}.film-title{display:flex;align-items:center;gap:15px;justify-content:space-between;margin-bottom:15px}.film-title h1{font-size:clamp(25px,3vw,42px)}.film-title p{margin:4px 0 0;font-size:14px}.controls{display:flex;gap:8px;flex-wrap:wrap}.controls a,.controls button{padding:7px 14px;border:1px solid var(--rule);border-radius:20px;font-size:14px;text-decoration:none;background:transparent;cursor:pointer}.controls a:hover,.controls button:hover{border-color:var(--ink)}.controls a:first-child{background:var(--ink);color:white;border-color:var(--ink)}#movie{display:block;width:100%;max-height:calc(100dvh - 210px);aspect-ratio:16/9;background:#20211e;object-fit:contain}
 @media(max-width:720px){.frame{width:calc(100% - 24px)}.mast{min-height:62px}.film-title{align-items:flex-start;flex-direction:column}.film{margin-top:24px}#movie{max-height:none}.controls a,.controls button{font-size:13px}}
 </style>
+<link rel="stylesheet" href="../studio-ui/project-shell.css" data-studio-project-styles="shell" referrerpolicy="no-referrer">
+<script src="../studio-ui/project-shell.js" data-studio-project-shell="page" data-studio-project-position="below-end" referrerpolicy="no-referrer"></script>
 </head>
 <body><div class="frame">
-<header class="mast"><a href="../#view=projects" data-studio-home aria-label="返回 Sam’s Research Studio">← Sam’s Research Studio</a><strong>VESTIA</strong></header>
+<header class="mast"><a href="../#view=projects" data-studio-home data-studio-project-home="brand" referrerpolicy="no-referrer" aria-label="返回 Sam’s Research Studio">sam’s research studio</a><strong>VESTIA</strong></header>
 <main>
 <section id="notice" class="notice" aria-live="polite"><h1>VESTIA 虛擬試穿間</h1><p id="status">正在開啟 Studio 專案…</p><a href="../#view=projects" id="home" hidden>返回 Studio</a><button type="button" id="retry" hidden>重新載入</button><noscript>請啟用 JavaScript 以進入試穿間。</noscript></section>
 <section id="film" class="film" aria-labelledby="film-title" hidden>

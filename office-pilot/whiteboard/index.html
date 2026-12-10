@@ -5,6 +5,8 @@
   document.documentElement.dataset.studioTheme = saved === 'dark' ? 'dark' : 'light';
 })();</script>
 <link rel="stylesheet" href="../../room-presentation-20261130-complete.css">
+<link rel="stylesheet" href="../../studio-ui/project-shell.css" data-studio-project-styles="shell" referrerpolicy="no-referrer">
+<script src="../../studio-ui/project-shell.js" data-studio-project-shell="page" data-studio-project-position="center" referrerpolicy="no-referrer"></script>
 </head>
 <body class="room-office room-office-player"><main id="viewer"><canvas id="scene" tabindex="0" aria-label="Office walkthrough. Use the arrow keys or WASD to move. Drag to look around."></canvas>
 <section id="plan" class="glass"><button id="mapToggle" aria-expanded="false" aria-controls="planBody">Floor plan <span aria-hidden="true">⌄</span></button><div id="planBody" hidden><canvas id="floorMap" width="326" height="348" aria-label="Office floor plan. Select a point to walk there."></canvas><div id="places" aria-label="Choose a destination"></div><button id="stop" hidden>Stop walking</button></div></section>

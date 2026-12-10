@@ -22,6 +22,9 @@
   document.documentElement.dataset.studioTheme = saved === 'dark' ? 'dark' : 'light';
 })();</script>
 <link rel="stylesheet" href="../room-presentation-20261130-complete.css">
+<link rel="stylesheet" href="../studio-ui/reader.css" data-studio-project-styles="reader" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="../studio-ui/project-shell.css" data-studio-project-styles="shell" referrerpolicy="no-referrer">
+<script src="../studio-ui/project-shell.js" data-studio-project-shell="page" data-studio-project-position="end" referrerpolicy="no-referrer"></script>
 </head>
 <body class="room-share-gate">
   <main class="room-share-card"><span class="room-share-name">sam's research studio</span>
@@ -30,6 +33,7 @@
     <p id="share-status" role="status">正在檢查分享連結…</p>
     <button id="share-retry" hidden>重試</button>
     <noscript>請啟用 JavaScript 以閱讀研究。</noscript>
+    <a data-studio-project-home="return" href="../" referrerpolicy="no-referrer" aria-label="返回 sam’s research studio 首頁">返回 Studio</a>
   </main>
   <script src="studio-loader.js?v=20261202-pdf" data-app="legal-reader-8c61e8c1e357" data-bundle="studio-flow-20261122"></script>
 </body>

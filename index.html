@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant" data-theme="light">
+<html lang="zh-Hant" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,11 +7,11 @@
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <title>研究與作品 · Sam's Research Studio</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%231f503e'/%3E%3Ctext x='20' y='30' text-anchor='middle' font-family='Georgia,serif' font-size='32' fill='%23fff'%3ES%3C/text%3E%3C/svg%3E">
   <script>
     try {
       const root = document.documentElement;
-      if (localStorage.getItem('research_studio_theme_v1') === 'dark') root.dataset.theme = 'dark';
+      const savedTheme = localStorage.getItem('research_studio_theme_v1');
+      if (savedTheme === 'light' || savedTheme === 'dark') root.dataset.theme = savedTheme;
       if (localStorage.getItem('research_studio_language_v1') === 'en') root.lang = 'en';
     } catch {}
   </script>
@@ -57,144 +57,9 @@ const studioAccess = (() => {
 })();
 
   </script>
-  <style>
-:root {
-  color-scheme: light;
-  --paper: #f8f8f4;
-  --panel: #ffffff;
-  --ink: #192922;
-  --secondary: #47564d;
-  --muted: #526359;
-  --line: #cbd3ca;
-  --accent: #20563f;
-  --on-accent: #ffffff;
-  --wash: #e8eee6;
-  --art: #f1f0eb;
-  font: 400 16px/1.5 "Segoe UI", "PingFang HK", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --paper: #181d1a; --panel: #212823; --ink: #eff3ea; --secondary: #c1cdc0;
-  --muted: #a9bcae; --line: #445448; --accent: #a4d6b7; --on-accent: #13281b; --wash: #2f3f33;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); }
-button, input, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
-a { color: inherit; }
-button, .pdf, .link { touch-action: manipulation; }
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-[hidden], html:lang(zh) span[lang="en"], html:lang(en) span[lang="zh-Hant"] { display: none !important; }
-.sr-only, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip:focus { position: absolute; z-index: 2; top: 8px; left: 8px; padding: 8px 16px; background: var(--panel); }
-.wrap { width: min(100% - 64px, 1216px); margin-inline: auto; }
-.masthead { border-bottom: 1px solid var(--line); }
-.bar, .utilities, .languages, .wordmark, .intro, .toolbar, .filters, .search, .links, .tool-actions, .pdf, .link { display: flex; align-items: center; }
-.bar, .intro, .toolbar { justify-content: space-between; gap: 16px; }
-.bar { min-height: 68px; }
-.wordmark { gap: 12px; text-decoration: none; color: var(--ink); font: 600 20px/1.2 Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
-.monogram { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: 400 24px/1 Georgia, serif; }
-.utilities { gap: 12px; flex-shrink: 0; }
-.wordmark, .languages button { white-space: nowrap; }
-.languages { gap: 2px; }
-.utilities button { border: 0; background: transparent; border-radius: 6px; font-size: 14px; font-weight: 600; padding: 4px 8px; min-height: 36px; }
-.utilities [aria-pressed="true"], .utilities button:hover { background: var(--wash); color: var(--accent); }
-.utilities .theme-switch { display: grid; place-items: center; width: 36px; padding: 0; }
-.sun, [data-theme="dark"] .moon { display: none; }
-[data-theme="dark"] .sun { display: block; }
-.intro { align-items: center; padding: 40px 0 32px; }
-h1, h2, p { margin: 0; }
-h1 { font-size: 48px; line-height: 1.08; letter-spacing: -.045em; font-weight: 650; text-wrap: balance; }
-.pdf, .tool-actions button, .text-button { justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; min-height: 42px; font-weight: 600; background: var(--panel); text-decoration: none; }
-.pdf, .tool-actions .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.pdf:hover, .tool-actions .primary:hover { filter: brightness(1.1); }
-.toolbar { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 24px; }
-.filters { gap: 4px; flex-wrap: wrap; }
-.filter { display: inline-flex; align-items: baseline; gap: 6px; background: transparent; border: 1px solid transparent; padding: 7px 12px; border-radius: 8px; font-size: 16px; font-weight: 600; color: var(--muted); }
-.filter[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
-.filter:hover:not([aria-pressed="true"]), .tool-actions button:hover:not(.primary), .text-button:hover { background: var(--wash); }
-.filter small { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.search { gap: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 12px; color: var(--muted); }
-.search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.search input { width: 168px; min-width: 0; border: none; background: transparent; padding: 0; outline: 0; line-height: 24px; color: var(--ink); }
-.search input:focus-visible { outline: 0; }
-.search input::placeholder { color: var(--muted); opacity: 1; }
-#studioProjects { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
-.card { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: clip; }
-.card.with-cover { grid-template-columns: minmax(0,1fr) 34%; }
-.card-main { min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; align-items: start; }
-.card-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--muted); }
-.kind { color: var(--accent); }
-.qualifier::before { content: "·"; margin-right: 8px; }
-.card h2 { font-size: 24px; line-height: 1.35; font-weight: 650; letter-spacing: -.025em; margin: 8px 0; text-wrap: pretty; overflow-wrap: anywhere; }
-.card-title { text-decoration: none; }
-.card-title::after { content: ""; position: absolute; inset: 0; z-index: 1; }
-.card-title:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 4px; }
-.card:has(.card-title:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
-.card:has(a:hover) { border-color: var(--muted); }
-.card:has(.card-title:hover) .link:first-child { text-decoration: underline; }
-.description { font-size: 16px; line-height: 1.55; color: var(--secondary); overflow-wrap: anywhere; text-wrap: pretty; }
-.links { gap: 2px 20px; flex-wrap: wrap; margin-top: auto; padding-top: 12px; }
-.link { position: relative; z-index: 1; display: inline-flex; min-height: 32px; gap: 8px; color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 650; text-underline-offset: 4px; }
-.link:hover { text-decoration: underline; }
-.link.secondary { font-weight: 500; }
-.arrow { font-size: 16px; }
-.cover { display: block; align-self: stretch; position: relative; pointer-events: none; min-height: 100%; background: var(--art); }
-.cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
-.cover.portrait { background: #fff; }
-.cover.portrait img { object-fit: contain; }
-.workspace-tools { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 16px; border-top: 1px solid var(--line); margin-top: 32px; padding: 24px 0 48px; }
-.workspace-tools h2 { font-size: 18px; }
-.workspace-tools p { max-width: 64ch; font-size: 14px; color: var(--muted); margin-top: 4px; }
-.tool-actions { gap: 8px; flex-wrap: wrap; }
-.tool-actions button { font-size: 14px; }
-#entryMessage, #empty { max-width: 60ch; margin: 16px 0; }
-#empty h2 { font-size: 20px; margin-bottom: 12px; }
-dialog { width: min(420px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 24px; }
-dialog::backdrop { background: rgb(18 29 23 / .55); }
-dialog form { display: grid; gap: 16px; }
-dialog label { display: grid; gap: 4px; }
-dialog :is(input,textarea) { width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
-dialog .tool-actions { justify-content: end; }
-@media (min-width: 1300px) { .card.with-cover { grid-template-columns: minmax(0,1fr) 36%; } }
-@media (max-width: 840px) {
-  .wrap { width: calc(100% - 32px); }
-  .card-main { padding: 16px; }
-  .card.with-cover { grid-template-columns: minmax(0,1fr) 29%; }
-  .toolbar { flex-wrap: wrap; }
-}
-@media (max-width: 680px) {
-  .bar { min-height: 60px; gap: 8px; }
-  .utilities { gap: 2px; }
-  .utilities button { min-height: 44px; }
-  .wordmark { gap: 8px; font-size: 18px; }
-  .intro { padding: 24px 0; }
-  h1 { font-size: 36px; }
-  .pdf { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
-  .toolbar { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 16px; }
-  .filters { gap: 2px; }
-  .filter { font-size: 14px; padding: 6px 8px; min-height: 40px; align-items: center; gap: 4px; }
-  .search input { width: 100%; }
-  #studioProjects { grid-template-columns: minmax(0,1fr); gap: 12px; }
-  .card.with-cover { grid-template-columns: minmax(0,1fr) 30%; }
-  .card h2 { font-size: 20px; }
-  .card-main { padding: 16px; }
-  .description { font-size: 16px; }
-  .link { min-height: 40px; }
-  .links { padding-top: 4px; gap: 0 12px; }
-  .workspace-tools { margin-top: 24px; }
-}
-@media (max-width: 400px) {
-  .wordmark { font-size: 16px; }
-}
-@media (max-width: 360px) {
-  .wrap { width: calc(100% - 24px); }
-  .monogram { display: none; }
-  .utilities button { padding-inline: 6px; }
-  .card.with-cover { grid-template-columns: minmax(0,1fr) 26%; }
-}
-
-  </style>
+  <link rel="icon" type="image/png" href="./studio-ui/favicon.png">
+  <link rel="stylesheet" href="./studio-ui/tokens.css">
+  <link rel="stylesheet" href="./studio-ui/home.css">
   <script>
 function startStudioHome() {
   'use strict';
@@ -358,10 +223,11 @@ function startStudioHome() {
   function card(project) {
     const title = pick(project.title);
     const article = tag('article', project.cover ? 'card with-cover' : 'card');
+    article.dataset.group = project.group;
     const content = tag('div', 'card-main'), meta = tag('div', 'card-meta');
     meta.append(tag('span', 'kind', pick(project.kind)));
     if (project.meta) meta.append(tag('span', 'qualifier', pick(project.meta)));
-    const heading = tag('h2'), titleLink = tag('a', 'card-title', title);
+    const heading = tag('h3'), titleLink = tag('a', 'card-title', title);
     titleLink.href = project.url;
     if (project.newTab) { titleLink.target = '_blank'; titleLink.rel = 'noopener noreferrer'; }
     heading.append(titleLink); content.append(meta, heading);
@@ -371,12 +237,44 @@ function startStudioHome() {
     for (const [name, value] of Object.entries(project.attributes || {})) first.setAttribute(name, value);
     links.append(first);
     for (const additional of project.additional || []) links.append(actionLink(pick(additional.label), title, additional.url, additional.newTab, true));
+    const preview = tag('button', 'quick-view', pick(['簡介', 'Preview']));
+    preview.type = 'button';
+    preview.setAttribute('aria-label', pick(['預覽 · ', 'Preview · ']) + title);
+    preview.setAttribute('aria-haspopup', 'dialog');
+    preview.addEventListener('click', () => showProjectPreview(project));
+    links.append(preview);
     content.append(links); article.append(content);
     if (project.cover) {
       const wrap = tag('div', project.portrait ? 'cover portrait' : 'cover');
       wrap.dataset.cover = project.cover; putCover(wrap, project.preview); article.append(wrap);
     }
     return article;
+  }
+  function showProjectPreview(project) {
+    const title = pick(project.title);
+    const dialog = $('studioPreviewDialog');
+    $('previewMeta').textContent = [pick(project.kind), pick(project.meta)].filter(Boolean).join(' · ');
+    $('previewTitle').textContent = title;
+    const description = $('previewDescription');
+    description.textContent = pick(project.description);
+    description.hidden = !description.textContent;
+    const cover = $('previewCover');
+    cover.hidden = !project.cover;
+    cover.classList.toggle('portrait', Boolean(project.portrait));
+    cover.replaceChildren();
+    if (project.cover) {
+      cover.dataset.cover = project.cover;
+      delete cover.dataset.quality;
+      putCover(cover, project.preview);
+    } else {
+      delete cover.dataset.cover;
+    }
+    const links = $('previewLinks');
+    links.replaceChildren(actionLink(pick(project.action), title, project.url, project.newTab));
+    for (const additional of project.additional || []) {
+      links.append(actionLink(pick(additional.label), title, additional.url, additional.newTab, true));
+    }
+    dialog.showModal();
   }
   function renderFilters(all) {
     if (category === 'local' && !local.length) category = 'all';
@@ -403,10 +301,20 @@ function startStudioHome() {
     for (const b of document.querySelectorAll('[data-reading-language]')) b.setAttribute('aria-pressed', String(b.dataset.readingLanguage === root.lang));
     $('query').placeholder = english ? 'Search projects' : '搜尋項目';
     notice($('entryMessage'), entryNote); notice($('storageMessage'), storageNote);
-    if (!access || $('directory').hidden) return;
+    const catalogueReady = Boolean(access && !$('directory').hidden);
+    $('accessPanel').hidden = catalogueReady && !entryNote;
+    for (const button of document.querySelectorAll('[data-studio-category]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.studioCategory === category));
+    }
+    if (!catalogueReady) return;
     $('collectionBackup').textContent = pick(access.catalogue.backup);
     const all = [...items, ...personalItems()];
     renderFilters(all);
+    const researchCount = all.filter(project => project.group === 'research').length;
+    const playCount = all.filter(project => project.group === 'play').length;
+    const counts = english ? researchCount + ' research · ' + playCount + ' games & stories'
+      : researchCount + ' 項研究 · ' + playCount + ' 款遊戲及繪本';
+    $('studioCollectionCounts').textContent = counts;
     const query = $('query').value.trim().normalize('NFKC').toLocaleLowerCase();
     const matches = all.filter(p => (category === 'all' || category === p.group) &&
       (!query || [p.title,p.description,p.kind,p.meta].flat().filter(Boolean).join(' ').normalize('NFKC').toLocaleLowerCase().includes(query)));
@@ -418,6 +326,12 @@ function startStudioHome() {
     access = null; items = []; local = []; category = 'all'; storageNote = null; covers = {}; coverTask = null;
     $('directory').hidden = true; $('studioProjects').replaceChildren(); $('filters').replaceChildren(); $('query').value = '';
     $('studioProjectDialog').close();
+    $('studioPreviewDialog').close();
+    $('previewLinks').replaceChildren();
+    $('previewCover').replaceChildren();
+    $('previewMeta').textContent = '';
+    $('previewTitle').textContent = '';
+    $('previewDescription').textContent = '';
     document.querySelector('[data-home]').href = base.href;
   }
   async function openReader(auth, token, signal) {
@@ -426,6 +340,10 @@ function startStudioHome() {
     const html = await studioAccess.openEnvelope(await response.json(), auth.key);
     if (token !== generation) return;
     document.open(); document.write(html); document.close();
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = new URL('./studio-ui/reader.css', base).href;
+    document.head.append(style);
   }
   async function route() {
     const token = ++generation;
@@ -500,6 +418,32 @@ function startStudioHome() {
     if (urlParams().get('view') !== 'projects') { location.assign(homeURL(access.secret)); return; }
     category = 'all'; $('query').value = ''; render(); window.scrollTo(0,0);
   });
+  function moveToCollection(group) {
+    if (!access || $('directory').hidden) {
+      $('accessPanel').scrollIntoView({block: 'start'});
+      $('accessPanel').focus({preventScroll: true});
+      return;
+    }
+    category = group;
+    $('query').value = '';
+    render();
+    $('directoryTitle').scrollIntoView({block: 'start'});
+    $('directoryTitle').focus({preventScroll: true});
+  }
+  for (const button of document.querySelectorAll('[data-studio-category]')) {
+    button.addEventListener('click', () => {
+      const group = button.dataset.studioCategory;
+      if (group !== 'all') {
+        moveToCollection(group);
+        return;
+      }
+      category = 'all';
+      $('query').value = '';
+      render();
+      window.scrollTo({top: 0});
+    });
+  }
+  $('studioExplore').addEventListener('click', () => moveToCollection('all'));
   $('retry').addEventListener('click', route);
   $('query').addEventListener('input', render);
   $('studioProjects').addEventListener('click', async event => {
@@ -568,7 +512,15 @@ function startStudioHome() {
   <a class="skip" href="#studioHome" id="skip"><span lang="zh-Hant">跳到項目目錄</span><span lang="en">Skip to the catalogue</span></a>
   <header class="masthead">
     <div class="wrap bar">
-      <a class="wordmark" href="./" data-home><span class="monogram" aria-hidden="true">S</span><span>sam's research studio</span></a>
+      <a class="wordmark" href="./" data-home>
+        <svg class="monogram" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round" aria-hidden="true"><path d="M16 4v24M5.6 10l20.8 12m0-12L5.6 22"/></svg>
+        Sam’s Research Studio
+      </a>
+      <nav class="studio-nav" aria-label="Studio">
+        <button type="button" data-studio-category="all" aria-pressed="true"><span lang="zh-Hant">總覽</span><span lang="en">Overview</span></button>
+        <button type="button" data-studio-category="research" aria-pressed="false"><span lang="zh-Hant">研究</span><span lang="en">Research</span></button>
+        <button type="button" data-studio-category="play" aria-pressed="false"><span lang="zh-Hant">遊戲</span><span lang="en">Games</span></button>
+      </nav>
       <div class="utilities">
         <div class="languages" role="group" aria-label="閱讀語言 / Language">
           <button type="button" data-reading-language="zh-Hant" aria-pressed="true">中文</button>
@@ -582,17 +534,38 @@ function startStudioHome() {
     </div>
   </header>
   <main class="wrap" id="studioHome" tabindex="-1">
-    <div class="intro">
-      <h1><span lang="zh-Hant">研究與作品</span><span lang="en">Research &amp; projects</span></h1>
-      <a class="pdf" href="./pdf-reader/">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4M9 12h6m-6 4h6"/></svg>
-        <span lang="zh-Hant">閱讀 PDF</span><span lang="en">Read a PDF</span>
-      </a>
-    </div>
-    <p id="entryMessage" role="status" hidden></p>
-    <button id="retry" class="text-button" type="button" hidden><span lang="zh-Hant">再試一次</span><span lang="en">Try again</span></button>
-    <noscript><p>請啟用 JavaScript 以開啟分享項目。 Enable JavaScript to open shared projects.</p></noscript>
-    <section id="directory" hidden aria-label="項目目錄 / Project catalogue">
+    <section class="hero" aria-labelledby="studioTitle">
+      <img src="./studio-ui/harbour.webp" alt="" width="1672" height="941" fetchpriority="high">
+      <div class="hero-copy">
+        <p class="eyebrow">HONG KONG</p>
+        <h1 id="studioTitle"><span lang="zh-Hant">香港研究<br>與互動遊戲</span><span lang="en">Hong Kong research<br>&amp; interactive games</span></h1>
+        <p><span lang="zh-Hant">從公共政策與城市議題，到可以親手探索的遊戲世界。</span><span lang="en">Explore Hong Kong’s public policy and city life through research and browser games.</span></p>
+        <button class="hero-action" id="studioExplore" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg>
+          <span lang="zh-Hant">探索作品</span><span lang="en">Explore projects</span>
+        </button>
+      </div>
+      <p class="photo-label"><span lang="zh-Hant">香港 · 維多利亞港</span><span lang="en">Hong Kong · Victoria Harbour</span></p>
+    </section>
+    <section class="access-panel" id="accessPanel" aria-labelledby="accessTitle" tabindex="-1">
+      <div>
+        <h2 id="accessTitle"><span lang="zh-Hant">開啟作品館藏</span><span lang="en">Open the project catalogue</span></h2>
+        <p id="entryMessage" role="status" hidden></p>
+        <noscript><p>請啟用 JavaScript 以開啟分享項目。 Enable JavaScript to open shared projects.</p></noscript>
+      </div>
+      <div class="access-actions">
+        <button id="retry" class="text-button" type="button" hidden><span lang="zh-Hant">再試一次</span><span lang="en">Try again</span></button>
+        <a class="pdf" href="./pdf-reader/"><span lang="zh-Hant">閱讀 PDF</span><span lang="en">Read a PDF</span><span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section id="directory" hidden aria-labelledby="directoryTitle">
+      <div class="collection-heading">
+        <div>
+          <p class="eyebrow" id="studioCollectionCounts"></p>
+          <h2 id="directoryTitle" tabindex="-1"><span lang="zh-Hant">作品館藏</span><span lang="en">Project catalogue</span></h2>
+        </div>
+        <a class="pdf" href="./pdf-reader/"><span lang="zh-Hant">閱讀 PDF</span><span lang="en">Read a PDF</span><span aria-hidden="true">↗</span></a>
+      </div>
       <div class="toolbar">
         <nav class="filters" id="filters" aria-label="項目分類 / Project categories"></nav>
         <label class="search">
@@ -603,7 +576,7 @@ function startStudioHome() {
       </div>
       <p class="sr-only" id="resultCount" role="status"></p>
       <div id="studioProjects"></div>
-      <div id="empty" hidden><h2><span lang="zh-Hant">搵唔到符合嘅項目</span><span lang="en">No matching projects</span></h2>
+      <div id="empty" hidden><h3><span lang="zh-Hant">找不到符合的項目</span><span lang="en">No matching projects</span></h3>
         <button class="text-button" type="button" id="reset"><span lang="zh-Hant">顯示全部項目</span><span lang="en">Show all projects</span></button>
       </div>
       <footer class="workspace-tools">
@@ -615,6 +588,10 @@ function startStudioHome() {
       </footer>
     </section>
   </main>
+  <footer class="site-footer wrap">
+    <strong>Sam’s Research Studio</strong>
+    <a href="https://github.com/allegrotto1/shared-reading-room-581641e1" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </footer>
   <input type="file" id="studioImport" accept="application/json,.json" hidden>
   <dialog id="studioProjectDialog" aria-labelledby="dialogTitle">
     <form id="studioProjectForm">
@@ -625,6 +602,18 @@ function startStudioHome() {
       <div class="tool-actions"><button type="button" id="cancel"><span lang="zh-Hant">取消</span><span lang="en">Cancel</span></button>
         <button class="primary" type="submit"><span lang="zh-Hant">儲存項目</span><span lang="en">Save project</span></button></div>
     </form>
+  </dialog>
+  <dialog id="studioPreviewDialog" class="preview-dialog" aria-labelledby="previewTitle">
+    <figure id="previewCover" class="cover" hidden></figure>
+    <form method="dialog" class="preview-close">
+      <button class="text-button" type="submit"><span lang="zh-Hant">關閉</span><span lang="en">Close</span></button>
+    </form>
+    <section class="preview-content">
+      <p class="eyebrow" id="previewMeta"></p>
+      <h2 id="previewTitle"></h2>
+      <p class="description" id="previewDescription"></p>
+      <nav id="previewLinks" class="links" aria-label="作品連結 / Project links"></nav>
+    </section>
   </dialog>
   <script>startStudioHome();</script>
   <script id="studio-covers" type="application/json">{"iv":"0CVRZMgQ230czbDH","data":"XU_aPeW56vIPzJ_21N_DIEqJVCntKlc7zqfTKAA1u_Ai1fV2qz7X21jcASbhuI_I5LRsm2qL1BhcZc4jDaHjXca5P6HuexXNKDwc_EPf5deyhWeJPQHezvQPMR4d7E-ODbIG3h892FcHcLwOd8nmUXd1x3R5HCftpN5gf21iZAZr8XISlPKHsVDhojOLayUeutH43kWM8G2z6IDGcUXMu9eg68IZHOZdy3bIm95tlPt4AEXmPIEedBX-mCloVlzp4yPTtyMv65_nG9MljHvnWQX9OV5zva6GErzw6QWc5Ddp_pe2GgBZsQBwqxk6aC5jcj67MsJtByC5VOhvrigXK4jR2o_W-kEp9MTVwLfUettW1hmWdKyUX_XzjLJxA9Jm0FQe8GnQiXMJ2fZAMXXnH67fiJ-KrcXsLW_wQmWOoJm4ucr3rMhMLMpOHCtFC1mGfm82_8hbyM_CN-8DhUFaZBhKyfVuTQz57INakhevaRLG0GE0CVP6sLQ1zaZh1YpeEj5_QpyUpuKAH34WFOAr7SC62yMZLBKJp0p43K0UIudeqz-8e-Yh0UpgLE8DHlSkzw6ee31_lld043GIZi0aWpEb15hu0SEW5agPH4CJZhCUtTptFpIHCCp58zelm--Ot8v8kzmszHK2EdAAzUiGZ4WQD9JpqpMbRUhpDh6YG-WYM2rHSn-hLcr6mkuQ6kduNEv6qDiEJ8nbJL9eS08DI91fxTABfJGvueAhcInQyvafo592VeseI635Bf5Yi3yvBDku_3W2S5QvDqyooqI1Gw0SckuSJciDyWHUofQHQLepQdMfh7loRC99lwbnhE6RWAoICb7unnS4nVAyntYrisrzQqqguuIXM3miPZyMIlZwG93LwrBdygDFwlvcwznz32pF1RZHNcI2tgrUyX5xwVDNgrvrzoo_pq5mlkyeZxi6b9n1azi87OX61SaqbX0uUYiDUalu5CDg9w9TQpLHcFJqF4fu1RDbccyQMlb4quWXuRhAiULjP10Leeoswasm3BcvL4BDnkIwy5u9luPZnoa19nIYch4UTuz2Y37S66kqBqpn8HDDpP069hhbQUQSCRGDDJyQurVaYKI1kS4FgC2nL8YT4sAKhOwKObPFKGKTiU-lsVYjKAbE5PGOFuCUYO1JKMnCFjfAZNevcgDBNSMUAoz1YCuIeeyJGsDXs1dizZFUvu8RvYJRyygzCZb61lqGHPmye8affGGLwen3n6BS73Ic2fWlt-YnZH2p27qvThuBR44t7N9ot0FGIoBalEN21rzqOq0lA-DsUNkcTmVsjeFBHH8cCB62jtwEa76sN38F1DuBcbwzcd-ppgxbD0g1mkaaw1X0Cgi0S13SXxzAR64DEaOMY98V2QOKwxQzlzd7caPcZQt9yIkPsWdHsh41pd2uKLKKOsyGnFocJI1PrgmneGk4wB9h6z8aq1MuYa69WiDESK8vqrWGv4idRHpnfxzLtFmTCNeWSZH0OdTE2Ubxlyg7TdICRMUJ7gjIeS91hhXWs2N1-hPi0MAra9WvpPRxdeYdNdsfHBlxwULOjNgvVi3yeGpnfCX1klNF7k6p5BsZU7qckPMH8esR6QOhmGxVwRjN4kpbVrTaNRMWdRTF-DfCOWexPLpkJujoGwG2kapRecQLMzQbIv5KvoPcpsECqP6Ki2aVK7M1Tf_x0E5P_gdAlgNI2OJ1BhdV74OYZAuT_cZNntAkzl5Bw5R_25jNbn7T70eZJa9qey9OMG0g5IO7_rW2X7SxA0v84nBPmUiJhc5V4wlBWxJJW3HYR4uZmetcBGSAacoz_GF-lXmOuZIa4VWCA41SxKJ1MFkZjk-tdUXFaORqCJE8AZhw3ojrdxckHLP_9SPxIy8foT_mn_H5iyP0yDCjNEgVUTrtd883TV0FIpTXp11Ew9TiMaPFrH7aVb3uTa1O2v0ZZUsbPF2zbwalbZmSdDu1IzU-H10u5k23DKdBaNNBT7cbTxEkSnz8ZwPfvJ2N3IU18craEgSW9Ie1OGm_pSA1ISO_upgo6oylq44bfqG_peZJ80e9PRInwXmeafpda2SDRdRZiQ1FqIMzzUsPbuMYtHHVhByHMnAzPjToQ26T3ESHG0UTv8edOn-2SX7xTPsFne10Q35dBy85HIXjkPu9Ioz-KsxhHE1aBCY3tvwTFzYmY2JiL4OhzIWNJX8zeUQMUkEV1W2DDdbZuJiFURhukhiTkCaRw1UksalahGi07pGXiVuec3GBzHKdnX5M43GmkaNxTvLBDGoNUAnZ0VGt7ylWwCMBe2xgI7_4wIvWTjE33EERRaTA7VI0QYnBmYSa_2udLO2CifdDxfIMZ66xDky5jHN6YMlKVNIOgs44kU6LFuW6-XPUrzxOYLmelt2JOeWtKZvQAxQrLS99pOpjqBhiPziud8zhgNinBl2jkyRuLIzRFtjpn7ALpv_GJNv3wFfwOhefEC60IHBa1w7fUtnXSDnHl6iDkvFqfAhJjoI6F_jA0eqr1E8q-sdUpY8Wi1jMLFIFQFSo93XgwTzhJ4pP7-6-uOC_KgIDxnrooLgceHSkVECkwum3Uw-X5OYDv_JgcKZo1u6H0OYudX4pwTklVsZC5ZcmapySg7d3tnE4YfLR62BGAfRHgjCMvi6iK9rYp477bnv62nxXbZtL6QzX9Iw_RXpaz-Fz8AlhVB9rf1xlh2M0yZ0tiji4dzyRXVPiu2HhGEkaxSMVcI-7IoQPO6UNizV2jyPIcflAozFQGT58Vk9wL8qXLvt6qwzfH_3ttebxXm97PtewXAJPvqxrf4zh3dkXJV1kquQFbL7ImsugbrNS8kZA5IiWerRbxKfVyLCZboLclBWFm9ofbjTvUh-UE8PMRgqHqupu-KOMoBJsT6cDL0i4omFKOBFd0CusDBVTf1hwafE-UYziPiF-aO62Cckfod7834d58khonsGtpDzMYtV1iZJEuBbDRWmhAbTxlURuO-WeNsv3-T2l-3uNfhwFOiNZoXUXHqJkuw2Ilk6qBIKbc623Av0Ezn5_hscRAYp76NRxcMCNBuqeT9n4puPSNrxlBzEUwDyPnZ_9ErcaR1ZompfVLkP48qzRSQsGPOUn_5dua8qQhSOPM-9_w4ecAIyNVvgrTxjCm-NqS-o4fFlVJpNCN9xMxJn5GygdVkeb5FwDSPZNGqxRrVjLjO9VYZRQ1ptM5EYQXmxN5CfPYk-Wg501AUP9Y3ec_Edp0GIzk2TvAhh07Z2YmFnpR1TGYKjn0CGhGp1gwgxJs6Ac8jVOYAk0sCesJp5ZODMB4Nnhz_RplnNP_Z8PCR056ItUM1DG8_JJ31xjbjOlTsyNK3fTXd8Ae3Y6FNfiHAaYm90zfVP9z6ZrWyuGFTyUAf8jqB5i2BDCXd8UZqx2rUMlElAFMt9bE-jqmoaeNzLj5mg0mP7p01IH5kzOE_-5vCt2fcFRpw0UFMofKAOBn5hiFUfDeLyGLGpf0-Li4YddQlz5ChuRU0-jxghZgOj0N73NQaYS1bepwGyU-rwjPra4EcM8cJfYOLrfu6ldMrZ40VNCf9uqXT7O5Y6_gsHV6dlYRrN4vZZIn9q-laZGOPHL-op2Jh5U9J53oW00HmUPJdvPrGNmk2jq3M2zwFluEuJAI2lnw-_FNmJGMmyWR7YciFWttMtqOOe0apqkwssiarNIP9PYl_B0JcuIFSfh2Tlo0bhEF_lpX3-85HQb5rrLktqVb_pv4e-t0ZEYQxLOHGiO-AT1Um-E9axiuiY9RtAcHqwa7aIIvEkduxUXQ6bbNqf1nQ4okH4GG2qEqhqjBdpGSQYIrIOX1d-EfHlhxHK2CuelzHj5MnYkMFAzY_l3dn2zKd39VNPRqHupcn9R9luCfvuIyeqHs5bzxnU0YktxpFS9VP77HIz3CfL7TPnxvCaY2HeVYg3-psOb9WYDQv9re6tweWAYmZH-PAg3ZsoUz93-DT84KZb7rTSg4Kh4EW6CsVZXDC6ZlxQ2XQSXPUVxodRpMCGkeiCngwLKsIqANVCXbF7FMvIF8xNcnQlYmCkt_cqtHFc4J_GjfZhEuWEuCaw2jd4Z6W2sU5lenZmrPq_ZYG2_ZuHkD5thF8Fo112DxDygtfXNks42BRkayssWIeTtiWxqsGs_uSHx8gUGB8L0bBwoNjd9jHIP1YxRYLCjNLDrt_GlqdndETVCqPmGyamQsczjRPQ1khO_tcg1qsOCmD4YZShzEJcp8ObMXyMKmUO3xBAAy0FIdcLS4KIyNkQ8NiEGruZuvTsgNWLiyGvy7ylxLxRvwqHPuz3kO0qDYYlmbBDAgvpZnW2KDP_uxiyV4tEtv6K0mVNLqaQKZwgOSjpptUn22DB0doOtxVK0VRgc68ygAFBJL3JBrJpCLeSHzocjob-0tKwHUfRpQdMxnuhgrGhvTMfwmbUgmoKTFgnbiEkdyL_gWUVq01_Ozj0Cdn_JQrxHBrCZjJWszPcMA6yksIawDy7bsYlEmv5CpvjUUvsq-VIDLmIy9Fb7MG5N6Qx8EbNQYPZ_f4VANeNwoJQfxC0tSJQ0D-LxVwBWeEgSnV8kMfaQkYIar34-DwM-k18OK_pdUw8uEwPA8Tja_43EaRCtlOH-daRAg8aMjMrHIqzqyoHlTDt3U-cGaJFfZPZPVMTdnou_U0BGeOow-e8zaEvlrp5PFASOj_4U2F4Ampw5S4jvM_AQPCxdMeLE-_K-aj_CtlyqcD0MfIa-p1RjC2TcNuJ0KUnDylOPCQw28d-sBdAyiU09-6hb7Yuu5AO6-8fqXlLDcxRIrcjGccXtceMwd5kK7-x1LqMO98uz0zrMTr1ecBEBDRvOt5-yBXep2c4_fQn8hG2OklHqnJN7zy-IYm68238fDHAIzE6l8q2rsneofEA5Toejb_cTmVpPtuE3bixrO1UQTjy6HRdjkmCBS472qq9OKa6oWEdHP4oWRFzX0FMeWdBMvT7RNqx1kVpWwlQmZU3IBlbbkNo46B-DtZxa3BLGz7WABmxS2RoHJ7eCmVoOQkvbbT6lXSvHyRwqooOYDJSwFa5mOJjMJ3pdvtFntbljOfcuYdVOEm5rFt0rx3ZS6qhw4w5iDKJox9PdSC_ldnIlkJgPRnxMgjY8G5S2yBhF4hG1n0AjWToV1abuDCSrV2dwSy0H-2gsZ_SrTfVaP4yVJi66LrkBmYx5yCTFLBYhTXCy2nuB9m01vjdPqmER1jOexQlkYbPzELYskKU9FxXjXeAV-kt4AyqucWwtbszZJQYBdITBVHhtsWK9e3AYc3WJo9SDxSP3xukxcB6gY5spHc7K8YA_G48Q2scpz416yklYtou_S-cgVj8H1TjLwiNCqV7EvcnjjWnmr4iWr-Du_U53kalA0iPvSThBC6QXOs9d8A2na5vqaDWtatUFpkJBKBCbq80XG-2_iIicRBCm-QSRPdnU-OBqtjXYVjV_DlwFq1r6vD-WfslToqco1qJQ8leerJ8ygguCFYpXlPYRE5D9pEiYd9GdvKQ2NjQkJt5_SWxXwW4mmbWN9je1a1IzVtL91uNfcmwY-j6TCHEyy8IWQLdI07igBosmDq3muyUlFhhoop9MUj6uZ8FikjkXn1RXJi_0Vtpn-iX_mRoQpnih93HZIGq2EOz6uR0h8NDzf383S9Ff_I0BWN1aAaFJWBTKEMetE4KgEeIvwzMvJyaI6Q7OS4C_5xooZCO2UIbwoLUe37ZYVaRtfvcuVwUjsP03qQ3e39c-U-bkKbcd9SChlQJxGiM-KQsBDWmk6JreSVJUknYahX3VS04PXf6OaJ7RlTMZZTXqp-G68wu-gUjKJdoGrcbBFECvJNrwxqvdHJM_bvOT6Qy-rN8-u0wAwZyX2_8xHfu5V7xHkeFONxagzkD3YfEiNhpzM6biRH9U6VPyhajgOe7DZM8xCkBQ6wTaFV0xEzjaOVWbmHATl_ZY53CHOTUdELt-9sSowcUwElZkYaOkqXJZZH7XEXlBi3FLQ54UWSUxBBc4LA-KIpV_zM_lQvaHWKFJa7l127JPL2jBQi_A5tAew39ft92VdG0IjAmtZ49wo6Mh9k99tzR5gtHhXjGTae1jep3UscWmoYnuKK0N1wDRK4kkoc4j8ol0bHUMjgUPMgTvqo8pddwo_KWGQMfZiH7a_yOBuuJkIwUUcXKFUw7kVzWDYwlEWdNK2h5vfnlcjZOdd_73eJ3h2BJVi6IDR0pKMDb8FOJzt705i-N6U-synYRapKVlfmQmz46q7DeNiV0PxBuVy6tRowYj0T1XHpQbAcEAj9NZoszovdx06tzgUI7yXfa542GpDhD5Heb2XU03SbwwlxThKm60hzgR-LdGIbZcfuN9vJlnoobq3vt6G2TjYSKzkr-MquAEzHqAsg2vm7MwHh1vuHD7oOqZgBdAnip9phvkCVFjzw05xAyrK10URAPV_EwOlGhob-e13aXEhnLmwDhPMQ22fMlAsiDpwJ14Tj1E6bY0BvE-6T5QPytowrGSU8CPJ9ufIR0UD2P12tUEWGBGwLsy5mpmNXk7vv06v0cSGXldz_xpo9gG0OekWK8_TOKliKS84379-vcflRZ-9eOi06nTf0_q8NQQJ6cXtXmF0Zp0e6V30pxE8Oc5SzpIhix_7j5C-DbnbbuwUQAVGjVZ8NsMO8_VoBUZOrWIC4LKONQlYzB_-F7l8fSq9IVusW_bXGry0xDTZNEIro6potI7qlxg4C1HuVsKK7uCLR5dKs0qJnD1oMb8S8DIwP2mpHTrEnl-MzLrSQy_ICHFpRgCiyVcW5VLlfe3SReeQQO5z37JwdwDEM7AYtPwE2ETmXM4Z0JrAGEjAivoZeLkJjb61JVH-8I6u-i1o_rllvNr28nXzsXkfx25nURGs3Am5i7xhSrpROaQhkkSy_YX5K0WNmrhYSHFJEYItgL2XP2Gbz2ZPadlcX_e_4iweNTMMVs9SCzE9GADq8pk0e4nSkM2M5PZzMwcjYut99w5bdFj6eBRbfi1GJpi-MF0pKn_HSmqlZIcjnWMuDUn8zR4fQryHw0_6G6OZcxGUbCsiStaG8X8Ti0J3C9Wb2duZmNY87MaddHtHZ01stQ06mhcRydT1P2ZjLdAkC7R9qQr6Wh5ruTQIX_dDvwuIGTft-yamcLrN8Eaw9bC6lMqO57GY6wrpfZdm-iS_GIKSolYBOZa_bMPZVJ9r0CvzRPzOrCzbonBjk7sHqEwU5KeK7yKdB8Z6xx7QT9BXWnxEEPDxVluO53svAgzsqe15PwR2PFlWl-yDBwu-i32bXv5qOuiVhsHiVS4YTWdPX7Ltvijn3DTWXJ1AwQ7PFPUnsYjUod9HpZ6q7ZSIPOFpWWwDcDgsB2K-ixfyMLDSwgPHaPH_4YkvL2atedo8nI2UiygjruDQNv-g6kYP--h-qn_FTZFf2m4rrspTc_SiA74fgu-BNZ2HKZBGbaOgVnEJIzlMPB0zDvmaPSMJi6tQr68Avpyju3VDsw2Yzvu3cA2_T2prcfXMBFf4tXSxDE5t5LYZKiTKmhpfICdRBp6MJeEn4Ok-Mln4ILRAjy0_1WYjoOeBcSYjMFzzZlXk7FAmqwghhbbi1Sh1zp7XBEEmywJyCygWPqhHBbmimvQpioLwHjQJsksu2IhOnX8gcuJEgTJsxV-dELRGtzgoLHoy7pjnJTiRIblezx9uUksfE6_K1SsBoHi7nTIh_H9AFpiScGEjx_6ow-3wr_EJK4w2w7J2dij8CsIoS5kFYIfEfUkapxjUWtshswxNmwGYBj6LbRwwyIxnP2e73mGI81DssbNpHX0HbTgM0tBuaJVnb77yuc4IUGmp4Vni0MsYJ-SKS0xCcDHXGOqTvszhl2PUagY7h1QbctVzAZpm4LdGD1NSnhZ5URB9yHQpxHQXoczsW2goTIcnoRfmB-PBJSRq5nDICkeWaeNL7pKSMrDUpItYuYYfploCichwuV5Gw-vLsT6kizI8mBaGbPpVrwz02gtGHUiFFc7ovPGPPo965PxI_tsRlzo6lg5TWvpd_vtjbwjf-Ty9xJGd_C5Tkl4CDbyqfJNYL3t3KqUvgFboobkfro1pFHu5dTHib6u7ViJwaCupHdY7uuk8XfnIlZS0h_oEPr8ZmTQ2vNTr-4PBYa0ZGzGkqdR7KhRr4Bv6oLQsTXCKXk_i7ljmQqAC7R_71SrYr4jLbeXro-O9o0WgUW_fvY5ol2EQV1C0UFfghuqQp89T2DYDG4rpGR-1jltbL1OOXWxKvPSXNf2d831FQv8v_wcb7XEfZhZEC1tP-Z96QkUTb7nsNw0zUUiaeKMPQdUyVq17sLMkDQNsl-3vCz3mtRFyt8u6iVrVG0_5nJWeSNxq33NI7sVz5bOwh__puSZ2DfDuZKsvPoh9U5BQsWuYLQZKp-DJcWaEJ-F1TCF0LWdlPLqJiMa_eIrfHhiTaAk2YhvmfOqTqOLdrXFfyOzybpGvLKAOKEgl1Q6tgWEYjvwesCRiIJeumYNAIU3YsDHSJJX-JoVNxhXskH6h2ngOvn7HTd_rCapo9HtHpCpP33CH0R9l3sRQRKQBxFBpqguRzC_fcSyjSm2JEHnfkqoLPtkwv8hrJy34u9At48zNgOWp4MVbdPXTLK95EAwDyRLHfQUNoZ0Cwew-tZ9u1Xq9ocFXlaymjs0Put8CDp5D9ALP19bG2xYDP0zK-3YVFLkJDkUKq75qwVRB0CiDs9D9iZ3jfrXJW8JSmcWV8sApzVws7lgtjLSOK2J9Hpc-3FOe2qSGLFFFuSSPOJwMLs9x0COIwowedjkoKcvWj8hjT6HCAVA5mFW204iFTW8_yCu3oeUKu8vTTNPOwp4FeOP3fy_hqGxVMkmp8h6ILo9TyL9OXhJ7DeNXQeuOFbEYyfSGCDvuyxD8gFHx7SFWhKJ-WrTHc6PIT_su1MlPz-RDi5kjI48bOJqulP9bp2ztRS53fY3qHk_5v0d9Wx9C04UOUSIzKzh6UpjqgHN0Vxq2HICdnQ0w9jxoik3z2__LWMVmAqHKWlqz4ONRtZwV7auK1g7jNvR0Ius3sQbGMlOu0SiDz2vOkdqwklIlb7aW7DXDL_PpHNJmDRJoAScAA365plWvDlvvUDA4LYGOF-auV33Ll2QfKRW2ed2WJIAjQJe9H7rzdojXvPe35K48cpdGFGH_-wb8Zk37BpUfFIXNM1jion7MkF3te6LExH2A6scjGAbr5bZYC5-WvgaqhREfI0dKNQyJFkKllcFI9B1Kn3w72tQrsIZhuzXHPo1VCh-sV9ARFW35bbHIhUK-EolcuSvFL-xOroYfQJUtxBhvB48F3v6g3mcgSlW2hwweU5zcRSr8fggCeGKBBRjUjeBmAYccMB9Qow8qMzE2wximFHmZj74yc8pr1-uEf9p-xXnl-VqWLlpqksBDq9uxViMeFs54-OUF7JsPOmt8SCrhymyJ-tFXNZFwLEruYFCaJSGa0L4vrOGQ9wrQ91AOCPWvYwChIRCQGcSkduFD9czwXzEKNmDESZygZEERPLGqJHOUzWmWoWRULSm-lK286OuYJjh6yGv3XoJhLcaVDQZJhLcw-v6UNO6_Ob2GE-Ry5encQ1DzYki1OCa2J9zwd4GXP_fp9aZKuLG8k1ceq0oN_3vVurmDYm1cUMuUj8hjIs6zLrGiC6rNni80pYHNcJUihNo0zdkWhZ65-RCE23qKiTmwSKgv6gXm9Xsa9KKQGvEJ9CIQHltS81u6ogAM-UblIJCNJmY84ZKo-7a0SgTbKJ0GIj3mwECMDAboTcpUaJE1wFkZlFeqAssSGouQJlc6JPCQHd2YqxcKbmSFVMZwIcpGFFSRDbk0yaQOD75Bg0VbODMs6CSq5Mw5AbCZeM1qRIwUVfkpDmj2xnE41Wu-nl0qdA_IDhib1pxQ0GXGpxQUaOigsTRPXdoiGMR--9GiIUXkzDXOvsbBUWGKw-7KOFDPbzP5LKN8q7N_yb_TUp9sYrAd_NHYX2Tf__6SeUhlq9g-Tw5MklkGX3QSXv3pODD-GVjECpMK0JKEOzrkHXlnHTrzZOQ5g-LR-LMIswziJ__XmegA1QMtXqxFZjun4nsyW7hCVnW3-KO2NY6xbNnWWfTLD8CzKzSJiasPICCIzswj42qO-lUHe8mllr3-zmP-76dRDGYc76YR0xVvpweFy1m69TEU55pK9R30Vxh3qzjqIV0R65GEl_ESHwqxGM5ihAAu_fSPyxGx749bC63smLcpUdQ3TJMq-OR_UU4nJ1M2wNo_FSD5BN-lyBINrh2sVtvA455gEh-KsYjxaKK-8Ah87F5BpdctNUyuwyPEDTlqDmzS7HNfIHgdzHv6yCz1OBvkaaAYZfkslEgoludGPKmxUYVzrgSRKhHwOcY46oV0o5FW6BjxgFhxmLYBLy7hJWq1sPo2pT_aTL8XbE7uf4o-GBAe4L6Pd9mNpff669re9-mnVcllgiVr2_4HegbxH04FhwNIcUM7GCprQb9NqjF5s-mE93otDduko8pA6N-Chm7_KxM0Hz5KPQ3gQy9-ynAjCOhOcrh8OHQzNNFw1aKH4zC-N3vSN-p8bIoBkVZWSHiXrwOsHNRRIwlOI36VKpgxeOp7xzTPT4EE9CW8HKNleHHkCNpDUpuXKTRDhxec_mOf3H4TTM5Yx6S2MKP3PTXRqIvuTOhl4Bt94ihNc8S0VvSm9uHkFvGZrPjkJ7f2kZg04HROiyc-nVHdSI_iu7eMw1C-9IBNQU52M7KJBnM9T3o9ryCfih-hpKn0hGPg2hOZesNGZu9eNAN9MSpmCJDqX9EBv3W2kI1upS9p4kGrGSeokp12mZmz6WcgQQJKBIKX47_fpRgDf1XNffmWIB3E9kwcmmcBZ9GX_GZxundAsH_DKiFix_S4o17UaZzjWRTKL9Mecivg04RCHR2wehHBcSNOmBVRVrtRjfm7HAyvdFQZBmnwA91L9sPpHiKuWyOOe82FsarwJDTGJosQryoR2AP6g3IDHx9eIEQDvvyTfHxhUPklUixGaBoBqUtX0IX91o-iYtUuWYLH4cMiqfICV0eDRC_RMZXhmQGN2npHe6yl9FxfGHCXt1vatnv0FmyfMb2yjzQiwwg6UDr8Uu92hirAOPnI16axU58iRreDhKGSCyr3U6EpAh5bzrP1KeCtFuA_do0INGvMu83GEdRva_KvG14XkcvCNSq98rBoxeC0VCL1ZQDE6DRCd0x4me5Pp20eNSghfTu3oDw6gLEbVllsImr9xgE3lg61-qfJxS-HIl9juIXfLRZhPDxHzB3_CTd1-Kgx9J-04z1SVzX_UFbtXAnCFINhNO7QDhByHrRRaZM_Q4CU4drmMADm3vtuGYN930ftqVE16R_-uIccw7Q_i9J-AOQrHpfsvYtRmBYGPzKzTrVGIRpMw-k6xrzIais-Sg_WdRkWH7h-_sjmX3WuZAZ33M5YpJfOKajyGiRjKcNog6JJHENWF3EnsLDhEpntYrTJ9Lhu11pmVlcFDQVocdCtcYJqNuPgTw6NDwzio7JCRTQNt1ke0LguHKGWjpBCBz5ZgM62-RlKY4pcYuwQdOKF1XjPVh897c_HGNtJiUVYdJk3dKiHCD_JFo7i6Gqzo6QJiwM_v9VpHR7Ue0idSs2JOceitmjZUP7GHjosJJHQs8tJzAQrESwbkVL4RZppQq6rck1RbbnODDJbFSoipz0L5KE0XIz2jT7n-hH0-LFkgpydQP7aUNeDAbUpn3Wyrm--wfglu2HovB9JjoFiOlOE2zoo-u0yazH0YQS-CkplTEm0SFYFGzKgkhTIyDuPALVNj-vdAQYtyY2gq6pfyaqb8lzNaBxUT2KBlQFQVhcvH9zTK0fgaIsiTspM-f0dhgpjknHRenb13-ZwbvO-83CgiTq_xbiCpeH_92gm91Z85cvdpXeIE7jdhjB4LpOt1qyDWnzeuixlBWsgigwK4JN6lcAPLyQUAeRv6F1D1mJVUIRS8vwOFJWJIvTxw1ZEh9xWXdc8MKjDU30BVih2C7YRyYqQ4gcFuhkH6TsOY_bNYpYZVnijLZqPAOfTxx81rGQIqavOYl3uEnLjrlFBhYF7qid_Zj4--Sy1-xj9efi0Dlq8z_7vNbmDWShPWe1Wgp-VJSMQuhxOb4a16pIVNFnLxRNZq3fUZyDT2Tihjz3xLUQQcT3wXGE0pB5NM-Ak2KnyjOcI7-ULAVYXBj2wtzvaFfS2OyDf0ce2-rgUIHGGVxfrayH8TeB79wU7Hy84vsvWJQOMlELppW1Pvd3ySZGJh53ybE_T72L5JbEjkqMqyJOIUqPwULQh0dpvM6cPdJ_u8WpRw2uZ6FWEY2le4cJ12FFaEnxoUiCN45JAZlRlVO4RgjuZRUty9aSf_tHPTkrNhzYFNgdgubMQs6Kc58UQCdiFFWVitpwm9jL2gHvuHEYtz2a8T1eyj4ofOHEC3-WvzbNmHGEH6_0OJN8j0RwLDvFJ5wbnC7O6xkheBvqLS0PyU6Uq8aNQ1VwHutqmJ07QaA20t__hSWM7kFbLByBs63TEcO_T4uKHUAKNXUC5Og-CJ9ZvNI9weW96B8ryCepCLx9oYNDjVTWbrDXstMpZ_72tiYPxDNd9ELgLhLjhDAO_cbDkKRTHRHmPeSGeTDw3JlA0joHYECvtKrn6vLBTVA8AxeYm15WUu2i74EXnvp8YH5boenz2YRTeamcq4Mlu83HDtr8i-tMSWhI0kicPKlOrUYda8Nh9X8pasMRjPwMY9FbVOIbyU00V1v2AEJuig3zr46Np-Xs5TACp6znE36jUZenhTb6t5DSxINznbwUxgfJC5N5gju7wH1bo_7P6qCt6gSlaFLi0QdBRPySglqJf19uwfRKgai1jPFxIkwZ_o-wSrWEI-FODfhvD2feq62wYWsGOMwN-Xk1HrGoH-0XPWw7bLc-sHOH4CwesA-C7w0hMo5tHZlrFzpZIRZl_4C0qj_UrbVAjFg6C-j1bka7fOODHs7Ep48UufeUPBj2ex_kyhHdYkY1xRKvCdh5UemVM6k0VIZLsym-j3FYfk0zOOLnrORqmsCb0GzKoBOZj35FXpaG4SP4wSDIcQMBv7g2Flfogmwai_5emq3f7Z9k2xTurrP8oPMbMq4BQRxcWlqIph3kFbLQrJHw1FBMJk5ghMPFcZk7lIEDJ0V7gMAp5dV7WrJbppOl7yFVqoqQDapcBILrVTifaOKwVFNTdFMBccpuVr6cp__0seRjWRiySvu7SX-XWieaegkBxnyVP6IBMgXvgKtO7wU3L733A4nSjhZryBi-NcF4cJf3PzSjSkwC3R5odLPPvXk7m73cSAwPrdwMqy8VYvFLlx89SuirIfMsrWCBjnB5phxPibsQPgxvbfab3pa8X4pJTG2w1gZM7yJhEU2b2LpsLTbZg3wKUoU1E9CZfDqWZxJSme5CQUqiEcwHEYJmITkkRM23UL30LqoVSLW4TEx9mTghmIaXtL1suwdtDVgRg1Qt40-0DMETjOc_C2BxnO8q-dl_CJbuApU90Arun5uCCYQUxRvoSXkgA0sQJGcxiSXRwR4LhJxAU4pbnfahqJWK9dWh10iGXSFqFtsslJxPpvGTASd71-83_wdH2s5yNpya-ms3gq-Px--rDoAYVFXdxy1fBNDzLWEkctaRiDVOREMbigTXbtsjNFQHRP71vhz1XqSMuH3GYezIpBUXrLECE2yN0Uh9X7AQu_PW4dwYBoynQW0FrW2lKJNEvgm69JasJgApa_Mo-gxCE6IdhmDvWGnyLC1xZAqik8LtEMQeWoM-0ppIlSiMbNLEE4QisSV3bktf92RomLG-XTCYHJVoAYl0Ba3zGp1Nk58UiBaqNXYwdAwBTePM0bejT-Ra2hUxR-k7GmuaBPSr4AOMSR6R9I3_hxx6CzICfSApXYyazaN8TW3zqZP1RW73vK-Qg5ZB7j_egSoq9-C4ulxGquNhInxBNBCX7sTsNgfFpdtEdti01OawATD6-wDLBztgn9VbDcYKqG64tS0Xb-8UFAEC_KIQoPA_tMXwKqR-a6a3AqJEpkIv571UxGLRuCqHhlq8A5JHKUdsIyGPpB-nvM0R_MiSenk9TPVTMfZHiHbMLaBGwurFXWAlaOT-cJLg8DUZDrVRWBV-RqbHWCSbo91ieBZVvDmsT3ii4pxQ5J0GuFCsRaQ7iI_lBew2aywGzx-oJcWozDnWTezXbd79UalHWpGmF1KI3YBzce1Zk7V20msFl-rJt8MuCM1y60iaL-3NN-oy8Y2PiTqJd8XC9-wiU6XPP8H-h-wMAp---48rm0nGujeIXNqrlG8GTeJwhv3Tn1TOMXd6VsHzGRKcppOF54ZArGybBvuoCPynrPvnCecuKHtnBZYrJpKcuVvKWNQwaFY32k_1_jve-YC7yj1LAp3O8s3bqfKAO05EshSfr-QYHJDpUabC3V4Wk_nrhvHTE5Pp1auHt-gHvmsHy9UrPSO86qMumYzq_4-Yo9878pxI8EOOYu2uvQLAKaglmFusKjwmSXXJ8QZkymGQSTXGa-6eO7xzHuglIJS_ZUfq6kiZzrPlTD1koKPp9XXRJZ6CXMl4C3vjJb2e2XfBcY80gVVJmi_Q_Nelvqe0rp0kHzAyUDZebCaTjU9a5EEcMt4wfFxyXcc1PKJKYZLU6VMsN8sBRfTvJ0N9dlYHNW4_vwGTeLJcRAsCO1NejuAvS9RF0v_0gvjgjvK9l_hYJ-Dt1dV8GJ1S595ky-ILCrefVNxduI_c7MKJ_mgSc4KMmWhZXn2N4IhqbvITuBIkixQxyRISpwlwNwCXPhICvI52MvNr5Mc38GghoeEkF7B9ZYbclLL6DsbsFvVCtt2ax_REQb11EssUSpJCHOCG-O2fUdwRRu3oQZVAGUXAv40Gr_DXl864X79OgZ5UUn_5pE-uGVflfTFwGBfaXGfTAAnPjZBdAsGHZK2_-A_YY5aN__6VjYoahv_CnbfsdfuiO8x2f9os1O9s-bNeFheDX5NlFW9ewlPRqQ3MPcW_0zm_BsJ5_o-TGyMM74DrwaxJDzr7jWPHLg78EhvvZhSpJ4M3N1Nabyir5_mVQjn04yroRQaUNxYi3PHqJJkjHtMmCJZIRo-rjbNpfslRXT5PnW6OnRYzmnY3sQQTgErjUAiSuDZBHMpijDwZ58GEc_s7kXelwlf7s0j0AOVN83AyPPPELzR4AJ3cChmiv6o8_-RLHay7kWiviN1Png_rl-wzOg6vm35sHT67MR7y301NV63YR1ayiwYw9X6ZY0tlWOs3IeLHiS5naSQtTEo-oylIC-MBU4LTri1s2hgTz-nQsgX0OrN5JdjJwOI9__IyfpCOpnjeU_drSZnsSOZiVDs565K90XW0pDEmv7HACtv9l_-UQbOyVHogdO2hOBJAOQYwwdTCk3Z6uomXEBgS0yyNmwrzlBP-0TsM4l7ujV2NwnimSytIZMLIlgwvKLFfhFWU2uYhFmCUNpALcbzthzcnUPp7rcvWpfeiRjYMp3BGzlfPWce4fVAEzdnTSNR8P6-KI0DkwObcen6_PrcVAPhRkGrLc4lgN3OdA8JrHolFTA0VscCnUdeCjX8rwCswgFXvXfwSBOPxVjy3H3THNhwCfP5RwcKyQFlk-OosL7WxZv5DjDh4OCBr2F9saxQi7SYkmeL_P-jM_C3Cu5y-0JdcLXJwqVJS0eE1DcoLm6HTCNKAQ4yKn6qRQV-KNE5tAAnPWTZrMk3mgPFhau-f78LcsVi6uPNXFQpfXDHJVeQIG8QhQBS8ZH3x2yFwB6OWs72Mr1lyvOJbeacFRSLoMIy70Exk8j8iwmBrv_jxiU6zTaxZECo-CokhPv0mCXmkHLod1ZfjznfsjHQz182Kkhw6Rrx-I7h22MjN2ESAOJbtttbdmH_0g3sABUsDBmQ6BKztE8s9Le3fLJhFI907n5gnaL1_CSIriWDInhCJz6XBXQyolEnqxiWGZ5F4PsXsPWgsuK12AqbXuLJqdNL01BBOI5dVDFIourN2SNsnhYFFRqXF3WqRCBuZFYk_cf07KB2AJauUj0s1fnXz8fVUJQ2xkQ4vroGL4iWpHKMj3uripzsNoH8A18oZJ1bGRE8brMFH14F5SXg9OG9Iv4Bs9kDTGd_H2BEEnfiWXNmmWfkpi2d2I4aVHT0UEadvmJrqUJ4ethtYjOwU6GwPmqteIl1P9g_7w-KFfgkaffU5EyLnyzL25QGu4p2kq2gM-IKB8QssGyeVIdQizXAaAJi3EQckIH6gFVCNu7nbnztgL6RPIm8rKbcACAbZtxY7CE6v7Kvjn-x2dRJtmXXFylveQGcS53buA3zpwTCQEFdFsoJMslZYiyZJguu23L_iZItoHC4xqmFSkkUk8cn1C5zyTyshSKPhfprFI96FFAePfiooktM6XVqSTbJyCSmKWXZ9uxUXIUEio4QPjPbFODCUIqsZhQQwu_ZhqGsojmeWX6qEzTOO-4837ywit5wQ_b1RMLL69J_QHCaslxYnl3p_3fk_rOCUiAWklw39gi2WliWmyP-WOZ-Yrm2WS_unDp8fTXPWHKOi6Q7EccvnAVj8AOzTyWuqAoqu8zi1F1EwKrBUr1c-WxD1HA1PO8XZS-xmN3hKilPC2MK9lbphrONDxh535TThsNdZk1tdayWcRtuF8FzOVt31xXJOTq4_kfeVHADx-3prHBF9YaUtD_PgPKQRCpdf_Gafcp_rONGGYg5rPerFbFgv4cevVYfDyDxjoSRpdCEY453uyl1d3CVeMpJ9iP0CpTmd6qsTKfn95SEqX8OYxoU81bHlKt8svtqpBJaX2cguFH4Lf0n32k5pY_CPTW_-Z3xvaoikpHXdXWdl8CWADRDDsOGW2VEwEK4Bp6EMTIQl9PcTfMEjaiHYpjDvMfbvwkEhfqR_N6lHc8zonFAUUGWE30fwcjLtraATgeH4RbkkSDB4S1TT7MXVikiiyQ63IB0o29knTRnZDLEztaKPQfQpXm2R9h9mSP7yE0qBWB_4iF8NLY-8f6vAMpxfyCWOHoVTth9yYFP-2-3uYwZ51Lomupma6qzBqLtAJtahQ_IzsIe5hgA2919kmW6i0FJpKfphJTj0N37wVCCOmiAFYM8VLI8u-IIj1gSpNfqdGP2Wdlc7hlyJ0bvDMuOBy0WWSsAmM75ieclQ-dEreUNMVAchFcPiozwx958wDqRudFUNLhszM4ah76EqJHk3by0nK5g1vT1AGbOT8J6ckpZ9YsAS4DFYGrcNrFEfV9uFXlcXvHTejbDJb3bvcMVOfBi011-jzTE4I5SexejMUDZpabdKQQc6fRKAPlQuvuTXGzu6uEBG_HlwWviRkYwMXvfZ2ERktJPj6dDnb_iGIlt0m56KucOPh_erc2epnv75MfelokfS6T4aiwo1KNaqaDluwdTSNEUa5q1G_XqEZ5iqrHVCY4VupBT2B594tFkKKjVgB0vQyQq5EqDWsqsW30WGdQvXLKgrWtawco6poFehhd4_vX-EWwTTZ0Zbny7gemGgRniEB6QibAlgsCU5fs_BmtIzfZw2ISdCqAjNKPQP82njbogFwMsE94LQaYupOW5Ovr6ftW4hnzAbQ2iaq3wTXopfFhVfPE7Qu4EywRy8tOo_dOGvX9m6GTmujkpGmLkXfoQxpFtwqkdQ841rogCJnVbsBzUmQMIkD85SKWDfObh2Yi6OruelGQWCf9MKp-rC9lOLuAyNHNzyPypqLjHPywRowPIkvScf-2QDPiFmLb1weMmDLEIi9epTUM0jVZGrciD0nxZe9sz_7wTQzxDfvD63T2_9ev9JpQapEApM35Rt00-sxZUeVUeWysfRfRfp0CdzT_oypA7F6M-UZ-fqirP1Eqjt0L5h2-jNDOYhjoCAde6UEdpoXCl3j8j2jH9VgRE-iKOlEbDgLdXK0URf2ojcK6Z0GjM7TPye4VoFOSDs5xQJk7cDNbek2MuQn6onNRWcEMZL4aZG-lc6vIBg6K2L-owONJFpgwwAcVmRMo8_iA8don2XW4K8PC90nFeD0u0nf0orEys357xO3yw_FK6o0nwdurL73Z3QB_Wl6Upw8fWmqFLkAr8MTaIYOj-146X7aQmvbQg_QhJ81JVh_g9VwUVMaGnOw4K6dcqj9Eeab3YSHcX5jbEjjhZ8qGoJfkNs5kfh0HJyXQRNlro_Oa2Y8JBDej-jeFf5_pv6C6atMBxoOOdNeUqOf9Jq7K_FguRtWgju2_E7bCNjJ_QPf3YcPRRzY88go12LyitxgJ-uFuQYPzSc"}</script>
