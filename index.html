@@ -59,7 +59,7 @@ const studioAccess = (() => {
   </script>
   <link rel="icon" type="image/png" href="./studio-ui/favicon.png">
   <link rel="stylesheet" href="./studio-ui/tokens.css">
-  <link rel="stylesheet" href="./studio-ui/home.css">
+  <link rel="stylesheet" href="./studio-ui/home.css?v=20261210-gallery">
   <script>
 function startStudioHome() {
   'use strict';
@@ -72,6 +72,14 @@ function startStudioHome() {
     all: ['全部', 'All'], research: ['研究', 'Research'], design: ['設計', 'Design'],
     play: ['遊戲與繪本', 'Games & stories'], local: ['我的項目', 'My projects']
   };
+  const artworkByPage = new Map([
+    ['leo.html', 'orbit'], ['xishan/', 'landscape'],
+    ['starry-ride.html', 'night'], ['tarnwake.html', 'night'],
+    ['shanhai-storybook.html', 'storybook'], ['world-slices-xl/', 'landscape']
+  ]);
+  const artworkByGroup = new Map([
+    ['research', 'city'], ['design', 'design'], ['play', 'landscape'], ['local', 'city']
+  ]);
   const locale = () => root.lang === 'en' ? 1 : 0;
   const pick = pair => pair?.[locale()] || pair?.[0] || '';
   const read = (storage, key) => { try { return window[storage].getItem(key); } catch { return null; } };
@@ -151,13 +159,32 @@ function startStudioHome() {
     url.searchParams.set('project', slug);
     return url.href;
   }
+  function assignCover(wrap, project) {
+    const link = project.link;
+    const destination = link?.entry ? access.catalogue.entries[link.entry] : link;
+    const path = destination?.path?.replace(/^\.\//, '').replace(/index\.html$/, '');
+    wrap.dataset.artwork = artworkByPage.get(path) ?? artworkByGroup.get(project.group) ?? 'city';
+    if (project.cover) wrap.dataset.cover = project.cover;
+    else delete wrap.dataset.cover;
+    delete wrap.dataset.quality;
+    wrap.classList.toggle('portrait', Boolean(project.portrait));
+    putCover(wrap, project.preview);
+  }
   function putCover(wrap, preview) {
     const full = covers[wrap.dataset.cover], bytes = full || preview;
-    if (!bytes || wrap.dataset.quality === 'full') return;
-    const img = wrap.firstElementChild || tag('img');
-    img.alt = ''; img.src = 'data:image/webp;base64,' + bytes;
-    if (!img.parentNode) wrap.append(img);
-    wrap.dataset.quality = full ? 'full' : 'preview';
+    if (wrap.dataset.quality === 'full' || (!bytes && wrap.dataset.quality)) return;
+    const img = wrap.querySelector('img') || tag('img');
+    img.alt = '';
+    img.loading = wrap.id === 'previewCover' ? 'eager' : 'lazy';
+    img.decoding = 'async';
+    if (bytes) {
+      img.src = 'data:image/webp;base64,' + bytes;
+      wrap.dataset.quality = full ? 'full' : 'preview';
+    } else {
+      img.src = new URL('./studio-ui/thumbs/' + wrap.dataset.artwork + '.webp', base).href;
+      wrap.dataset.quality = 'illustration';
+    }
+    if (!img.parentNode) wrap.prepend(img);
   }
   function readCovers() {
     const source = document.querySelector('#studio-covers[data-ready]'), auth = access;
@@ -222,7 +249,7 @@ function startStudioHome() {
   }
   function card(project) {
     const title = pick(project.title);
-    const article = tag('article', project.cover ? 'card with-cover' : 'card');
+    const article = tag('article', 'card');
     article.dataset.group = project.group;
     const content = tag('div', 'card-main'), meta = tag('div', 'card-meta');
     meta.append(tag('span', 'kind', pick(project.kind)));
@@ -243,11 +270,10 @@ function startStudioHome() {
     preview.setAttribute('aria-haspopup', 'dialog');
     preview.addEventListener('click', () => showProjectPreview(project));
     links.append(preview);
-    content.append(links); article.append(content);
-    if (project.cover) {
-      const wrap = tag('div', project.portrait ? 'cover portrait' : 'cover');
-      wrap.dataset.cover = project.cover; putCover(wrap, project.preview); article.append(wrap);
-    }
+    content.append(links);
+    const cover = tag('figure', 'cover');
+    assignCover(cover, project);
+    article.append(content, cover);
     return article;
   }
   function showProjectPreview(project) {
@@ -259,16 +285,8 @@ function startStudioHome() {
     description.textContent = pick(project.description);
     description.hidden = !description.textContent;
     const cover = $('previewCover');
-    cover.hidden = !project.cover;
-    cover.classList.toggle('portrait', Boolean(project.portrait));
-    cover.replaceChildren();
-    if (project.cover) {
-      cover.dataset.cover = project.cover;
-      delete cover.dataset.quality;
-      putCover(cover, project.preview);
-    } else {
-      delete cover.dataset.cover;
-    }
+    cover.hidden = false;
+    assignCover(cover, project);
     const links = $('previewLinks');
     links.replaceChildren(actionLink(pick(project.action), title, project.url, project.newTab));
     for (const additional of project.additional || []) {
@@ -328,7 +346,11 @@ function startStudioHome() {
     $('studioProjectDialog').close();
     $('studioPreviewDialog').close();
     $('previewLinks').replaceChildren();
-    $('previewCover').replaceChildren();
+    const cover = $('previewCover');
+    cover.hidden = true;
+    cover.querySelector('img')?.remove();
+    delete cover.dataset.cover;
+    delete cover.dataset.quality;
     $('previewMeta').textContent = '';
     $('previewTitle').textContent = '';
     $('previewDescription').textContent = '';
@@ -345,17 +367,19 @@ function startStudioHome() {
     style.href = new URL('./studio-ui/reader.css', base).href;
     document.head.append(style);
   }
-  async function route() {
+  async function route({ linkKey } = {}) {
     const token = ++generation;
     activeRequest?.abort();
     activeRequest = new AbortController();
     const signal = activeRequest.signal;
-    const fragment = urlParams(), query = new URLSearchParams(location.search);
-    const secret = fragment.has('key') ? fragment.get('key') : read('sessionStorage', sessionSlot);
+    const fromAccessForm = typeof linkKey === 'string';
+    const fragment = fromAccessForm ? new URLSearchParams({ view: 'projects' }) : urlParams();
+    const query = new URLSearchParams(fromAccessForm ? '' : location.search);
+    const secret = fromAccessForm ? linkKey : fragment.has('key') ? fragment.get('key') : read('sessionStorage', sessionSlot);
     if (access && access.secret !== secret) resetAccess();
     entryNote = null; $('retry').hidden = true;
     if (!secret) {
-      entryNote = ['用收到的完整分享連結開啟項目目錄。', 'Open the complete share link to see the project catalogue.'];
+      entryNote = ['使用原有分享連結，即可查看完整館藏和此瀏覽器儲存的研究項目。', 'Use your original share link to open the full catalogue and the projects saved in this browser.'];
       render(); return;
     }
     try {
@@ -369,7 +393,8 @@ function startStudioHome() {
       if (!fragment.has('key') || !fragment.has('view')) {
         fragment.set('key', secret);
         if (!fragment.has('view')) fragment.set('view', 'projects');
-        history.replaceState(null, '', location.pathname + location.search + '#' + fragment);
+        const targetPath = fromAccessForm ? base.pathname : location.pathname + location.search;
+        history.replaceState(null, '', targetPath + '#' + fragment);
       }
       const view = fragment.get('view');
       if (view === 'tickets') {
@@ -394,10 +419,12 @@ function startStudioHome() {
       }
       document.querySelector('[data-home]').href = homeURL(secret);
       refreshLocal(); $('directory').hidden = false; render(); readCovers();
+      if (fromAccessForm) focusCatalogue();
     } catch {
       if (token !== generation || signal.aborted) return;
       if (!access) {
-        entryNote = ['未能開啟項目目錄，請重新開啟完整分享連結。', 'Could not open the catalogue. Reopen the complete share link.'];
+        entryNote = ['未能開啟館藏。請確認已複製原有的完整分享連結，再試一次。', 'Could not open the catalogue. Copy the complete original Studio share link and try again.'];
+        if (fromAccessForm) $('studioShareLink').setAttribute('aria-invalid', 'true');
       } else {
         entryNote = ['未能開啟這個項目。請再試一次，或返回項目目錄。', 'Could not open this project. Try again or return to the catalogue.'];
         $('retry').hidden = false;
@@ -418,6 +445,11 @@ function startStudioHome() {
     if (urlParams().get('view') !== 'projects') { location.assign(homeURL(access.secret)); return; }
     category = 'all'; $('query').value = ''; render(); window.scrollTo(0,0);
   });
+  function focusCatalogue() {
+    const heading = $('directoryTitle');
+    heading.scrollIntoView({block: 'start'});
+    heading.focus({preventScroll: true});
+  }
   function moveToCollection(group) {
     if (!access || $('directory').hidden) {
       $('accessPanel').scrollIntoView({block: 'start'});
@@ -427,8 +459,7 @@ function startStudioHome() {
     category = group;
     $('query').value = '';
     render();
-    $('directoryTitle').scrollIntoView({block: 'start'});
-    $('directoryTitle').focus({preventScroll: true});
+    focusCatalogue();
   }
   for (const button of document.querySelectorAll('[data-studio-category]')) {
     button.addEventListener('click', () => {
@@ -444,6 +475,42 @@ function startStudioHome() {
     });
   }
   $('studioExplore').addEventListener('click', () => moveToCollection('all'));
+
+  function keyFromStudioShareLink(value) {
+    let url;
+    try { url = new URL(value.trim()); } catch { return null; }
+    if (url.origin !== base.origin || url.username || url.password) return null;
+    const cataloguePaths = [base.pathname, base.pathname.slice(0, -1), base.pathname + 'index.html'];
+    if (!cataloguePaths.includes(url.pathname)) return null;
+    const key = new URLSearchParams(url.hash.slice(1)).get('key');
+    return key && /^[A-Za-z0-9_-]{43}$/.test(key) ? key : null;
+  }
+
+  const accessForm = $('studioAccessForm');
+  const accessField = $('studioShareLink');
+  const accessSubmit = $('studioAccessSubmit');
+  accessField.addEventListener('input', () => accessField.removeAttribute('aria-invalid'));
+  accessForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (accessSubmit.disabled) return;
+    const linkKey = keyFromStudioShareLink(accessField.value);
+    if (!linkKey) {
+      entryNote = ['請貼上這個 Studio 的完整分享連結。', 'Paste the complete share link for this Studio.'];
+      accessField.setAttribute('aria-invalid', 'true');
+      render();
+      accessField.focus();
+      return;
+    }
+    accessField.value = '';
+    accessSubmit.disabled = true;
+    accessForm.setAttribute('aria-busy', 'true');
+    try { await route({ linkKey }); }
+    finally {
+      accessSubmit.disabled = false;
+      accessForm.removeAttribute('aria-busy');
+    }
+  });
+  accessForm.hidden = false;
   $('retry').addEventListener('click', route);
   $('query').addEventListener('input', render);
   $('studioProjects').addEventListener('click', async event => {
@@ -553,9 +620,18 @@ function startStudioHome() {
         <p id="entryMessage" role="status" hidden></p>
         <noscript><p>請啟用 JavaScript 以開啟分享項目。 Enable JavaScript to open shared projects.</p></noscript>
       </div>
-      <div class="access-actions">
-        <button id="retry" class="text-button" type="button" hidden><span lang="zh-Hant">再試一次</span><span lang="en">Try again</span></button>
-        <a class="pdf" href="./pdf-reader/"><span lang="zh-Hant">閱讀 PDF</span><span lang="en">Read a PDF</span><span aria-hidden="true">↗</span></a>
+      <div class="access-controls">
+        <form id="studioAccessForm" class="access-form" hidden>
+          <label for="studioShareLink"><span lang="zh-Hant">完整分享連結</span><span lang="en">Complete share link</span></label>
+          <div class="access-form-controls">
+            <input id="studioShareLink" type="password" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="entryMessage" required>
+            <button class="text-button access-submit" id="studioAccessSubmit" type="submit"><span lang="zh-Hant">開啟館藏</span><span lang="en">Open catalogue</span></button>
+          </div>
+        </form>
+        <div class="access-actions">
+          <button id="retry" class="text-button" type="button" hidden><span lang="zh-Hant">再試一次</span><span lang="en">Try again</span></button>
+          <a class="pdf" href="./pdf-reader/"><span lang="zh-Hant">閱讀 PDF</span><span lang="en">Read a PDF</span><span aria-hidden="true">↗</span></a>
+        </div>
       </div>
     </section>
     <section id="directory" hidden aria-labelledby="directoryTitle">
@@ -604,7 +680,9 @@ function startStudioHome() {
     </form>
   </dialog>
   <dialog id="studioPreviewDialog" class="preview-dialog" aria-labelledby="previewTitle">
-    <figure id="previewCover" class="cover" hidden></figure>
+    <figure id="previewCover" class="cover" hidden>
+      <figcaption class="preview-art-label"><span lang="zh-Hant">示意圖</span><span lang="en">Illustration</span></figcaption>
+    </figure>
     <form method="dialog" class="preview-close">
       <button class="text-button" type="submit"><span lang="zh-Hant">關閉</span><span lang="en">Close</span></button>
     </form>
