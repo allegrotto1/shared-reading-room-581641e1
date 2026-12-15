@@ -56,19 +56,24 @@ html:lang(en) .hero h1 { letter-spacing: -.055em; }
 
 .access-panel, #directory, .site-footer { margin-block: 3rem; }
 .access-panel {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 1.2fr); align-items: start; gap: 1.5rem; padding: 1.5rem 2rem;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, 1.25fr); align-items: start; gap: 1rem 2rem; padding: 1.5rem 2rem;
   background: var(--studio-surface); border: 1px solid var(--studio-border); border-radius: var(--studio-radius);
 }
 .access-panel h2 { margin-bottom: .25rem; font-size: 1.3rem; }
 #entryMessage { color: var(--studio-secondary); }
-.access-controls, .access-form { display: grid; gap: .5rem; }
+.access-controls { display: contents; }
+.access-intro, .access-panel .access-actions { grid-column: 1; }
+.access-panel .access-actions { align-self: end; }
+.access-form { display: grid; gap: .375rem; grid-column: 2; grid-row: 1 / span 2; grid-template-columns: minmax(0, 1fr); }
 .access-form label { font-size: .875rem; font-weight: 630; }
+.access-form label[for="studioPassword"] { margin-top: .5rem; }
 .access-form-controls { display: flex; align-items: stretch; gap: .5rem; }
 .password-field { flex: 1 1 12rem; min-width: 0; position: relative; }
-.access-form-controls input {
-  min-width: 0; width: 100%; min-height: 2.75rem; padding: .5rem 3rem .5rem .75rem;
+.access-form input {
+  min-width: 0; width: 100%; min-height: 2.75rem; padding: .5rem .75rem;
   background: var(--studio-background); border: 1px solid var(--studio-border); border-radius: .625rem;
 }
+.password-field input { padding-inline-end: 3rem; }
 .access-form-controls input::-ms-reveal { display: none; }
 #studioPasswordToggle {
   position: absolute; inset: 0 0 0 auto; width: 2.75rem; border: 0; border-radius: .625rem;
@@ -77,9 +82,9 @@ html:lang(en) .hero h1 { letter-spacing: -.055em; }
 #studioPasswordToggle:hover { color: var(--studio-foreground); }
 #studioPasswordToggle[aria-pressed="false"] .eye-slash { display: none; }
 .access-panel:has([aria-invalid="true"]) #entryMessage { color: var(--studio-foreground); font-weight: 600; }
-.access-form-controls input[aria-invalid="true"] { border-color: var(--studio-accent); }
+.access-form input[aria-invalid="true"] { border-color: var(--studio-accent); }
 .access-form .access-submit {
-  flex: none; white-space: nowrap; color: var(--studio-on-accent);
+  flex: none; min-width: 5.5rem; white-space: nowrap; color: var(--studio-on-accent);
   background: var(--studio-accent); border-color: var(--studio-accent);
 }
 .access-form .access-submit:hover:not(:disabled) { filter: brightness(1.08); }
@@ -163,6 +168,7 @@ dialog .tool-actions { justify-content: end; }
   .hero-copy { margin: 1.5rem; max-width: calc(100% - 3rem); }
   .photo-label { inset: auto .75rem .75rem auto; }
   .access-panel { grid-template-columns: minmax(0, 1fr); padding: 1.25rem; }
+  .access-form { grid-column: 1; grid-row: auto; }
   .access-panel, #directory { margin-block: 2.5rem; }
   .toolbar { flex-wrap: wrap; }
   .search { flex: 1 1 12rem; min-width: 0; }

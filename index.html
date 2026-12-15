@@ -22,20 +22,31 @@ const readerFile = 'studio-reader-71813b766b25.enc.json';
 const studioAccess = (() => {
   const decode = value => Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
   const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  // Only the encrypted catalogue key is published. The password stays in this page.
-  const passwordBox = {"version":1,"iterations":1000000,"salt":"w9jbv1P8IqW5Sem_FQqOKA","iv":"9iQNw8Tei8y20Rte","data":"Va3iOXxhqPVY-Tf66rgd-88v5l0a1G0c3w0qcSlQ5vdTw_XDiNib8V2VVQQFJBeP"};
-  async function unlock(password) {
-    const text = new TextEncoder();
-    const bytes = text.encode(password.normalize('NFC'));
+  // The email wraps the existing password-encrypted catalogue key. Neither input
+  // is embedded in the page, submitted to a server or saved by Studio.
+  const passwordBox = {"version":2,"iterations":1000000,"salt":"w9jbv1P8IqW5Sem_FQqOKA","iv":"9iQNw8Tei8y20Rte","emailSalt":"P2m7eqAIYRjmCIQExVev_w","emailIv":"j0hSr3jRo-dPg9O3","data":"4cqtOHRtQubJTNm3UQhtcfo0PNIcGqE8lHRA3ahngiERfLFf1p93p0dsibCunhKl-R9CIJOMR3ZJG8fMzl382Q"};
+  async function credentialKey(value, salt) {
+    const bytes = new TextEncoder().encode(value);
     const material = await crypto.subtle.importKey('raw', bytes, 'PBKDF2', false, ['deriveKey']);
     bytes.fill(0);
-    const key = await crypto.subtle.deriveKey({
-      name:'PBKDF2', hash:'SHA-256', salt:decode(passwordBox.salt), iterations:passwordBox.iterations
+    return crypto.subtle.deriveKey({
+      name:'PBKDF2', hash:'SHA-256', salt:decode(salt), iterations:passwordBox.iterations
     }, material, {name:'AES-GCM',length:256}, false, ['decrypt']);
+  }
+  async function unlock(email, password) {
+    const text = new TextEncoder();
+    const [emailKey, passwordKey] = await Promise.all([
+      credentialKey(email.trim().toLowerCase(), passwordBox.emailSalt),
+      credentialKey(password.normalize('NFC'), passwordBox.salt)
+    ]);
+    const encryptedKey = await crypto.subtle.decrypt({
+      name:'AES-GCM', iv:decode(passwordBox.emailIv),
+      additionalData:text.encode("Sam's Research Studio / email / v1")
+    }, emailKey, decode(passwordBox.data));
     const raw = await crypto.subtle.decrypt({
       name:'AES-GCM', iv:decode(passwordBox.iv),
       additionalData:text.encode("Sam's Research Studio / password / v1")
-    }, key, decode(passwordBox.data));
+    }, passwordKey, encryptedKey);
     return encode(raw);
   }
   async function openEnvelope(envelope, key) {
@@ -75,7 +86,7 @@ const studioAccess = (() => {
   </script>
   <link rel="icon" type="image/png" href="./studio-ui/favicon.png">
   <link rel="stylesheet" href="./studio-ui/tokens.css">
-  <link rel="stylesheet" href="./studio-ui/home.css?v=sign-in-1">
+  <link rel="stylesheet" href="./studio-ui/home.css?v=email-login-1">
   <script>
 function startStudioHome() {
   'use strict';
@@ -365,11 +376,12 @@ function startStudioHome() {
     for (const b of document.querySelectorAll('[data-reading-language]')) b.setAttribute('aria-pressed', String(b.dataset.readingLanguage === root.lang));
     $('query').placeholder = english ? 'Search projects' : '搜尋項目';
     const catalogueReady = Boolean(access && !$('directory').hidden);
-    notice($('entryMessage'), entryNote || (!access && ['輸入 Studio 密碼，查看研究、設計和遊戲。', 'Enter your Studio password to explore research, design and games.']));
+    notice($('entryMessage'), entryNote || (!access && ['用電郵地址和 Studio 密碼開啟作品館藏。', 'Enter your email and Studio password to open the catalogue.']));
     notice($('storageMessage'), storageNote);
     $('accessTitle').textContent = pick(access ? ['開啟作品館藏', 'Open the catalogue'] : ['登入 Studio', 'Sign in to Studio']);
     $('studioExploreText').textContent = pick(catalogueReady ? ['探索作品', 'Explore projects'] : ['登入 Studio', 'Sign in to Studio']);
     $('studioAccessForm').hidden = Boolean(access);
+    $('studioEmail').placeholder = pick(['輸入電郵地址', 'Enter your email address']);
     $('studioPassword').placeholder = pick(['輸入密碼', 'Enter your password']);
     $('studioPasswordToggle').setAttribute('aria-label', pick(['顯示密碼', 'Show password']));
     $('studioAccessSubmit').textContent = pick($('studioAccessSubmit').disabled ? ['登入中…', 'Signing in…'] : ['登入', 'Sign in']);
@@ -436,12 +448,12 @@ function startStudioHome() {
     style.href = new URL('./studio-ui/reader.css', base).href;
     document.head.append(style);
   }
-  async function route({ password } = {}) {
+  async function route({ email, password } = {}) {
     const token = ++generation;
     activeRequest?.abort();
     activeRequest = new AbortController();
     const signal = activeRequest.signal;
-    const fromAccessForm = typeof password === 'string';
+    const fromAccessForm = typeof email === 'string' && typeof password === 'string';
     const fragment = urlParams();
     if (fromAccessForm) fragment.delete('key');
     const query = new URLSearchParams(location.search);
@@ -452,7 +464,7 @@ function startStudioHome() {
     try {
       if (fromAccessForm) {
         render();
-        secret = await studioAccess.unlock(password);
+        secret = await studioAccess.unlock(email, password);
         if (token !== generation) return;
       }
       const useSession = !fragment.has('key');
@@ -501,12 +513,15 @@ function startStudioHome() {
       if (token !== generation || signal.aborted) return;
       if (!access) {
         entryNote = fromAccessForm
-          ? ['密碼不正確，請再試一次。', 'Incorrect password. Please try again.']
-          : ['連結或登入狀態無效，請輸入 Studio 密碼。', 'This link or session is invalid. Enter your Studio password.'];
+          ? ['電郵地址或密碼不正確，請再試一次。', 'Incorrect email or password. Please try again.']
+          : ['連結或登入狀態無效，請用電郵地址和 Studio 密碼登入。', 'This link or session is invalid. Sign in with your email and Studio password.'];
         if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
           entryNote = ['請使用支援加密及解壓縮的瀏覽器，透過 HTTPS 登入。', 'Use HTTPS and a browser that supports encryption and decompression.'];
         }
-        if (fromAccessForm) $('studioPassword').setAttribute('aria-invalid', 'true');
+        if (fromAccessForm) {
+          emailField.setAttribute('aria-invalid', 'true');
+          accessField.setAttribute('aria-invalid', 'true');
+        }
       } else {
         entryNote = ['未能開啟這個項目。請再試一次，或返回項目目錄。', 'Could not open this project. Try again or return to the catalogue.'];
         $('retry').hidden = false;
@@ -535,7 +550,7 @@ function startStudioHome() {
   function moveToCollection(group) {
     if (!access || $('directory').hidden) {
       $('accessPanel').scrollIntoView({block: 'start'});
-      (access ? $('accessPanel') : $('studioPassword')).focus({preventScroll: true});
+      (access ? $('accessPanel') : emailField).focus({preventScroll: true});
       return;
     }
     category = group;
@@ -559,6 +574,7 @@ function startStudioHome() {
   $('studioExplore').addEventListener('click', () => moveToCollection('all'));
 
   const accessForm = $('studioAccessForm');
+  const emailField = $('studioEmail');
   const accessField = $('studioPassword');
   const accessSubmit = $('studioAccessSubmit');
   const toggle = $('studioPasswordToggle');
@@ -567,22 +583,24 @@ function startStudioHome() {
     toggle.setAttribute('aria-pressed', String(visible));
   }
   toggle.addEventListener('click', () => showPassword(accessField.type === 'password'));
-  accessField.addEventListener('input', () => {
+  accessForm.addEventListener('input', () => {
     if (!accessField.hasAttribute('aria-invalid')) return;
+    emailField.removeAttribute('aria-invalid');
     accessField.removeAttribute('aria-invalid');
     entryNote = null;
     render();
   });
   accessForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (access || accessSubmit.disabled || !accessField.value) return;
+    if (access || accessSubmit.disabled || !emailField.value.trim() || !accessField.value) return;
     showPassword(false);
-    accessSubmit.disabled = toggle.disabled = accessField.readOnly = true;
+    accessSubmit.disabled = toggle.disabled = emailField.readOnly = accessField.readOnly = true;
     accessForm.setAttribute('aria-busy', 'true');
-    try { await route({ password: accessField.value }); }
+    try { await route({ email: emailField.value, password: accessField.value }); }
     finally {
+      if (access) emailField.value = '';
       accessField.value = '';
-      accessSubmit.disabled = toggle.disabled = accessField.readOnly = false;
+      accessSubmit.disabled = toggle.disabled = emailField.readOnly = accessField.readOnly = false;
       accessSubmit.textContent = pick(['登入', 'Sign in']);
       accessForm.removeAttribute('aria-busy');
       if (!access) accessField.focus();
@@ -602,7 +620,7 @@ function startStudioHome() {
     history.replaceState(null, '', base);
     location.reload();
   });
-  window.addEventListener('pagehide', () => { accessField.value = ''; showPassword(false); });
+  window.addEventListener('pagehide', () => { accessForm.reset(); showPassword(false); });
   $('retry').addEventListener('click', route);
   $('query').addEventListener('input', render);
   $('studioProjects').addEventListener('click', async event => {
@@ -707,14 +725,16 @@ function startStudioHome() {
       <p class="photo-label"><span lang="zh-Hant">香港 · 維多利亞港</span><span lang="en">Hong Kong · Victoria Harbour</span></p>
     </section>
     <section class="access-panel" id="accessPanel" aria-labelledby="accessTitle" tabindex="-1">
-      <div>
+      <div class="access-intro">
         <h2 id="accessTitle">登入 Studio</h2>
         <p id="entryMessage" role="status" hidden></p>
         <noscript><p>請啟用 JavaScript 以登入。 Enable JavaScript to sign in.</p></noscript>
       </div>
       <div class="access-controls">
         <form id="studioAccessForm" class="access-form" hidden>
-          <label for="studioPassword"><span lang="zh-Hant">密碼</span><span lang="en">Password</span></label>
+          <label for="studioEmail"><span lang="zh-Hant">電郵地址</span><span lang="en">Email address</span></label>
+          <input id="studioEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="entryMessage" required>
+          <label for="studioPassword"><span lang="zh-Hant">Studio 密碼</span><span lang="en">Studio password</span></label>
           <div class="access-form-controls">
             <div class="password-field">
               <input id="studioPassword" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-describedby="entryMessage" required>
