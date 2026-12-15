@@ -22,6 +22,22 @@ const readerFile = 'studio-reader-71813b766b25.enc.json';
 const studioAccess = (() => {
   const decode = value => Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
   const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  // Only the encrypted catalogue key is published. The password stays in this page.
+  const passwordBox = {"version":1,"iterations":1000000,"salt":"w9jbv1P8IqW5Sem_FQqOKA","iv":"9iQNw8Tei8y20Rte","data":"Va3iOXxhqPVY-Tf66rgd-88v5l0a1G0c3w0qcSlQ5vdTw_XDiNib8V2VVQQFJBeP"};
+  async function unlock(password) {
+    const text = new TextEncoder();
+    const bytes = text.encode(password.normalize('NFC'));
+    const material = await crypto.subtle.importKey('raw', bytes, 'PBKDF2', false, ['deriveKey']);
+    bytes.fill(0);
+    const key = await crypto.subtle.deriveKey({
+      name:'PBKDF2', hash:'SHA-256', salt:decode(passwordBox.salt), iterations:passwordBox.iterations
+    }, material, {name:'AES-GCM',length:256}, false, ['decrypt']);
+    const raw = await crypto.subtle.decrypt({
+      name:'AES-GCM', iv:decode(passwordBox.iv),
+      additionalData:text.encode("Sam's Research Studio / password / v1")
+    }, key, decode(passwordBox.data));
+    return encode(raw);
+  }
   async function openEnvelope(envelope, key) {
     const zipped = await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(envelope.iv)}, key, decode(envelope.data));
     return new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
@@ -53,13 +69,13 @@ const studioAccess = (() => {
     if (!access) throw Error('key');
     return access;
   }
-  return {grant,openEnvelope};
+  return {grant,openEnvelope,unlock};
 })();
 
   </script>
   <link rel="icon" type="image/png" href="./studio-ui/favicon.png">
   <link rel="stylesheet" href="./studio-ui/tokens.css">
-  <link rel="stylesheet" href="./studio-ui/home.css?v=page-screens-1">
+  <link rel="stylesheet" href="./studio-ui/home.css?v=sign-in-1">
   <script>
 function startStudioHome() {
   'use strict';
@@ -80,7 +96,8 @@ function startStudioHome() {
   const urlParams = () => new URLSearchParams(location.hash.slice(1));
   const homeURL = (key, view = 'projects', extra = {}) => {
     const url = new URL(base);
-    url.hash = new URLSearchParams({ key, view, ...extra });
+    if (!access?.useSession) url.hash = new URLSearchParams({ key, view, ...extra });
+    else if (view !== 'projects' || Object.keys(extra).length) url.hash = new URLSearchParams({ view, ...extra });
     return url.href;
   };
   const notice = (node, pair) => {
@@ -227,7 +244,7 @@ function startStudioHome() {
     if (link.view) return homeURL(auth.secret, link.view, link.params);
     if (link.entry) return entryURL(auth.secret, link.entry);
     const url = new URL(link.path, base);
-    if (link.share) url.hash = new URLSearchParams({ key: auth.secret, ...link.params });
+    if (link.share) url.hash = new URLSearchParams(auth.useSession ? link.params : { key: auth.secret, ...link.params });
     if (link.forwardQuery) {
       const forwarded = new URLSearchParams(query);
       forwarded.delete('project');
@@ -347,8 +364,15 @@ function startStudioHome() {
     document.title = pick(['研究與作品', 'Research & projects']) + " · Sam's Research Studio";
     for (const b of document.querySelectorAll('[data-reading-language]')) b.setAttribute('aria-pressed', String(b.dataset.readingLanguage === root.lang));
     $('query').placeholder = english ? 'Search projects' : '搜尋項目';
-    notice($('entryMessage'), entryNote); notice($('storageMessage'), storageNote);
     const catalogueReady = Boolean(access && !$('directory').hidden);
+    notice($('entryMessage'), entryNote || (!access && ['輸入 Studio 密碼，查看研究、設計和遊戲。', 'Enter your Studio password to explore research, design and games.']));
+    notice($('storageMessage'), storageNote);
+    $('accessTitle').textContent = pick(access ? ['開啟作品館藏', 'Open the catalogue'] : ['登入 Studio', 'Sign in to Studio']);
+    $('studioExploreText').textContent = pick(catalogueReady ? ['探索作品', 'Explore projects'] : ['登入 Studio', 'Sign in to Studio']);
+    $('studioAccessForm').hidden = Boolean(access);
+    $('studioPassword').placeholder = pick(['輸入密碼', 'Enter your password']);
+    $('studioPasswordToggle').setAttribute('aria-label', pick(['顯示密碼', 'Show password']));
+    $('studioAccessSubmit').textContent = pick($('studioAccessSubmit').disabled ? ['登入中…', 'Signing in…'] : ['登入', 'Sign in']);
     $('accessPanel').hidden = catalogueReady && !entryNote;
     for (const button of document.querySelectorAll('[data-studio-category]')) {
       button.setAttribute('aria-pressed', String(button.dataset.studioCategory === category));
@@ -392,51 +416,71 @@ function startStudioHome() {
   async function openReader(auth, token, signal) {
     const response = await fetch(new URL(readerFile, base), { signal, referrerPolicy: 'no-referrer' });
     if (!response.ok) throw Error('reader');
-    const html = await studioAccess.openEnvelope(await response.json(), auth.key);
+    let html = await studioAccess.openEnvelope(await response.json(), auth.key);
     if (token !== generation) return;
+    if (auth.useSession) {
+      // Older reader modules read the key from the fragment. Keep password sessions
+      // tab-local, including links from the reader to the two standalone projects.
+      html = html.replaceAll("new URLSearchParams(location.hash.slice(1)).get('key')",
+        "(sessionStorage.getItem('studio-session:' + new URL('./', location.href).pathname))")
+        .replace('if(!key)return;const u=new URL("pod-tote/', 'const u=new URL("pod-tote/')
+        .replace('new URLSearchParams({key,page:', 'new URLSearchParams({page:')
+        .replace('new URLSearchParams({key,section:', 'new URLSearchParams({section:');
+    }
     document.open(); document.write(html); document.close();
+    if (auth.useSession) window.addEventListener('pageshow', event => {
+      if (event.persisted && read('sessionStorage', sessionSlot) !== auth.secret) location.reload();
+    });
     const style = document.createElement('link');
     style.rel = 'stylesheet';
     style.href = new URL('./studio-ui/reader.css', base).href;
     document.head.append(style);
   }
-  async function route({ linkKey } = {}) {
+  async function route({ password } = {}) {
     const token = ++generation;
     activeRequest?.abort();
     activeRequest = new AbortController();
     const signal = activeRequest.signal;
-    const fromAccessForm = typeof linkKey === 'string';
-    const fragment = fromAccessForm ? new URLSearchParams({ view: 'projects' }) : urlParams();
-    const query = new URLSearchParams(fromAccessForm ? '' : location.search);
-    const secret = fromAccessForm ? linkKey : fragment.has('key') ? fragment.get('key') : read('sessionStorage', sessionSlot);
+    const fromAccessForm = typeof password === 'string';
+    const fragment = urlParams();
+    if (fromAccessForm) fragment.delete('key');
+    const query = new URLSearchParams(location.search);
+    let secret = fragment.has('key') ? fragment.get('key') : read('sessionStorage', sessionSlot);
     if (access && access.secret !== secret) resetAccess();
     entryNote = null; $('retry').hidden = true;
-    if (!secret) {
-      entryNote = ['使用原有分享連結，即可查看完整館藏和此瀏覽器儲存的研究項目。', 'Use your original share link to open the full catalogue and the projects saved in this browser.'];
-      render(); return;
-    }
+    if (!secret && !fromAccessForm) { render(); return; }
     try {
-      const auth = access || await studioAccess.grant(secret);
+      if (fromAccessForm) {
+        render();
+        secret = await studioAccess.unlock(password);
+        if (token !== generation) return;
+      }
+      const useSession = !fragment.has('key');
+      const auth = access?.secret === secret ? access : await studioAccess.grant(secret);
       if (token !== generation) return;
-      if (!access) {
-        remember('sessionStorage', sessionSlot, secret);
-        try { sessionStorage.removeItem(sessionSlot + ':locked'); } catch {}
+      remember('sessionStorage', sessionSlot, secret);
+      if (useSession && read('sessionStorage', sessionSlot) !== secret) {
+        entryNote = ['請允許瀏覽器在此分頁儲存登入狀態，再試一次。', 'Allow session storage in your browser and try again.'];
+        render(); return;
       }
+      try { sessionStorage.removeItem(sessionSlot + ':locked'); } catch {}
+      if (access && access.useSession !== useSession) items = [];
+      auth.useSession = useSession;
       access = auth;
-      if (!fragment.has('key') || !fragment.has('view')) {
-        fragment.set('key', secret);
-        if (!fragment.has('view')) fragment.set('view', 'projects');
-        const targetPath = fromAccessForm ? base.pathname : location.pathname + location.search;
-        history.replaceState(null, '', targetPath + '#' + fragment);
+      const view = fragment.get('view') || 'projects';
+      if (fromAccessForm || (!useSession && !fragment.has('view'))) {
+        if (!useSession) fragment.set('view', view);
+        const target = new URL(location.href);
+        target.hash = fragment.toString();
+        history.replaceState(null, '', target);
       }
-      const view = fragment.get('view');
       if (view === 'tickets') {
         const scoped = await auth.scoped(auth.catalogue.ticketScope);
         if (token !== generation) return;
         const params = new URLSearchParams({ key: scoped, view, ticketSection: fragment.get('ticketSection') || 'report' });
         if (fragment.has('ticketChapter')) params.set('ticketChapter', fragment.get('ticketChapter'));
         const target = new URL('./tickets/', base); target.hash = params;
-        try { sessionStorage.removeItem(sessionSlot); } catch {}
+        if (!useSession) { try { sessionStorage.removeItem(sessionSlot); } catch {} }
         location.replace(target); return;
       }
       const direct = Object.hasOwn(auth.catalogue.entries, query.get('project')) ? auth.catalogue.entries[query.get('project')] : null;
@@ -456,8 +500,13 @@ function startStudioHome() {
     } catch {
       if (token !== generation || signal.aborted) return;
       if (!access) {
-        entryNote = ['未能開啟館藏。請確認已複製原有的完整分享連結，再試一次。', 'Could not open the catalogue. Copy the complete original Studio share link and try again.'];
-        if (fromAccessForm) $('studioShareLink').setAttribute('aria-invalid', 'true');
+        entryNote = fromAccessForm
+          ? ['密碼不正確，請再試一次。', 'Incorrect password. Please try again.']
+          : ['連結或登入狀態無效，請輸入 Studio 密碼。', 'This link or session is invalid. Enter your Studio password.'];
+        if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
+          entryNote = ['請使用支援加密及解壓縮的瀏覽器，透過 HTTPS 登入。', 'Use HTTPS and a browser that supports encryption and decompression.'];
+        }
+        if (fromAccessForm) $('studioPassword').setAttribute('aria-invalid', 'true');
       } else {
         entryNote = ['未能開啟這個項目。請再試一次，或返回項目目錄。', 'Could not open this project. Try again or return to the catalogue.'];
         $('retry').hidden = false;
@@ -475,7 +524,7 @@ function startStudioHome() {
   document.querySelector('[data-home]').addEventListener('click', event => {
     if (location.search || !access || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (urlParams().get('view') !== 'projects') { location.assign(homeURL(access.secret)); return; }
+    if ((urlParams().get('view') || 'projects') !== 'projects') { location.assign(homeURL(access.secret)); return; }
     category = 'all'; $('query').value = ''; render(); window.scrollTo(0,0);
   });
   function focusCatalogue() {
@@ -486,7 +535,7 @@ function startStudioHome() {
   function moveToCollection(group) {
     if (!access || $('directory').hidden) {
       $('accessPanel').scrollIntoView({block: 'start'});
-      $('accessPanel').focus({preventScroll: true});
+      (access ? $('accessPanel') : $('studioPassword')).focus({preventScroll: true});
       return;
     }
     category = group;
@@ -509,41 +558,51 @@ function startStudioHome() {
   }
   $('studioExplore').addEventListener('click', () => moveToCollection('all'));
 
-  function keyFromStudioShareLink(value) {
-    let url;
-    try { url = new URL(value.trim()); } catch { return null; }
-    if (url.origin !== base.origin || url.username || url.password) return null;
-    const cataloguePaths = [base.pathname, base.pathname.slice(0, -1), base.pathname + 'index.html'];
-    if (!cataloguePaths.includes(url.pathname)) return null;
-    const key = new URLSearchParams(url.hash.slice(1)).get('key');
-    return key && /^[A-Za-z0-9_-]{43}$/.test(key) ? key : null;
-  }
-
   const accessForm = $('studioAccessForm');
-  const accessField = $('studioShareLink');
+  const accessField = $('studioPassword');
   const accessSubmit = $('studioAccessSubmit');
-  accessField.addEventListener('input', () => accessField.removeAttribute('aria-invalid'));
+  const toggle = $('studioPasswordToggle');
+  function showPassword(visible) {
+    accessField.type = visible ? 'text' : 'password';
+    toggle.setAttribute('aria-pressed', String(visible));
+  }
+  toggle.addEventListener('click', () => showPassword(accessField.type === 'password'));
+  accessField.addEventListener('input', () => {
+    if (!accessField.hasAttribute('aria-invalid')) return;
+    accessField.removeAttribute('aria-invalid');
+    entryNote = null;
+    render();
+  });
   accessForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (accessSubmit.disabled) return;
-    const linkKey = keyFromStudioShareLink(accessField.value);
-    if (!linkKey) {
-      entryNote = ['請貼上這個 Studio 的完整分享連結。', 'Paste the complete share link for this Studio.'];
-      accessField.setAttribute('aria-invalid', 'true');
-      render();
-      accessField.focus();
-      return;
-    }
-    accessField.value = '';
-    accessSubmit.disabled = true;
+    if (access || accessSubmit.disabled || !accessField.value) return;
+    showPassword(false);
+    accessSubmit.disabled = toggle.disabled = accessField.readOnly = true;
     accessForm.setAttribute('aria-busy', 'true');
-    try { await route({ linkKey }); }
+    try { await route({ password: accessField.value }); }
     finally {
-      accessSubmit.disabled = false;
+      accessField.value = '';
+      accessSubmit.disabled = toggle.disabled = accessField.readOnly = false;
+      accessSubmit.textContent = pick(['登入', 'Sign in']);
       accessForm.removeAttribute('aria-busy');
+      if (!access) accessField.focus();
     }
   });
-  accessForm.hidden = false;
+  $('studioLogout').addEventListener('click', () => {
+    ++generation;
+    activeRequest?.abort();
+    try {
+      sessionStorage.removeItem(sessionSlot);
+      for (const name of Object.keys(sessionStorage)) {
+        if (name.startsWith('studio-project:' + base.pathname)) sessionStorage.removeItem(name);
+      }
+      sessionStorage.setItem(sessionSlot + ':locked', '1');
+    } catch {}
+    resetAccess();
+    history.replaceState(null, '', base);
+    location.reload();
+  });
+  window.addEventListener('pagehide', () => { accessField.value = ''; showPassword(false); });
   $('retry').addEventListener('click', route);
   $('query').addEventListener('input', render);
   $('studioProjects').addEventListener('click', async event => {
@@ -642,23 +701,30 @@ function startStudioHome() {
         <p><span lang="zh-Hant">從公共政策與城市議題，到可以親手探索的遊戲世界。</span><span lang="en">Explore Hong Kong’s public policy and city life through research and browser games.</span></p>
         <button class="hero-action" id="studioExplore" type="button">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg>
-          <span lang="zh-Hant">探索作品</span><span lang="en">Explore projects</span>
+          <span id="studioExploreText">登入 Studio</span>
         </button>
       </div>
       <p class="photo-label"><span lang="zh-Hant">香港 · 維多利亞港</span><span lang="en">Hong Kong · Victoria Harbour</span></p>
     </section>
     <section class="access-panel" id="accessPanel" aria-labelledby="accessTitle" tabindex="-1">
       <div>
-        <h2 id="accessTitle"><span lang="zh-Hant">開啟作品館藏</span><span lang="en">Open the project catalogue</span></h2>
+        <h2 id="accessTitle">登入 Studio</h2>
         <p id="entryMessage" role="status" hidden></p>
-        <noscript><p>請啟用 JavaScript 以開啟分享項目。 Enable JavaScript to open shared projects.</p></noscript>
+        <noscript><p>請啟用 JavaScript 以登入。 Enable JavaScript to sign in.</p></noscript>
       </div>
       <div class="access-controls">
         <form id="studioAccessForm" class="access-form" hidden>
-          <label for="studioShareLink"><span lang="zh-Hant">完整分享連結</span><span lang="en">Complete share link</span></label>
+          <label for="studioPassword"><span lang="zh-Hant">密碼</span><span lang="en">Password</span></label>
           <div class="access-form-controls">
-            <input id="studioShareLink" type="password" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="entryMessage" required>
-            <button class="text-button access-submit" id="studioAccessSubmit" type="submit"><span lang="zh-Hant">開啟館藏</span><span lang="en">Open catalogue</span></button>
+            <div class="password-field">
+              <input id="studioPassword" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-describedby="entryMessage" required>
+              <button id="studioPasswordToggle" type="button" aria-label="顯示密碼" aria-pressed="false" aria-controls="studioPassword">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/>
+                </svg>
+              </button>
+            </div>
+            <button class="text-button access-submit" id="studioAccessSubmit" type="submit">登入</button>
           </div>
         </form>
         <div class="access-actions">
@@ -673,7 +739,10 @@ function startStudioHome() {
           <p class="eyebrow" id="studioCollectionCounts"></p>
           <h2 id="directoryTitle" tabindex="-1"><span lang="zh-Hant">作品館藏</span><span lang="en">Project catalogue</span></h2>
         </div>
-        <a class="pdf" href="./pdf-reader/"><span lang="zh-Hant">閱讀 PDF</span><span lang="en">Read a PDF</span><span aria-hidden="true">↗</span></a>
+        <div class="access-actions">
+          <a class="pdf" href="./pdf-reader/"><span lang="zh-Hant">閱讀 PDF</span><span lang="en">Read a PDF</span><span aria-hidden="true">↗</span></a>
+          <button id="studioLogout" class="text-button" type="button"><span lang="zh-Hant">登出</span><span lang="en">Sign out</span></button>
+        </div>
       </div>
       <div class="toolbar">
         <nav class="filters" id="filters" aria-label="項目分類 / Project categories"></nav>

@@ -64,10 +64,19 @@ html:lang(en) .hero h1 { letter-spacing: -.055em; }
 .access-controls, .access-form { display: grid; gap: .5rem; }
 .access-form label { font-size: .875rem; font-weight: 630; }
 .access-form-controls { display: flex; align-items: stretch; gap: .5rem; }
+.password-field { flex: 1 1 12rem; min-width: 0; position: relative; }
 .access-form-controls input {
-  flex: 1 1 12rem; min-width: 0; width: 100%; min-height: 2.75rem; padding: .5rem .75rem;
+  min-width: 0; width: 100%; min-height: 2.75rem; padding: .5rem 3rem .5rem .75rem;
   background: var(--studio-background); border: 1px solid var(--studio-border); border-radius: .625rem;
 }
+.access-form-controls input::-ms-reveal { display: none; }
+#studioPasswordToggle {
+  position: absolute; inset: 0 0 0 auto; width: 2.75rem; border: 0; border-radius: .625rem;
+  display: grid; place-items: center; background: transparent; color: var(--studio-secondary);
+}
+#studioPasswordToggle:hover { color: var(--studio-foreground); }
+#studioPasswordToggle[aria-pressed="false"] .eye-slash { display: none; }
+.access-panel:has([aria-invalid="true"]) #entryMessage { color: var(--studio-foreground); font-weight: 600; }
 .access-form-controls input[aria-invalid="true"] { border-color: var(--studio-accent); }
 .access-form .access-submit {
   flex: none; white-space: nowrap; color: var(--studio-on-accent);
@@ -77,10 +86,10 @@ html:lang(en) .hero h1 { letter-spacing: -.055em; }
 .access-form .access-submit:disabled { opacity: .65; cursor: wait; }
 .access-actions { display: flex; flex-wrap: wrap; gap: .625rem; }
 .access-actions > * { white-space: nowrap; }
-.collection-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.collection-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .collection-heading h2 { font-size: 2.25rem; font-weight: 700; line-height: 1.16; }
 .collection-heading .eyebrow { margin-bottom: .5rem; }
-.collection-heading .pdf { flex: none; min-height: 2.5rem; font-size: .875rem; }
+.collection-heading :is(.pdf, .text-button) { flex: none; min-height: 2.5rem; font-size: .875rem; }
 .toolbar, .filters, .search, .links, .tool-actions { display: flex; align-items: center; }
 .toolbar { justify-content: space-between; gap: .75rem; margin: 0 0 1.5rem; }
 .filters { flex-wrap: wrap; gap: .25rem; padding: .25rem; border: 1px solid var(--studio-border); background: var(--studio-surface); border-radius: .625rem; }
@@ -160,13 +169,14 @@ dialog .tool-actions { justify-content: end; }
   .collection-heading h2 { font-size: 1.875rem; }
 }
 @media (max-width: 540px) {
+  html:lang(en) .hero-copy { margin-bottom: 4.25rem; }
   #studioProjects { grid-template-columns: minmax(0,1fr); }
   .toolbar { align-items: stretch; flex-direction: column; }
   .search { flex-basis: auto; }
 }
 @media (max-width: 420px) {
   .access-form-controls { flex-direction: column; }
-  .access-form-controls input { flex-basis: auto; }
+  .password-field { flex-basis: auto; }
 }
 @media (max-width: 360px) {
   .wordmark { font-size: .8125rem; }

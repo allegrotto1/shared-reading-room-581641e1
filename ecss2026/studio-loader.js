@@ -25,6 +25,7 @@
   async function open() {
     if (opening || opened) return;
     let secret = new URLSearchParams(location.hash.slice(1)).get('key');
+    const shared = Boolean(secret);
     if (!secret) {
       try { secret = sessionStorage.getItem(slot); } catch {}
     }
@@ -65,7 +66,8 @@
       }
       try { sessionStorage.setItem(slot, secret); } catch {}
       const params = new URLSearchParams(location.hash.slice(1));
-      params.set('key', secret);
+      if (shared) params.set('key', secret);
+      else params.delete('key');
       if (!params.has('view')) params.set('view', 'projects');
       history.replaceState(null, '', '#' + params.toString());
 
@@ -81,8 +83,14 @@
       document.body.classList.replace('room-share-gate', 'room-election');
       window.__researchStudio = { ...studio, data: app.data };
       const runtime = document.createElement('script');
-      runtime.textContent = app.js;
+      // The legacy encrypted reader writes the full sharing key to every link.
+      runtime.textContent = shared ? app.js : app.js
+        .replace("h.set('key',keyText);", "h.delete('key');")
+        .replace("new URLSearchParams({ key: keyText, view: 'projects' })", "new URLSearchParams({ view: 'projects' })");
       document.body.append(runtime);
+      if (!shared) window.addEventListener('pageshow', event => {
+        if (event.persisted && sessionStorage.getItem(slot) !== secret) location.reload();
+      });
       opened = true;
       window.removeEventListener('hashchange', open);
     } catch (error) {

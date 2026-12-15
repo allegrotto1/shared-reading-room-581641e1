@@ -1,6 +1,13 @@
 (async()=>{
  'use strict';
- const params=new URLSearchParams(location.hash.slice(1)),secret=params.get('key'),status=document.getElementById('status'),mount=document.getElementById('mount');
+ const params=new URLSearchParams(location.hash.slice(1)),status=document.getElementById('status'),mount=document.getElementById('mount');
+ const home=new URL('../',location.href),slot='studio-session:'+home.pathname;
+ const shared=params.has('key');
+ let secret=params.get('key');
+ if(!shared){
+   try{secret=sessionStorage.getItem(slot);}catch{}
+   window.addEventListener('pageshow',event=>{if(event.persisted&&sessionStorage.getItem(slot)!==secret)location.reload();});
+ }
  if(!secret||!/^[A-Za-z0-9_-]{43}$/.test(secret))return;
  const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
  const key=await crypto.subtle.importKey('raw',bytes(secret),'AES-GCM',false,['decrypt']);
@@ -15,8 +22,9 @@
  if(file.endsWith('/app.js')||file==='app.js'){const page=file.slice(0,-6)+'index.html';if(!source.includes('im.src=src;'))throw Error('Unexpected image loading contract');source=source.replace('im.src=src;','parent.__podAsset('+JSON.stringify(page)+',src).then(u=>{im.src=u;},reject);');}
  return URL.createObjectURL(new Blob([source],{type:'text/javascript'}));})();moduleCache.set(file,task);return task;}
  window.__podAsset=(base,rel)=>asset(resolve(base,rel));
- function routeURL(file){const u=new URL(location.href);u.hash=new URLSearchParams({key:secret,page:file}).toString();return u.href;}
- const home=new URL('../',location.href);home.hash=new URLSearchParams({key:secret,view:'projects'}).toString();document.getElementById('home').href=home.href;
+ function routeURL(file){const u=new URL(location.href);u.hash=new URLSearchParams(shared?{key:secret,page:file}:{page:file}).toString();return u.href;}
+ if(shared)home.hash=new URLSearchParams({key:secret,view:'projects'}).toString();
+ document.getElementById('home').href=home.href;
  async function render(file){const token=++rendering;status.hidden=false;status.textContent='正在載入設計與圖片…';mount.replaceChildren();try{
  const doc=new DOMParser().parseFromString(await text(file),'text/html');doc.querySelectorAll('script[type="importmap"]').forEach(e=>e.remove());
  await Promise.all([...doc.querySelectorAll('link[rel="stylesheet"]')].map(async e=>{const style=doc.createElement('style');style.textContent=await text(resolve(file,e.getAttribute('href')));e.replaceWith(style);}));
