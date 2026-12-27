@@ -99,7 +99,7 @@ class Library {
       else {this.hooks.clearRef();this.message(this.tr('呢個編號唔喺目前嘅美術庫。','This reference is not in the current library.'));}
     }
     try{
-      const mod=await import('./viewer.js?v=art1');
+      const mod=await import('./viewer.js?v=art2');
       if(this.signal.aborted)return;
       this.scene=mod.galleryView(this.$('pot'),this.data.categories,this.signal,i=>this.select(i),()=>this.poster());
       this.scene.select(this.filters.category);

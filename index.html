@@ -180,7 +180,7 @@ function startStudioHome() {
     render();
     try {
       const [module, scoped] = await Promise.all([
-        import('./studio-ui/art/library.js?v=art1'),auth.scoped(artScope)
+        import('./studio-ui/art/library.js?v=art2'),auth.scoped(artScope)
       ]);
       if (signal.aborted) return;
       const panel = await module.mount(slot, scoped, session.view, {

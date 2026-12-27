@@ -17,7 +17,7 @@ export function galleryView(canvas,categories,signal,pick,fail) {
   function paint(now) {
     frame=0;
     if(!seen||disposed||document.hidden)return;
-    if(last&&now-last<38&&!grip&&!animate){wake();return;}
+    if(!paused&&last&&now-last<38&&!grip&&!animate){wake();return;}
     const dt=last?Math.min(.08,(now-last)/1000):0;
     last=now;
     if(!paused&&!grip){yaw+=dt*.13;t+=dt;}
@@ -48,7 +48,8 @@ export function galleryView(canvas,categories,signal,pick,fail) {
     disposed=true;cancelAnimationFrame(frame);size.disconnect();visible.disconnect();
     pot.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
-  on(signal,'abort',dispose);
+  // Register cleanup independently. Signal-bound listeners are removed before abort fires.
+  signal.addEventListener('abort',dispose,{once:true});
   on(document,'visibilitychange',()=>{last=0;wake();});
   on(canvas,'webglcontextlost',()=>{if(!disposed){dispose();fail();}});
   on(canvas,'pointerdown',e=>{
