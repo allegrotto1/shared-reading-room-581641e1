@@ -1,6 +1,6 @@
-import {TEAM,TEAMS,STATUS,STAGES,FORMAT,FRESH,MAX_REPORT_BYTES,blank,applyReports,parseReport,sample,projects,summary,usage,task,scorecards,draftUrl} from './core.js?v=26a';
-import {createVault} from './vault.js?v=26a';
-import {esc as h,opt,btn,ibtn,icon,portrait} from './ui.js?v=26a';
+import {TEAM,TEAMS,STATUS,STAGES,FORMAT,FRESH,MAX_REPORT_BYTES,blank,applyReports,parseReport,sample,projects,summary,usage,task,scorecards,draftUrl,activityRows,activityFresh,transferRows} from './core.js?v=27a';
+import {createVault} from './vault.js?v=27a';
+import {esc as h,opt,btn,ibtn,icon,portrait} from './ui.js?v=27a';
 
 const now=()=>new Date().toISOString();
 const round=n=>Number(n.toFixed(2));
@@ -12,7 +12,7 @@ const resetDate=(value,en)=>new Intl.DateTimeFormat(en?'en-GB':'zh-HK',{year:'nu
 export async function mount(el,scoped,view,hooks){
   const root=el.attachShadow({mode:'open'});
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=26b',import.meta.url);
+  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=27a',import.meta.url);
   const loaded=new Promise((yes,no)=>{sheet.onload=yes;sheet.onerror=no;});
   root.append(sheet);
   const [vault]=await Promise.all([createVault(scoped),loaded]);
@@ -21,7 +21,11 @@ export async function mount(el,scoped,view,hooks){
   try{state=await vault.load();}catch{state=blank();warning=true;}
   if(hooks.signal.aborted)return;
   const office=new Office(root,view,hooks,vault,state,warning);
-  return {update:view=>office.update(view),draftFromArt:({team,brief})=>{
+  return {update:view=>office.update(view),openReports:mode=>{
+    if(office.closed||office.demoing)return;
+    if(mode==='report')office.quick();
+    if(mode==='import')office.dataPanel();
+  },draftFromArt:({team,brief})=>{
     if(office.closed||!has(TEAM,team)||typeof brief!=='string'||!brief.trim()||brief.length>3500)return;
     office.drafts[team]={text:brief,project:office.tr('美術提案','Art direction')};
     office.call(team);
@@ -38,7 +42,7 @@ class Office {
     this.pick=pair=>pair[Number(this.view.english)];
     this.when=at=>fmt(at,this.view.english);
     const shell=document.createElement('div');shell.className='shell';
-    shell.innerHTML='<div id="bar"></div><div id="notice" role="status" hidden></div><div class="layout"><div class="scene" id="scene"><div id="metrics"></div><div id="viewport" class="viewport"><canvas aria-hidden="true"></canvas><div id="labels"></div><div id="fallback" hidden></div></div><div id="controls"></div></div><aside id="side"></aside></div><div id="starter" hidden></div><div id="tabs"></div><section id="board"></section><div id="foot"></div><div id="toast" role="status" hidden></div><dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div><div id="alert" role="alert" hidden></div></dialog><input id="file" type="file" accept=".json,application/json" hidden>';
+    shell.innerHTML='<div id="bar"></div><div id="notice" role="status" hidden></div><div id="pulse"></div><div class="layout"><div class="scene" id="scene"><div id="metrics"></div><div id="viewport" class="viewport"><canvas aria-hidden="true"></canvas><div id="labels"></div><div id="fallback" hidden></div></div><div id="controls"></div></div><aside id="side"></aside></div><div id="starter" hidden></div><div id="tabs"></div><section id="board"></section><div id="foot"></div><div id="toast" role="status" hidden></div><dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div><div id="alert" role="alert" hidden></div></dialog><input id="file" type="file" accept=".json,application/json" hidden>';
     root.append(shell);const $=this.$;
     this.dialog=$('modal');
     this.signal=hooks.signal;
@@ -138,8 +142,8 @@ class Office {
   }
   starter(){
     const tr=this.tr,slot=this.$('starter'),s=this.data;
-    slot.hidden=this.demoing||this.warning||s.rosters.length>0||s.tasks.length>0||[s.plans,s.skills,s.quotas].some(x=>Object.keys(x).length);
-    slot.innerHTML=slot.hidden?'':'<div>'+icon('info',18)+'<p>'+tr('組長正在等候回報。拖入 Studio-Start.json，或揀「匯入回報」載入本機資料。','Leads are awaiting reports. Drop Studio-Start.json here or choose Import report to load local data.')+'</p></div>'+btn('file',tr('匯入回報','Import report'),'upload','quiet');
+    slot.hidden=this.demoing||this.warning||s.rosters.length>0||s.activity?.length>0||s.tasks.length>0||[s.plans,s.skills,s.quotas].some(x=>Object.keys(x).length);
+    slot.innerHTML=slot.hidden?'':'<div>'+icon('info',18)+'<p>'+tr('可匯入 Studio-Start.json 或新回報。每部裝置要分開匯入。','Import Studio-Start.json or a new report on each device.')+'</p></div>'+btn('file',tr('匯入回報','Import report'),'upload','quiet');
   }
   renderLabels(){
     this.$('labels').innerHTML=TEAMS.map(t=>'<button type="button" data-room="'+t.id+'" data-do="call" data-id="'+t.id+'" style="--tone:'+t.tint+'"></button>').join('')+'<span data-room="lounge"></span>';
@@ -154,21 +158,24 @@ class Office {
   }
   metrics(){
     const tr=this.tr,rows=this.rows,known=rows.filter(r=>r.known),count=known.reduce((s,r)=>s+r.count,0);
-    this.$('metrics').innerHTML='<div class="tally">'+icon('users',16)+'<b>5</b> '+tr('組長','leads')+' <i></i> <b>'+(known.length?count:'—')+'</b> '+tr('子代理','subagents')+'</div><span class="coverage">'+tr('人手回報 ','Rosters ')+known.length+' / 5</span>';
+    this.activityBar(rows);
+    const busy=rows.filter(r=>r.status==='work').length;
+    this.$('metrics').innerHTML='<div class="tally">'+icon('users',16)+(busy?'<b>'+busy+'</b> '+tr('組工作中','working'):'<b>5</b> '+tr('組長','leads'))+' <i></i> <b>'+(known.length?count:'—')+'</b> '+tr('子代理','subagents')+'</div><span class="coverage">'+tr('助手名單 ','Rosters ')+known.length+' / 5</span>';
     for(const el of this.$('labels').children){
       const id=el.dataset.room,r=rows.find(a=>a.id===id);
       if(!r){el.textContent=tr('休息室','Lounge');continue;}
       const total=r.count===null?'—':r.count+(r.partial?'+':'');
+      el.dataset.status=id===this.called?'called':r.status;
       el.innerHTML='<i></i>'+TEAM[id].short+' <b>'+total+'</b>';
-      el.title=TEAM[id].name+' · '+tr('子代理 ','Subagents ')+total;
-      el.setAttribute('aria-label',tr('召集 ','Call ')+TEAM[id].name+' · '+tr('子代理 ','Subagents ')+total);
+      el.title=TEAM[id].name+' · '+this.pick(STATUS[r.status])+' · '+tr('子代理 ','Subagents ')+total;
+      el.setAttribute('aria-label',tr('召集 ','Call ')+el.title);
       el.classList.toggle('selected',id===this.called);
     }
     if(this.noGL)this.fallback();
   }
   async loadStage(){
     try{
-      const {Floor}=await import('./stage.js?v=26b');
+      const {Floor}=await import('./stage.js?v=27a');
       if(this.closed)return;
       this.stage=new Floor(this.$('viewport'),(id,w)=>{if(w)this.details(id,w);else this.call(id);});
       this.sync(true);this.$('scene').dataset.ready='3d';
@@ -191,6 +198,125 @@ class Office {
      (this.noGL?'':'<div class="tools">'+ibtn('pause',p?tr('播放動畫','Play animation'):tr('暫停動畫','Pause animation'),p?'play':'pause')+ibtn('rotate',tr('旋轉視角','Rotate'),'rotate')+ibtn('minus',tr('縮小','Zoom out'),'minus')+ibtn('plus',tr('放大','Zoom in'),'plus')+ibtn('home',tr('重設視角','Reset view'),'reset')+(document.fullscreenEnabled?ibtn('full',document.fullscreenElement?tr('離開全螢幕','Exit full screen'):tr('全螢幕','Full screen'),'expand'):'')+'</div>');
   }
 
+  workBadge(row){
+    const name=this.pick(STATUS[row.status]);
+    const detail=row.status==='work'&&row.runningCount!==null?' · '+row.runningCount+(row.incomplete?'+':'')+this.tr(' 項',''):'';
+    return '<span class="state '+row.status+'"><i></i>'+h(name+detail)+'</span>';
+  }
+  activitySource(kind){
+    return this.pick(({manual:['手動回報','Manual'],screen:['截圖紀錄','Screenshot'],reader:['電腦讀取器','Device reader'],session:['工作階段','Session']})[kind]||['未知','Unknown']);
+  }
+  workLabel(a){
+    const tr=this.tr;
+    if(a.state==='work'&&a.running!==null)return a.running+(a.partial?'+':'')+tr(' 項工作中',' running');
+    if(a.state==='review'&&a.waiting!==null)return a.waiting+tr(' 項待批核',' awaiting review');
+    return this.pick(STATUS[a.state]);
+  }
+  activityLine(row){
+    const a=row.activity;
+    return [a.channel,a.device,this.workLabel(a),this.activitySource(a.kind),activityFresh(row)?'':this.pick(STATUS.old)].filter(Boolean).join(' · ');
+  }
+  activityBar(rows){
+    const tr=this.tr,el=this.$('pulse');
+    el.hidden=this.demoing;
+    if(el.hidden){el.innerHTML='';this.lastPulse='';return;}
+    const devices=activityRows(this.data,'',this.filter);
+    const focus=devices.find(r=>r.current&&r.activity.state==='work')||devices.find(r=>r.current&&r.activity.state==='review')||devices[0];
+    const active=rows.filter(r=>r.status==='work');
+    let heading,detail,state='unknown';
+    if(focus){
+      const a=focus.activity;
+      state=focus.current?a.state:'old';
+      heading=a.channel+' · '+a.device+' · '+(focus.current?this.workLabel(a):this.pick(STATUS.old));
+      detail=this.activitySource(a.kind)+' · '+this.when(focus.at)+' HKT'+
+        (!focus.current?tr(' · 當時',' · Then ')+this.workLabel(a):this.following(focus)?tr(' · 追蹤中',' · Watching'):tr(' · 非即時',' · Snapshot'))+
+        (devices.length>1?tr(' · 另有 ',' · +')+(devices.length-1)+tr(' 份',''):'');
+    }else if(active.length){
+      heading=active.map(t=>TEAM[t.id].short).join(' · ')+tr(' 工作中',' working');
+      detail=tr('根據工作卡或組長回報。未連接其他裝置。','From handoffs or lead reports. Other devices are not connected.');
+      state='work';
+    }else{
+      heading=this.filter?tr('此項目未有裝置回報','No device report for this project'):tr('未收到裝置工作狀態','No device activity reported');
+      detail=tr('組長喺房門等候，確認休息先去休息室。','Unreported leads wait by their door. Only confirmed idle leads use the lounge.');
+    }
+    const html='<button class="pulseText" data-do="activity">'+icon('screen',20)+'<span><strong>'+h(heading)+'</strong><small>'+h(detail)+'</small></span>'+icon('right',16)+'</button>'+
+      btn('quick',tr('記錄工作','Log work'),'plus','quiet');
+    if(el.innerHTML!==html&&this.lastPulse!==html){el.innerHTML=html;this.lastPulse=html;}
+    el.dataset.state=state;
+  }
+  deviceCards(team=''){
+    const tr=this.tr,reports=activityRows(this.data,team,this.filter);
+    if(!reports.length)return '<p class="hint">'+tr('未有裝置回報。工作狀態未知，唔代表冇工作。','No device reports. Activity is unknown.')+'</p>';
+    return reports.map(r=>{
+      const a=r.activity,index=this.data.activity.findIndex(v=>v.activity===a);
+      const detail=a.state==='recent'?tr('只見到更新時間，未能確認仲有幾多項運行中。','Only a recent update is visible. The number of running tasks is unknown.'):
+        a.state==='unknown'?tr('未能確認工作狀態。','Activity could not be verified.'):
+        a.partial?tr('只計見到嘅工作，可能仲有其他任務。','Only visible work is counted. Other tasks may exist.'):'';
+      return '<section class="panel device"><div class="row"><strong>'+h(a.channel)+' · '+h(a.device)+'</strong>'+this.badge(r.current?a.state:'old')+'</div>'+
+        '<p>'+h(r.project)+' · '+(r.current?'':tr('當時','Previously '))+h(this.workLabel(a))+(a.running&&a.waiting?' · '+a.waiting+tr(' 項待批核',' awaiting review'):'')+'</p>'+
+        '<small>'+h(this.activitySource(a.kind))+' · '+this.when(r.at)+' HKT'+(a.seen?' · '+tr('活動 ','Activity ')+this.when(a.seen):'')+'</small>'+
+        (detail?'<small>'+detail+'</small>':'')+
+        '<div class="end">'+btn('quick',tr('更新狀態','Update'),'edit','link',index)+ibtn('forgetDevice',tr('移除紀錄','Remove report'),'trash',index)+'</div></section>';
+    }).join('');
+  }
+  activityPanel(){
+    const tr=this.tr;
+    this.modal(tr('裝置工作狀態','Device activity'),
+      '<p>'+tr('每份回報只代表列明嘅裝置、工具同項目。兩項工作可以由同一個組長完成，子代理人數要另外核實。','Each report covers its named device, tool and project. Two tasks can share one lead. Subagents require a separate roster.')+'</p>'+
+      '<div class="actions">'+btn('quick',tr('記錄工作','Log work'),'plus','primary')+btn('data',tr('回報與連接','Reports & data'),'data','quiet')+'</div>'+
+      this.deviceCards()+'<p class="hint">'+tr('電腦或工作階段回報 3 分鐘後過時，手動及截圖紀錄保留 30 分鐘。未更新前只當歷史紀錄。','Reader and session updates expire after 3 minutes. Manual and screenshot reports expire after 30 minutes. Older entries appear as history.')+'</p>');
+  }
+  quick(id=''){
+    if(this.demoing)return;
+    const tr=this.tr,old=id===''?null:this.data.activity?.[Number(id)];
+    const a=old?.activity;
+    const channels=TEAMS.flatMap(t=>t.channels);
+    const devices=[...new Set((this.data.activity||[]).map(r=>r.activity.device))];
+    const state=a?.state==='idle'?'idle':a?.state==='review'?'review':'work';
+    const project=old?.project||this.filter||'';
+    this.modal(tr('記錄裝置工作','Log device activity'),'<form id="quickForm" data-form="quick">'+
+      '<p>'+tr('按你喺 App 見到嘅狀態記錄。只會更新辦公室畫面，唔會啟動任務或新增助手。','Record what you see in the app. This changes the display only. It never starts tasks or creates agents.')+'</p>'+
+      '<div class="pair"><label>'+tr('工具','Tool')+'<select name="channel"'+(old?' disabled':'')+'>'+channels.map(c=>opt(c,c,c===(a?.channel||'Codex'))).join('')+'</select></label>'+
+      '<label>'+tr('執行裝置','Device')+'<input name="device" list="deviceNames" placeholder="'+tr('電腦名稱','Computer name')+'" maxlength="58" required value="'+h(a?.device||'')+'"'+(old?' readonly':'')+'></label></div>'+
+      '<datalist id="deviceNames">'+devices.map(s=>opt(s,s,false)).join('')+'</datalist>'+
+      '<label>'+tr('項目或資料夾','Project or folder')+'<input name="project" list="deviceProjects" placeholder="'+tr('選填','Optional')+'" maxlength="140" value="'+h(project)+'"'+(old?' readonly':'')+'></label>'+this.datalist('deviceProjects')+
+      '<div class="pair"><label>'+tr('工作狀態','Activity')+'<select id="workState" name="state">'+['work','review','idle','unknown'].map(k=>opt(k,this.pick(STATUS[k]),state===k)).join('')+'</select></label>'+
+      '<label id="workNumber"><span id="workCaption"></span><input type="number" name="count" inputmode="numeric" step="1" min="1" max="1000" placeholder="'+tr('未知可留空','Optional')+'" value="'+h(state==='work'?a?.running:state==='review'?a?.waiting:'')+'"></label></div>'+
+      '<label>'+tr('見到狀態嘅時間（香港）','Observed at (Hong Kong)')+'<input type="datetime-local" name="at" required value="'+withHK(now())+'" max="'+withHK(now())+'"></label>'+
+      '<label class="tick"><input type="checkbox" name="screen">'+tr('根據截圖記錄','Based on a screenshot')+'</label>'+
+      '<p class="hint">'+tr('只記主工作數。30 分鐘後自動顯示為舊回報。','Only count main jobs. This becomes a historical report after 30 minutes.')+'</p>'+
+      '<button type="submit" class="primary">'+tr('儲存工作狀態','Save status')+'</button></form>');
+    this.quickFields();
+  }
+  quickFields(){
+    const s=this.$('workState').value;
+    this.$('workNumber').hidden=!['work','review'].includes(s);
+    this.$('workNumber').querySelector('input').disabled=this.$('workNumber').hidden;
+    this.$('workCaption').textContent=s==='review'?this.tr('待批核數目','Awaiting review'):this.tr('主工作數','Running tasks');
+  }
+  async saveQuick(get,form){
+    const tr=this.tr;
+    const channel=form.elements.channel.value,team=TEAMS.find(t=>t.channels.includes(channel))?.id;
+    const state=get('state'),count=get('count')?Number(get('count')):null;
+    const time=new Date(get('at')+'+08:00').toISOString();
+    const at=get('at')===withHK(now())?now():time;
+    if(Date.parse(at)>Date.now()+30000)throw Error('future');
+    const row={at,team,project:get('project')||'—',activity:{device:get('device'),channel,state,kind:get('screen')?'screen':'manual',
+      running:state==='work'?count:state==='idle'?0:null,waiting:state==='review'?count:null}};
+    const changed=await this.ingest([row],'manual');
+    this.keepDraft();this.dialog.close();if(this.filter&&row.project!==this.filter)this.filter='';
+    this.render();
+    this.toast(!changed?tr('已保留較新嘅回報。','Kept the newer report.'):!activityFresh(row)?tr('已儲存為歷史回報。','Saved as historical.'):tr('已記錄工作，子代理名單不變。','Activity saved. Roster unchanged.'));
+  }
+  async shareReports(){
+    const tr=this.tr,rows=transferRows(this.state,this.filter);
+    if(!rows.length){this.toast(tr('未有可轉移嘅回報。','No reports to copy.'));return;}
+    if(rows.length>150){this.toast(tr('請先揀一個項目。','Select a project first.'));return;}
+    const code=await this.vault.share(rows);
+    if(this.closed||!this.dialog.open||this.demoing)return;
+    this.textModal(tr('加密回報','Encrypted reports'),code,
+     tr('複製以下加密回報，喺另一部裝置登入同一個 Studio，打開「回報與連接」貼上，再核對。呢份係當次紀錄，冇持續連線。','Copy the encrypted snapshot. Sign in to the same Studio on the other device and paste it into Reports & data for review. This is a one-time transfer.'));
+  }
   badge(status){return '<span class="state '+status+'"><i></i>'+this.pick(STATUS[status])+'</span>';}
   meter(q){return '<span class="meter'+(!q||q.expired?' empty':'')+'"><i style="width:'+(q&&!q.expired?q.left:0)+'%"></i></span>';}
   balance(id){
@@ -206,7 +332,7 @@ class Office {
     if(this.called)return this.brief();
     $('side').innerHTML='<div class="sidehead"><h2>'+tr('組長與人手','Team leads')+'</h2><span class="legend">'+tr('子代理 · 餘額','Agents · Left')+'</span></div><div class="teamrows">'+this.rows.map(r=>{
       const t=TEAM[r.id],q=usage(this.data,t.id),total=r.count===null?'—':r.count+(r.partial?'+':'');
-      return '<button type="button" class="team" style="--tone:'+t.tint+'" data-do="call" data-id="'+t.id+'">'+portrait(t)+'<span class="teamtext"><strong>'+t.name+'</strong><small>'+this.pick(t.job)+'</small><span class="line">'+this.badge(r.status)+this.meter(q)+'</span></span><span class="nums" title="'+(q?h(this.source(q.source)+' · '+this.when(q.at)+' HKT'):h(this.poolLabel(t.id)))+'"><b>'+icon('users',15)+total+'</b><small>'+this.balance(t.id)+'</small></span></button>';
+      return '<button type="button" class="team" style="--tone:'+t.tint+'" data-do="call" data-id="'+t.id+'">'+portrait(t)+'<span class="teamtext"><strong>'+t.name+'</strong><small>'+this.pick(t.job)+'</small><span class="line">'+this.workBadge(r)+this.meter(q)+'</span></span><span class="nums" title="'+(q?h(this.source(q.source)+' · '+this.when(q.at)+' HKT'):h(this.poolLabel(t.id)))+'"><b>'+icon('users',15)+total+'</b><small>'+this.balance(t.id)+'</small></span></button>';
     }).join('')+'</div><div class="sideend">'+btn('new',tr('安排工作','New brief'),'plus','primary wide')+'</div>';
   }
   call(id,move=true){
@@ -253,7 +379,7 @@ class Office {
   source(value){return this.pick(({manual:['手動','Manual'],file:['檔案回報','File'],device:['本機檔案','Local file'],sample:['示範','Demo']})[value]||['未知','Unknown']);}
   poolLabel(id){
     const tr=this.tr;
-    if(id==='openai')return tr('ChatGPT 及 Codex 適用的共用額度','Shared allowance where eligible');
+    if(id==='openai')return tr('Codex 用量按回報顯示，其他 ChatGPT 功能可能另有限額。','Codex usage as reported. Other ChatGPT features may have separate limits.');
     if(id==='dot')return tr('轉交工作跟執行端計算，不重複扣數。','Delegated work is counted at its destination.');
     if(id==='muse')return tr('跟帳戶顯示的限額','Use the limit shown on the account');
     const link=this.data.link;
@@ -304,7 +430,7 @@ class Office {
       const stale=row.source!=='sample'&&Date.now()-Date.parse(row.at)>FRESH;
       const list=(row.workers||[]).map(w=>'<li class="person '+(w.id===worker?'emphasis':'')+'"><div><strong>'+h(w.label)+'</strong> <small>'+h(w.role)+'</small></div>'+this.badge(w.state)+'</li>').join('');
       const number=row.workers?.length;
-      return '<section class="panel"><div class="row"><strong>'+h(row.project)+'</strong>'+this.badge(stale?'old':row.lead)+'</div><small>'+this.when(row.at)+' HKT · '+this.source(row.source)+(row.scope?' · '+h(row.scope):'')+'</small>'+
+      return '<section class="panel"><div class="row"><strong>'+h(row.project)+'</strong>'+this.badge(stale?'old':row.lead)+'</div><small>'+this.when(row.at)+' HKT · '+this.source(row.source)+(row.rosterDevice?' · '+h(row.rosterDevice):'')+(row.scope?' · '+h(row.scope):'')+'</small>'+
         '<p>'+tr('子代理 ','Subagents ')+(number??tr('未回報','unknown'))+(row.slots?tr(' · 此工作階段共 ',' · Session capacity ')+row.slots+tr(' 席（連組長）',' including lead'):'')+'</p>'+
         (list?'<ul class="people">'+list+'</ul>':'')+
         (stale?'<small>'+tr('距回報已逾 30 分鐘，人數未計入現況。','More than 30 minutes old. Excluded from current counts.')+'</small>':'')+
@@ -312,7 +438,8 @@ class Office {
     }).join('');
     this.modal(t.name,'<div class="agentline">'+portrait(t)+'<div><strong>'+this.pick(t.job)+'</strong><small>'+tr('建議分工','Suggested role')+'</small></div></div><p>'+this.pick(t.tip)+'</p><p class="hint">'+this.pick(t.agents)+'</p>'+
       '<div class="actions">'+btn('choose',tr('召集組長','Call lead'),'hand','primary',id)+btn('manual',tr('更新回報','Update report'),'edit','quiet',id)+btn('request',tr('索取回報','Request report'),'copy','quiet',id)+'</div>'+
-      '<h3>'+tr('項目與人手','Projects & people')+'</h3>'+(roster||'<p class="hint">'+tr('未有這個範圍的人手回報。角色暫時在休息室等候。','No roster for this selection. The avatar waits in the lounge.')+'</p>')+
+      '<h3>'+tr('裝置工作','Work by device')+'</h3>'+this.deviceCards(id)+
+      '<h3>'+tr('項目與人手','Projects & people')+'</h3>'+(roster||'<p class="hint">'+tr('未收到子代理名單，未能確定助手人數。','No roster for this selection. The number of assistants is unknown.')+'</p>')+
       (r.members.length>3?'<small>'+tr('每房顯示最多三個小助手。完整名單及數字見上方。','Each room displays up to three small avatars. The roster above includes all IDs.')+'</small>':'')+
       '<h3>'+tr('配額','Allowance')+'</h3><section class="panel" style="--tone:'+t.tint+'">'+this.quotaDetail(id)+'</section>'+
       '<h3>'+tr('已回報技能','Reported skills')+'</h3>'+
@@ -325,7 +452,7 @@ class Office {
   }
   manual(id,row=null){
     const tr=this.tr,s=this.data,t=TEAM[id],q=s.quotas[id]?.main,p=s.plans[id],k=s.skills[id];
-    const current=row||s.rosters.find(r=>r.team===id&&r.project===this.mainProject);
+    const current=row||s.rosters.find(r=>r.team===id&&r.project===this.mainProject&&!r.rosterDevice);
     this.modal(tr('更新組別回報','Update team report'),'<form data-form="manual" id="manualForm"><label>'+tr('組別','Team')+'<select id="manualTeam" name="team">'+this.teamOptions(id)+'</select></label>'+
       '<label>'+tr('帳戶計劃（選填）','Plan (optional)')+'<input name="plan" maxlength="72" value="'+h(p?.name)+'"></label>'+
       '<p class="hint">'+tr('只勾選今次核實過的項目。舊回報的時間不會因其他欄位更新而改變。','Only check what you verified now. Other timestamps will remain unchanged.')+'</p>'+
@@ -335,6 +462,7 @@ class Office {
         '<label>'+tr('下次重設（香港時間）','Next reset (HKT)')+'<input type="datetime-local" name="reset" value="'+(q?.reset&&Date.parse(q.reset)>Date.now()?withHK(q.reset):'')+'"></label></div></fieldset>':'')+
       '<fieldset><legend><label class="tick"><input type="checkbox" name="hasRoster" data-toggle="rFields"'+(row?' checked':'')+'>'+tr('回報項目人手','Project roster')+'</label></legend>'+
       '<div id="rFields"'+(row?'':' hidden')+'><label>'+tr('項目','Project')+'<input name="project" maxlength="140" list="rosterProjects" value="'+h(current?.project||this.mainProject)+'"></label>'+this.datalist('rosterProjects')+
+      '<label>'+tr('名單所屬裝置（選填）','Roster device (optional)')+'<input name="rosterDevice" maxlength="58" value="'+h(current?.rosterDevice||'')+'"'+(row?.rosterDevice?' readonly':'')+'></label>'+
       '<label>'+tr('組長狀態','Lead status')+'<select name="lead">'+this.stateOptions(current?.lead)+'</select></label>'+
       '<label class="tick"><input type="checkbox" name="known" data-toggle="members"'+(current?.workers?' checked':'')+'>'+tr('已確認完整子代理名單','Roster is complete')+'</label>'+
       '<div id="members"'+(current?.workers?'':' hidden')+'><div id="workerRows">'+(current?.workers||[]).map(w=>this.workerLine(w)).join('')+'</div>'+btn('addWorker',tr('加入子代理','Add subagent'),'plus','link')+
@@ -360,12 +488,12 @@ class Office {
   dataPanel(){
     const tr=this.tr;
     if(this.demoing){this.modal(tr('示範模式','Demo'),'<p>'+tr('示範不會連接真實帳戶或改動你的資料。','Demo mode is separate from your real data.')+'</p>'+btn('demo',tr('返回我的辦公室','Exit demo'),'back','primary'));return;}
-    this.modal(tr('回報與連接','Reports & data'),'<p>'+tr('選擇組別匯出的 JSON，或貼上回報。只讀取你選取的檔案，內容不會傳到 GitHub。','Choose a report JSON or paste one. Only selected files are read. Contents stay off GitHub.')+'</p>'+
-      '<div class="actions">'+btn('file',tr('匯入回報','Import report'),'upload','primary')+btn('manual',tr('手動更新','Enter manually'),'edit','quiet','openai')+btn('link',tr('Grok 共用設定','Grok sharing'),'','quiet')+'</div>'+
+    this.modal(tr('回報與連接','Reports & data'),'<p>'+tr('每部裝置各自儲存。登入唔會自動讀取其他電腦嘅工作。你可以匯入回報或直接登記手機見到嘅狀態。','Each browser keeps its own records. Import a report or record what you see on another device.')+'</p>'+
+      '<div class="actions">'+btn('file',tr('匯入回報','Import report'),'upload','primary')+btn('quick',tr('記錄工作','Log work'),'plus','quiet')+btn('manual',tr('手動更新','Enter manually'),'edit','quiet','openai')+btn('link',tr('Grok 共用設定','Grok sharing'),'','quiet')+'</div>'+
       (this.watching?'<section class="panel"><p>'+tr('已連接本機回報。關閉此頁或登出即停止。','Reading the local file until close or sign-out.')+'</p>'+btn('unwatch',tr('停止讀取','Disconnect'),'close','quiet')+'</section>':
-        window.showOpenFilePicker?'<section class="panel"><h3>'+tr('本機 Codex','Local Codex')+'</h3><p>'+tr('開啟 Mac 上的本機讀取器後，揀佢產生的 JSON。此頁在前台時每 20 秒檢查檔案有冇更新。','Start the Mac companion, then select its JSON. This tab checks for file changes every 20 seconds while visible.')+'</p>'+btn('watch',tr('連接本機檔案','Watch local file'),'data','quiet')+'</section>':'')+
+        window.showOpenFilePicker?'<section class="panel"><h3>'+tr('電腦上嘅 Codex','Local Codex')+'</h3><p>'+tr('啟動 Mac 或 Windows 讀取器後，揀佢產生的 JSON。此頁在前台時每 20 秒檢查檔案有冇更新。','Start the Mac or Windows reader, then select its JSON. This tab checks for file changes every 20 seconds while visible.')+'</p>'+btn('watch',tr('連接本機檔案','Watch local file'),'data','quiet')+'</section>':'')+
       '<details><summary>'+tr('向其他 AI 索取回報','Ask another AI for a report')+'</summary><div class="actions">'+TEAMS.map(t=>btn('request',t.short,'copy','quiet',t.id)).join('')+'</div></details>'+
-      '<form data-form="paste"><label>'+tr('貼上 JSON 回報','Paste report JSON')+'<textarea name="json" rows="4" maxlength="512000" required placeholder=\'{"format":"studio-teams/1","reports":[…]}\'></textarea></label><button type="submit" class="quiet">'+tr('預覽匯入','Preview import')+'</button></form>'+
+      '<h3>'+tr('跨裝置回報','Move reports')+'</h3><p class="hint">'+tr('用同一個 Studio 帳戶喺另一部裝置貼上加密回報。只合併較新嘅裝置狀態、人手、額度、計劃同技能。唔包括交接卡或對話。','Paste an encrypted report in another browser signed in to the same Studio. Only newer device, roster, quota, plan and skill records merge. Tasks and conversations stay here.')+'</p><div class="actions">'+btn('shareReports',tr('產生加密回報','Prepare encrypted report'),'lock','quiet')+'</div><form data-form="paste"><label>'+tr('貼上加密回報或 JSON','Paste encrypted report or JSON')+'<textarea name="json" rows="3" maxlength="750000" required placeholder=\'{"format":"studio-teams/1","reports":[…]}\'></textarea></label><button type="submit" class="quiet">'+tr('預覽匯入','Preview import')+'</button></form>'+
       '<h3>'+tr('私人備份','Private backup')+'</h3><p class="hint">'+tr('用同一個 Studio 登入先可以還原。在其他裝置匯入時會先問你是否取代本機資料。','Restore with the same Studio access. You will be asked before local data is replaced.')+'</p><div class="actions">'+btn('backup',tr('匯出加密備份','Encrypted backup'),'download','quiet')+btn('restore',tr('還原備份','Restore'),'upload','quiet')+'</div>');
   }
 
@@ -374,11 +502,11 @@ class Office {
     const changes=applyReports(this.state,rows,'file').changed;
     const items=rows.map(r=>'<div class="panel"><b>'+TEAM[r.team].name+'</b> <small>'+this.when(r.at)+' HKT</small><p>'+[
       r.project&&h(r.project),r.plan&&h(r.plan),r.quota&&tr('已用 ','Used ')+round(r.quota.usedPct)+'%',r.skills&&(r.skillScope?h(r.skillScope)+' ':'')+tr('技能 ','Skills ')+r.skills.length,
-      r.lead&&this.pick(STATUS[r.lead]),r.workers&&tr('子代理 ','Subagents ')+r.workers.length,r.check&&h(r.check.benchmark)+' '+r.check.passed+'/'+r.check.total
+      r.activity&&h(this.activityLine(r)),!r.activity&&r.rosterDevice&&h(r.rosterDevice),r.lead&&(Date.now()-Date.parse(r.at)>FRESH?tr('舊回報','Old report'):this.pick(STATUS[r.lead])),r.workers&&tr('子代理 ','Subagents ')+r.workers.length,r.check&&h(r.check.benchmark)+' '+r.check.passed+'/'+r.check.total
     ].filter(Boolean).join(' · ')+'</p></div>').join('');
     this.pending={rows,handle};
     this.modal(tr('核對回報','Review report'),'<p>'+tr('只更新時間較新的欄位。請確認來源可靠。','Only newer fields will change. Verify the source.')+'</p>'+items+
-      (handle?'<p>'+tr('確認後只會跟隨此檔案的 OpenAI 用量、已啟用技能及本機人手更新。','After confirmation only OpenAI usage, enabled skills and local rosters will refresh from this file.')+'</p>':'')+
+      (handle?'<p>'+tr('確認後只會由此檔案更新 Codex 用量、技能、裝置狀態同本機人手。','After confirmation this file can update Codex usage, skills, device activity and local rosters.')+'</p>':'')+
       '<div class="actions">'+(changes||handle?btn('apply',tr('確認匯入','Confirm import')+' · '+changes,'check','primary'):'<span>'+tr('沒有較新資料','No newer data')+'</span>')+btn('close',tr('取消','Cancel'),'','quiet')+'</div>');
   }
   async pickFile(file,backup=false,handle=null){
@@ -396,11 +524,14 @@ class Office {
     this.preview(rows,handle);
   }
   localRows(rows){
-    if(rows.some(r=>r.team!=='openai'||r.check||r.plan))throw Error('local-only');
+    if(rows.some(r=>r.team!=='openai'||r.check||r.plan||(r.activity&&(r.activity.kind!=='reader'||r.activity.channel!=='Codex'))))throw Error('local-only');
     return rows;
   }
+  following(d){
+    return this.watching&&d.activity.kind==='reader'&&this.watchedRows?.some(r=>r.at===d.at&&r.project===d.project&&r.activity?.device===d.activity.device&&r.activity.channel===d.activity.channel);
+  }
   unwatch(){
-    this.watching=null;clearInterval(this.watchClock);this.watchClock=0;this.notice();
+    this.watchedRows=null;this.watching=null;clearInterval(this.watchClock);this.watchClock=0;this.notice();
   }
   async readLive(){
     const handle=this.watching;
@@ -412,10 +543,10 @@ class Office {
       if(file.size>MAX_REPORT_BYTES)throw Error('size');
       const rows=this.localRows(parseReport(await file.text()));
       if(handle!==this.watching||this.closed||this.demoing)return;
-      this.keepDraft();const changed=await this.ingest(rows,'device');this.handleTime=file.lastModified;
+      this.keepDraft();const changed=await this.ingest(rows,'device');this.handleTime=file.lastModified;this.watchedRows=rows;
       if(changed&&!this.closed){this.refresh();this.bar();this.starter();}
     }catch{
-      if(!this.closed){this.unwatch();this.toast(this.tr('已暫停本機連接，請重新選擇有效的 Codex 檔案。','Local sync paused. Reselect a valid Codex file.'));}
+      if(!this.closed){this.unwatch();this.metrics();this.toast(this.tr('已暫停本機連接，請重新選擇有效的 Codex 檔案。','Local sync paused. Reselect a valid Codex file.'));}
     }finally{this.busy=false;}
   }
   async download(){
@@ -448,7 +579,7 @@ class Office {
   }
   about(){
     const tr=this.tr;
-    this.modal(tr('點樣理解辦公室？','Reading the office'),'<p>'+tr('五位組長係你分配工作的入口。未有回報時，角色會在休息室等候，無法推斷外部工具是否空閒。吹水氣泡只屬動畫。','The five leads are routing choices. Without reports, avatars wait in the lounge and external activity is unknown. Chat bubbles are decorative.')+'</p><p>'+
+    this.modal(tr('點樣理解辦公室？','Reading the office'),'<p>'+tr('組長工作時會返埋位，確認休息先去休息室。未回報、回報過時或只有近期活動時，會企喺房門旁邊。其他電腦嘅工作需要獨立回報。','Leads work at their desks. Only confirmed idle leads visit the lounge. Unknown, stale or recent-only activity keeps them at their door. Other devices require separate reports.')+'</p><p>'+
       tr('房間數字係項目回報的子代理人數，不包括組長。空白表示未知，0 代表已確認無助手。相同組別、相同 ID 只計一次。30 分鐘後名單會移到上次回報。','Room counts exclude leads. A dash means unknown, zero means confirmed empty. Each ID counts once per team. Rosters age out after 30 minutes.')+'</p><p>'+
       tr('工作卡要收到執行方回覆先確認開工。建立卡、複製文字、角色移動都不會自動向外部 AI 發送指令。','Confirm start only after the tool replies. Creating a card, copying text or moving an avatar never sends a task automatically.')+'</p><p>'+
       tr('配額只跟來源和時間，過重設時間後要更新。技能清單表示可用功能，能力要用同題檢查結果衡量。','Quotas follow dated reports and expire at reset. Skills describe available tools. Compare ability with matched evaluations.')+'</p><p>'+
@@ -490,6 +621,7 @@ class Office {
     if(el.id==='projectFilter'){
       this.keepDraft();this.filter=el.value;this.called='';this.render(true);return;
     }
+    if(el.id==='workState'){this.quickFields();return;}
     if(el.id==='manualTeam'){this.manual(el.value);return;}
     if(el.dataset.toggle){this.$(el.dataset.toggle).hidden=!el.checked;this.disableHidden();return;}
     if(el.id==='file'){
@@ -500,7 +632,11 @@ class Office {
   async submit(form){
     const tr=this.tr,fd=new FormData(form),get=n=>String(fd.get(n)??'').trim();
     const action=form.dataset.form;
-    if(action==='paste'){this.preview(parseReport(get('json')));return;}
+    if(action==='paste'){
+      const text=get('json');const rows=text.startsWith('RS1.')?await this.vault.receive(text):parseReport(text);
+      if(!this.closed&&form.isConnected&&this.dialog.open)this.preview(rows);return;
+    }
+    if(action==='quick'){await this.saveQuick(get,form);return;}
     if(action==='brief'){
       if(this.data.tasks.length>=300){this.toast(tr('請先備份並移除舊交接卡。','Back up and remove old handoffs first.'));return;}
       const id=crypto.randomUUID();
@@ -553,6 +689,7 @@ class Office {
       if(fd.has('hasSkills'))r.skills=get('skills').split('\n').map(s=>s.trim()).filter(Boolean);
       if(fd.has('hasRoster')){
         r.project=get('project');r.lead=get('lead');
+        if(get('rosterDevice'))r.rosterDevice=get('rosterDevice');
         if(fd.has('known')){
           r.workers=[...this.root.querySelectorAll('#workerRows .worker')].map(line=>{
             const field=name=>line.querySelector('[name="'+name+'"]');
@@ -585,6 +722,9 @@ class Office {
       case 'about':this.about();return;
       case 'browse':this.hooks.browse();return;
       case 'logout':await this.vault.flush();this.hooks.logout();return;
+      case 'activity':this.activityPanel();return;
+      case 'quick':this.quick(id);return;
+      case 'shareReports':await this.shareReports();return;
       case 'data':this.dataPanel();return;
       case 'link':this.linking();return;
       case 'tab':this.tab=id;this.bottom();this.root.querySelector('#tabs [data-id="'+id+'"]')?.focus({preventScroll:true});return;
@@ -605,13 +745,14 @@ class Office {
       }
       case 'start':return this.transition(id,'work');
       case 'approved':case 'redo':case 'closed':return this.transition(id,action);
-      case 'removeTask':case 'removeCheck':case 'forgetRoster':
+      case 'removeTask':case 'removeCheck':case 'forgetRoster':case 'forgetDevice':
         this.modal(tr('確認移除這項記錄？','Remove this entry?'),'<p>'+tr('只會改動此辦公室的資料。','This only affects this office.')+'</p><div class="actions">'+btn('delete',tr('確認移除','Remove'),'trash','primary',action+'|'+id)+btn('close',tr('取消','Cancel'),'','quiet')+'</div>');return;
       case 'delete':{
         const data=structuredClone(this.data),kind=id.split('|')[0],index=id.slice(kind.length+1);
         if(kind==='removeTask')data.tasks=data.tasks.filter(j=>j.id!==index);
         if(kind==='removeCheck')data.checks.splice(+index,1);
         if(kind==='forgetRoster')data.rosters.splice(+index,1);
+        if(kind==='forgetDevice')data.activity.splice(+index,1);
         await this.save(data);this.dialog.close();this.keepDraft();this.render();return;
       }
       case 'addWorker':{
@@ -634,13 +775,13 @@ class Office {
         }catch(e){if(e.name!=='AbortError')this.toast(tr('請選擇本機讀取器產生的 Codex JSON。','Choose the Codex JSON produced by the local reader.'));}
         return;
       }
-      case 'unwatch':this.unwatch();this.dataPanel();return;
+      case 'unwatch':this.unwatch();this.metrics();this.dataPanel();return;
       case 'apply':{
         if(this.demoing||!this.pending)return;
         const {rows,handle}=this.pending;
         const n=await this.ingest(rows,handle?'device':'file');
         if(handle){
-          this.unwatch();this.watching=handle;this.watchClock=setInterval(()=>this.readLive(),20000);
+          this.unwatch();this.watching=handle;this.watchedRows=rows;this.watchClock=setInterval(()=>this.readLive(),20000);
         }
         this.keepDraft();this.dialog.close();this.render();this.toast(tr('已更新 ','Updated ')+n+tr(' 項',' fields'));return;
       }

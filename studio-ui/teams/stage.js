@@ -1,6 +1,6 @@
 /* Room 7 miniature, made from geometric primitives. No external textures or services. */
 import * as T from '../../office-pilot/vendor/build/three.module.js';
-import {TEAMS, TEAM} from './core.js?v=26a';
+import {TEAMS, TEAM} from './core.js?v=27a';
 const team=['#28b88f','#528bff','#a777f0','#ff964d','#92b7f4','#f678af'].map(color=>({color}));
 const defaults={angle:.32,tilt:.646,zoom:1,panX:0,panZ:0};
 const seat=[[-.84,.18],[1.76,-1.24],[1.61,.63],[.07,-1.275]];
@@ -610,12 +610,12 @@ export class Floor {
       this.fill.intensity=night?1.01:.77;this.key.color.set(night?0xffd3a1:0xfff2de);this.key.intensity=night?1.51:1.78;
       for(const l of this.lamps)l.visible=night;
     }
-    // Leaders retain their lounge seats. Additional seats are occupied by reported IDs only.
+    // Only confirmed idle leads socialise. Missing or expired reports leave the lead standing by the room entrance.
     let visitor=5;
     TEAMS.forEach((r,ri)=>{
       const row=rows.find(o=>o.id===r.id),pods=this.pods.get(r.id),selected=r.id===called;
       pods.focus.visible=selected;this.glows[ri].material.color.setScalar(row.status==='work'?1:.64);
-      this.typingBars[ri].visible=row.status==='work';
+      this.typingBars[ri].visible=!selected&&row.status==='work';
       const onDuty=row.known?row.members.filter(w=>w.state==='work'||w.state==='review'):[];
       const rest=row.known?row.members.filter(w=>w.state==='idle'):[];
       for(let j=0;j<4;j++){
@@ -628,7 +628,8 @@ export class Floor {
         let to;
         if(state==='called')to=[0,.01,.26];
         else if(state==='work'||state==='review')to=[...slot(r,j),j ? .2 : .105];
-        else to=j ? social[visitor++] : (called ? briefingSeats[ri] : social[ri]);
+        else if(state==='idle')to=j ? social[visitor++] : (called ? briefingSeats[ri] : social[ri]);
+        else to=[r.x+1.18,r.z+(r.z>0?.03:1.05),.12];
         if(!to){b.p.visible=b.visible=false;continue;}
         const target=to.join('|');
         if(target!==b.target||!b.visible||instant){
@@ -657,7 +658,7 @@ export class Floor {
       const walking=b.path.length>0;
       const turn=orient(b.p.rotation.y,walking?face:b.dir);
       b.p.rotation.y+=turn*(this.paused?1:Math.min(1,dt*11));
-      const stride=Math.sin(at*13),talking=!walking&&['idle','old','unknown'].includes(b.state);
+      const stride=Math.sin(at*13),talking=!walking&&b.state==='idle';
       const sit=!walking&&['work','review'].includes(b.state);
       const typing=sit&&b.state==='work',call=!walking&&b.state==='called';
       b.body.position.y=sit?.744:.678+(walking?Math.abs(stride)*.074:Math.sin(at*2.72)*.016);
@@ -681,7 +682,7 @@ export class Floor {
     if(!this.w)return;
     const labels=this.labels.map(el=>{
       const r=TEAM[el.dataset.room];
-      const v=r?new T.Vector3(r.x-.18,2.829,r.z-.649):new T.Vector3(0,.272,5.559);
+      const v=r?new T.Vector3(r.x-.18,this.w<600?3.483:2.829,r.z-.649):new T.Vector3(0,.272,5.559);
       v.project(this.camera);
       const x=(.5+v.x/2)*this.w,y=(.5-v.y/2)*this.h;
       return {el,x,y,w:el.offsetWidth||68,h:el.offsetHeight||25};

@@ -241,3 +241,42 @@ legend{padding:2px 7px}
 #starter{justify-content:space-between;padding:12px 15px;margin-top:12px;border:1px dashed var(--rule);border-radius:14px;color:var(--muted);font-size:.85rem}
 #starter .quiet{flex:none;min-height:36px}#starter svg{color:var(--green)}
 @media(max-width:600px){#starter{align-items:flex-start;flex-direction:column}#starter>div{align-items:flex-start}#starter .quiet{width:100%}}
+
+#pulse{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:0 0 .9rem;padding:.55rem .76rem .55rem 1rem;background:var(--paper);border:1px solid var(--rule);border-radius:.9rem}
+#pulse .quiet{min-height:38px;flex-shrink:0;font-size:.84rem}
+#pulse .pulseText{flex:1;min-width:0;justify-content:flex-start;text-align:left;padding:.16rem .24rem .16rem 0;gap:.78rem}
+#pulse .pulseText:hover{background:transparent}
+#pulse .pulseText span{min-width:0;display:grid;overflow-wrap:anywhere;gap:.075rem}
+.pulseText svg{flex:none;color:var(--muted)}
+.pulseText strong{font-size:.89rem;font-weight:640;line-height:1.42}
+.pulseText small{font-size:.78rem;font-weight:455;line-height:1.38}
+.pulseText:hover strong,.pulseText:focus-visible strong{color:var(--green)}
+#pulse[data-state="work"] .pulseText svg:first-child{color:var(--tint)}
+#pulse[data-state="work"]{border-color:color-mix(in srgb,var(--green) 44%,var(--rule))}
+[data-room][data-status="work"]{background:#d7ffe8;box-shadow:0 0 0 1px #2a9864,0 2px 9px #19393240}
+[data-room][data-status="work"] b{background:#12714c;color:#fff}
+[data-room][data-status="old"] i,[data-room][data-status="unknown"] i{background:transparent;box-shadow:inset 0 0 0 1.3px #64727b}
+[data-room][data-status="old"] b,[data-room][data-status="unknown"] b{background:#e9edf0}
+[data-room][data-status="review"]{background:#fff0c3}
+.state.recent{color:#a9c8ff}
+:host(.light) .state.recent{color:#32588a}
+#quickForm .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#quickForm label{min-width:0}
+#quickForm input[type=datetime-local]{min-width:0;max-width:100%;text-align:left}
+.device p{font-size:.91rem}
+.device small{display:block}
+@media(max-width:665px){
+ #pulse{padding:.47rem .56rem .48rem .75rem;gap:.33rem;border-radius:.8rem;margin-bottom:.7rem}
+ #pulse .quiet{padding:.45rem .54rem;font-size:.77rem;gap:.26rem}
+ #pulse .pulseText{gap:.48rem}
+ .pulseText svg:first-child{display:none}
+ .pulseText svg:last-child{width:.9rem}
+ .pulseText strong{font-size:.8rem}
+ .pulseText small{font-size:.705rem}
+ #quickForm{gap:.75rem}
+}
+@media(max-width:390px){
+ #pulse .quiet svg{display:none}
+ #pulse .pulseText{gap:.12rem}
+ .pulseText svg:last-child{width:.72rem}
+}

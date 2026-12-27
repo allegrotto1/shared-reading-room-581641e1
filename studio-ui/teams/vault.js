@@ -1,4 +1,4 @@
-import {blank,restore} from './core.js?v=26a';
+import {blank,restore,parseReport,FORMAT,MAX_REPORT_BYTES} from './core.js?v=27a';
 const encoder=new TextEncoder();
 const pack=ab=>{
   const b=new Uint8Array(ab);let str='';
@@ -23,8 +23,38 @@ export async function createVault(scoped){
     if(format!=='studio-private/1')throw Error('format');
     return restore(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unpack(iv),additionalData},key,unpack(body)))));
   };
+  // A separate authenticated message carries reports between two signed-in browsers.
+  // It cannot be accepted as a backup or used to sign in.
+  const aad=encoder.encode('Studio Teams • report transfer • 1');
+  const share=async rows=>{
+    const text=JSON.stringify({format:FORMAT,reports:rows});
+    if(encoder.encode(text).length>MAX_REPORT_BYTES)throw Error('size');
+    parseReport(text);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const stream=new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+    const zipped=await new Response(stream).arrayBuffer();
+    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},key,zipped);
+    return 'RS1.'+pack(iv)+'.'+pack(encrypted);
+  };
+  const receive=async text=>{
+    if(text.length>750000)throw Error('size');
+    const code=text.replace(/\s/g,'').split('.');
+    if(code.length!==3||code[0]!=='RS1'||code[1].length!==16)throw Error('format');
+    const zipped=await crypto.subtle.decrypt({name:'AES-GCM',iv:unpack(code[1]),additionalData:aad},key,unpack(code[2]));
+    const input=new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+    const pieces=[];let size=0;
+    while(true){
+      const {done,value}=await input.read();if(done)break;
+      size+=value.length;
+      if(size>MAX_REPORT_BYTES){await input.cancel();throw Error('size');}
+      pieces.push(value);
+    }
+    const rows=parseReport(await new Blob(pieces).text());
+    if(rows.some(r=>r.check))throw Error('not-report');
+    return rows;
+  };
   let baseline=null,queue=Promise.resolve(),blocked=false;
-  return {slot,seal,open,
+  return {slot,seal,open,share,receive,
     async load(){
       try{baseline=localStorage.getItem(slot);return baseline?await open(baseline):blank();}
       catch(e){blocked=true;throw e;}
