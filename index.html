@@ -141,6 +141,50 @@ function startStudioHome() {
   }
   let access, items = [], local = [], category = 'all', generation = 0, activeRequest, entryNote, storageNote;
   let covers = {}, coverTask;
+  let officeSession;
+  function closeTeamOffice() {
+    officeSession?.controller.abort();
+    officeSession = null;
+    $('teamOffice').hidden = true;
+    $('teamOffice').replaceChildren();
+    document.querySelector('#studioHome > .hero').hidden = false;
+  }
+  function syncTeamOffice(ready) {
+    if (!ready) { if (officeSession) closeTeamOffice(); return; }
+    const host = $('teamOffice');
+    const view = { english: locale() === 1, night: root.dataset.theme !== 'light',
+      projects: [...new Set([...items.map(item => item.title?.[0]), ...local.map(item => item.name)].filter(Boolean))] };
+    if (officeSession) {
+      officeSession.view = view;
+      officeSession.panel?.update(view);
+      return;
+    }
+    const session = officeSession = { controller: new AbortController(), view };
+    const signal = session.controller.signal;
+    const slot = document.createElement('div');
+    host.setAttribute('aria-busy', 'true');
+    host.hidden = false;
+    host.replaceChildren(slot);
+    document.querySelector('#studioHome > .hero').hidden = true;
+    slot.textContent = pick(['正在開啟團隊辦公室…', 'Opening the team office…']);
+    Promise.all([import('./studio-ui/teams/office.js?v=26a'), access.scoped('studio-teams/private-workspace/v1')])
+      .then(async ([module, scoped]) => {
+        if (signal.aborted) return;
+        const panel = await module.mount(slot, scoped, session.view, {
+          signal, browse: () => moveToCollection('all'), logout: () => $('studioLogout').click()
+        });
+        if (signal.aborted) return;
+        session.panel = panel;
+        host.removeAttribute('aria-busy');
+        panel.update(session.view);
+      }).catch(() => {
+        if (signal.aborted) return;
+        closeTeamOffice();
+        host.removeAttribute('aria-busy');
+        host.hidden = false;
+        host.textContent = pick(['辦公室暫未能載入，作品館藏仍可使用。', 'The office could not load. The catalogue remains available.']);
+      });
+  }
   const shotTasks = new Map();
   const nearScreen = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
@@ -407,6 +451,7 @@ function startStudioHome() {
     for (const button of document.querySelectorAll('[data-studio-category]')) {
       button.setAttribute('aria-pressed', String(button.dataset.studioCategory === category));
     }
+    syncTeamOffice(catalogueReady);
     if (!catalogueReady) return;
     $('collectionBackup').textContent = pick(access.catalogue.backup);
     const all = [...items, ...personalItems()];
@@ -425,6 +470,7 @@ function startStudioHome() {
     $('resultCount').textContent = english ? matches.length + ' projects' : '顯示 ' + matches.length + ' 個項目';
   }
   function resetAccess() {
+    closeTeamOffice();
     nearScreen?.disconnect();
     shotTasks.clear();
     access = null; items = []; local = []; category = 'all'; storageNote = null; covers = {}; coverTask = null;
@@ -617,7 +663,10 @@ function startStudioHome() {
       }
       document.querySelector('[data-home]').href = homeURL(secret);
       refreshLocal(); $('directory').hidden = false; render(); readCovers();
-      if (fromAccessForm) focusCatalogue();
+      if (fromAccessForm) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        $('teamOffice').focus({ preventScroll: true });
+      }
     } catch {
       if (token !== generation || signal.aborted) return;
       if (!access) {
@@ -729,7 +778,7 @@ function startStudioHome() {
     history.replaceState(null, '', base);
     location.reload();
   });
-  window.addEventListener('pagehide', () => { accessForm.reset(); showPassword(false); });
+  window.addEventListener('pagehide', () => { closeTeamOffice(); accessForm.reset(); showPassword(false); });
   $('retry').addEventListener('click', route);
   $('query').addEventListener('input', render);
   $('studioProjects').addEventListener('click', async event => {
@@ -820,6 +869,7 @@ function startStudioHome() {
     </div>
   </header>
   <main class="wrap" id="studioHome" tabindex="-1">
+    <section id="teamOffice" hidden tabindex="-1" aria-label="團隊辦公室 / Team office"></section>
     <section class="hero" aria-labelledby="studioTitle">
       <img src="./studio-ui/harbour.webp" alt="" width="1672" height="941" fetchpriority="high">
       <div class="hero-copy">

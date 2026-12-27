@@ -1,0 +1,226 @@
+// A room routes tasks. Only a roster with identifiers is evidence of subagents.
+export const TEAMS = [
+  {id:'openai',name:'ChatGPT + Codex',short:'OpenAI',x:-5.8,z:-3.05,bot:0,tint:'#41c8a1',channels:['ChatGPT','Codex'],
+    job:['研究、撰寫與程式驗收','Research, writing & QA'],
+    tip:['ChatGPT 整理證據和初稿，Codex 實作及跑測試。兩個入口可以分工，對話和工具權限仍要逐項交接。','Use ChatGPT for synthesis and drafts, Codex for implementation and tests. Pass context and permissions explicitly.'],
+    agents:['合資格的 ChatGPT 和 Codex 都能分派子代理。並行數視乎環境。','Eligible ChatGPT and Codex sessions can use subagents. Capacity varies by environment.']},
+  {id:'dot',name:'ChatGPT Dot',short:'Dot',x:0,z:-3.05,bot:2,tint:'#b28af9',channels:['ChatGPT Dot'],
+    job:['協調、追蹤與交接','Coordination & follow-up'],
+    tip:['整理待辦、追蹤依賴，將程式或研究任務交畀合適入口。跨應用功能視乎已連接的工具和權限。','Track dependencies and route research or coding work. Access depends on connected tools and permissions.'],
+    agents:['可使用背景代理及雲端對話。已轉交的任務只在實際執行組記一次。','Can use background agents and cloud threads. Count delegated work only in the executing room.']},
+  {id:'grok',name:'Grok',short:'Grok',x:5.8,z:-3.05,bot:3,tint:'#f5a65b',channels:['Grok'],
+    job:['時事線索與交叉核對','Current events & sources'],
+    tip:['蒐集公開討論、原始出處和反例。交件要附原文連結、日期和未能核實的地方。','Collect public signals, original sources and counterexamples. Include dates and flag unsupported claims.'],
+    agents:['一般對話的模式和開發工具不同。只計有明確回報的子代理。','Chat modes and coding tools differ. Count only reported subagents.']},
+  {id:'build',name:'Grok Bot · Cursor',short:'Grok Bot',x:5.8,z:3.05,bot:4,tint:'#86afff',channels:['Grok Bot','Cursor / Grok Build'],
+    job:['平行開發、除錯與測試','Parallel builds & debugging'],
+    tip:['適合拆分互不干擾的改動、檢查差異及跑測試。Grok Bot 是助手，Cursor 是工作環境。','Split independent changes, inspect diffs and run tests. Grok Bot is an assistant, Cursor is a work environment.'],
+    agents:['支援的開發環境可平行執行代理和子任務。以實際運行紀錄為準。','Supported coding environments can run parallel agents and subtasks. Verify them against run records.']},
+  {id:'muse',name:'Meta Muse',short:'Muse',x:-5.8,z:3.05,bot:5,tint:'#f18db0',channels:['Meta Muse'],
+    job:['視覺提案與內容變體','Creative concepts & variants'],
+    tip:['先試做分鏡、視覺方向和文案變體，再用同一份簡報驗收。技能按可用功能及工作需要調用。','Try storyboards, art direction and copy variants. Evaluate against the same brief. Skills depend on the task and available features.'],
+    agents:['暫未核實此帳戶可以管理子代理，保留未知狀態。','Subagent controls for this account are unverified. Leave the count unknown.']}
+];
+export const TEAM=Object.fromEntries(TEAMS.map(t=>[t.id,t]));
+export const STATUS={work:['工作中','Working'],idle:['休息中','Lounge'],review:['待批核','In review'],unknown:['未回報','Unreported'],old:['上次回報','Last report'],called:['接指令','Briefing']};
+export const STAGES={draft:['待交接','To hand off'],work:['已確認開工','Confirmed work'],review:['待批核','For approval'],redo:['待修訂','Revise'],approved:['已批核','Approved'],closed:['已取消','Cancelled']};
+export const FORMAT='studio-teams/1';
+export const MAX_REPORT_BYTES=512000;
+export const FRESH=30*60*1000;
+const has=(obj,k)=>Object.hasOwn(obj,k);
+function valid(ok){if(!ok)throw Error('format');}
+const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+function label(x,n=90){
+  valid(typeof x==='string'&&x.trim()&&x.length<=n&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(x));
+  return x.trim();
+}
+const bounded=(x,min,max)=>{valid(Number.isFinite(x)&&x>=min&&x<=max);return x;};
+const count=(x,min,max)=>{valid(Number.isInteger(x));return bounded(x,min,max);};
+function stamp(s,now=Infinity){
+  valid(typeof s==='string'&&s.length<=40&&/^\d{4}-\d\d-\d\dT\d\d:\d\d.*(Z|[+-]\d\d:\d\d)$/.test(s));
+  const n=Date.parse(s);valid(Number.isFinite(n)&&n>946684800000&&n<=now+300000);
+  return new Date(n).toISOString();
+}
+export function blank(){return {v:1,link:'unknown',plans:{},skills:{},quotas:{},rosters:[],tasks:[],checks:[]};}
+export function pool(id,link){
+  if(id==='dot')return null;
+  return id==='build'&&link==='shared'?'grok':id;
+}
+function state(value){valid(['work','idle','review','unknown'].includes(value));return value;}
+export function normalizeQuota(q){
+  valid(object(q));
+  const out={};
+  if(q.limit!=null||q.used!=null){
+    out.limit=bounded(q.limit,.000001,1e12);out.used=bounded(q.used,0,out.limit);
+    out.unit=label(q.unit||'units',25);out.usedPct=out.used/out.limit*100;
+    if(q.usedPct!=null)valid(Number.isFinite(q.usedPct)&&Math.abs(out.usedPct-q.usedPct)<=.51);
+  }else out.usedPct=bounded(q.usedPct,0,100);
+  if(q.minutes!=null)out.minutes=count(q.minutes,1,527040);
+  if(q.reset!=null)out.reset=stamp(q.reset);
+  if(q.window)out.window=label(q.window,42);
+  return out;
+}
+function workers(arr){
+  valid(Array.isArray(arr)&&arr.length<=100);const ids=new Set();
+  return arr.map(a=>{
+    valid(object(a));
+    const id=label(a.id,80);valid(!ids.has(id));ids.add(id);
+    return {id,label:label(a.label||id,80),role:label(a.role||'Agent',100),state:state(a.state)};
+  });
+}
+function check(row,now){
+  valid(object(row)&&typeof row.team==='string'&&has(TEAM,row.team)&&(typeof row.accepted==='boolean'||row.accepted===null));
+  const total=count(row.total,1,100000);
+  return {team:row.team,at:stamp(row.at,now),benchmark:label(row.benchmark,100),total,passed:count(row.passed,0,total),
+    accepted:row.accepted,minutes:row.minutes==null?null:bounded(row.minutes,.001,525600),note:row.note?label(row.note,350):''};
+}
+export function normalizeReport(raw,now=Date.now()){
+  valid(object(raw)&&typeof raw.team==='string'&&has(TEAM,raw.team));
+  const r={team:raw.team,at:stamp(raw.at,now)};
+  if(raw.project)r.project=label(raw.project,140);
+  if(raw.plan)r.plan=label(raw.plan,72);
+  if(raw.quota!=null){
+    valid(raw.team!=='dot');r.quota=normalizeQuota(raw.quota);
+    if(raw.secondary!=null)r.secondary=normalizeQuota(raw.secondary);
+  }
+  if(raw.skills!=null){
+    valid(Array.isArray(raw.skills)&&raw.skills.length<=300);r.skills=[...new Set(raw.skills.map(s=>label(s,160)))];
+    if(raw.skillScope)r.skillScope=label(raw.skillScope,80);
+  }
+  if(raw.lead!=null||raw.workers!=null){
+    valid(r.project);r.lead=state(raw.lead||'unknown');
+    if(raw.workers!=null)r.workers=workers(raw.workers);
+    if(raw.slots!=null)r.slots=count(raw.slots,1,1000);
+    if(raw.scope)r.scope=label(raw.scope,80);
+  }
+  if(raw.check)r.check=check({...raw.check,team:r.team,at:r.at},now);
+  valid(r.plan||r.quota||r.skills||r.lead||r.check);
+  return r;
+}
+export function parseReport(text,now=Date.now()){
+  valid(typeof text==='string'&&text.length<=MAX_REPORT_BYTES);
+  const x=JSON.parse(text);valid(x?.format===FORMAT&&Array.isArray(x.reports)&&x.reports.length>0&&x.reports.length<=150);
+  return x.reports.map(r=>normalizeReport(r,now));
+}
+export function applyReports(s,rows,source='file',now=Date.now()){
+  const received=rows.map(r=>normalizeReport(r,now));
+  valid(['file','manual','sample','device'].includes(source));
+  const next=structuredClone(s);let changed=0;
+  for(const r of received){
+    const meta={at:r.at,source};
+    const write=(bucket,data)=>{
+      if(!bucket[r.team]||bucket[r.team].at<r.at){bucket[r.team]={...meta,...data};changed++;}
+    };
+    if(r.plan)write(next.plans,{name:r.plan});
+    if(r.quota)write(next.quotas,{main:r.quota,...(r.secondary?{secondary:r.secondary}:{})});
+    if(r.skills)write(next.skills,{names:r.skills,scope:r.skillScope||''});
+    if(r.lead){
+      const index=next.rosters.findIndex(x=>x.team===r.team&&x.project===r.project);
+      if(index<0||next.rosters[index].at<r.at){
+        const item={...meta,team:r.team,project:r.project,lead:r.lead,workers:r.workers??null,scope:r.scope||'',slots:r.slots??null};
+        if(index<0)next.rosters.push(item);else next.rosters[index]=item;changed++;
+      }
+    }
+    if(r.check&&!next.checks.some(c=>c.team===r.team&&c.at===r.at&&c.benchmark===r.check.benchmark)){next.checks.unshift(r.check);changed++;}
+  }
+  valid(next.rosters.length<=250&&next.checks.length<=500);
+  return {next,changed};
+}
+export function usage(s,id,now=Date.now()){
+  const key=pool(id,s.link);if(!key)return null;
+  const sources=TEAMS.filter(t=>pool(t.id,s.link)===key&&s.quotas[t.id]).map(t=>({from:t.id,...s.quotas[t.id]})).sort((a,b)=>b.at.localeCompare(a.at));
+  if(!sources.length)return null;
+  const r=sources[0];
+  const describe=q=>q?{...q,expired:!!q.reset&&Date.parse(q.reset)<=now,left:Math.round((100-q.usedPct)*100)/100}:null;
+  return {...r,...describe(r.main),secondary:describe(r.secondary)};
+}
+export function projects(s){return [...new Set([...s.tasks,...s.rosters].map(x=>x.project))];}
+export function summary(s,id,filter='',now=Date.now()){
+  const all=s.rosters.filter(r=>r.team===id&&(!filter||r.project===filter)).sort((a,b)=>b.at.localeCompare(a.at));
+  const fresh=all.filter(r=>r.source==='sample'||now-Date.parse(r.at)<=FRESH);
+  const unique=new Map();
+  for(const r of fresh.length?fresh:all)for(const w of r.workers||[]){
+    if(!unique.has(w.id))unique.set(w.id,{...w,project:r.project,at:r.at});
+  }
+  const tasks=s.tasks.filter(j=>j.team===id&&(!filter||j.project===filter)&&!['approved','closed'].includes(j.stage));
+  const running=tasks.some(j=>j.stage==='work'&&now-Date.parse(j.at)<=FRESH);
+  const known=fresh.some(r=>r.workers!==null),partial=known&&(fresh.length!==all.length||fresh.some(r=>r.workers===null));
+  const members=[...unique.values()];
+  const at=all[0]?.at;
+  const working=members.filter(w=>w.state==='work').length;
+  const status=running||fresh.some(r=>r.lead==='work')?'work'
+    :tasks.some(j=>j.stage==='review')||fresh.some(r=>r.lead==='review')?'review'
+    :fresh.some(r=>r.lead==='idle')?'idle'
+    :(!fresh.length&&at)||tasks.some(j=>j.stage==='work')?'old':'unknown';
+  return {id,status,at,known,partial,working:known?working:null,count:known?members.length:null,stale:!fresh.length&&all.length>0,members,all,tasks};
+}
+export function scorecards(s){
+  const groups=new Map();
+  for(const c of s.checks){
+    const key=JSON.stringify([c.benchmark,c.total]);
+    if(!groups.has(key))groups.set(key,{benchmark:c.benchmark,total:c.total,teams:{}});
+    const table=groups.get(key).teams;table[c.team]??={n:0,passed:0,accepted:0,reviewed:0,times:[]};
+    const row=table[c.team];row.n++;row.passed+=c.passed;if(c.accepted!==null){row.reviewed++;row.accepted+=Number(c.accepted);}
+    if(c.minutes!=null)row.times.push(c.minutes);
+  }
+  return [...groups.values()].map(group=>({...group,rows:Object.entries(group.teams).map(([team,r])=>{
+    r.times.sort((a,b)=>a-b);const n=r.times.length;
+    return {team,n:r.n,passPct:100*r.passed/(r.n*group.total),acceptPct:r.reviewed?100*r.accepted/r.reviewed:null,median:n?(r.times[(n-1)>>1]+r.times[n>>1])/2:null};
+  })}));
+}
+// Documented desktop prompt handlers only. No web fallback, path or implicit submit.
+export function draftUrl(channel,prompt){
+  const pre=TEAM.openai.channels.includes(channel)?'codex://threads/new?prompt=':
+    TEAM.build.channels.includes(channel)?'cursor://anysphere.cursor-deeplink/prompt?text=':'';
+  if(!pre||typeof prompt!=='string'||!prompt.trim())return null;
+  try{const url=pre+encodeURIComponent(prompt);return url.length<=10000?url:null;}catch{return null;}
+}
+export function task(raw,now=Date.now()){
+  valid(object(raw)&&typeof raw.team==='string'&&has(TEAM,raw.team)&&typeof raw.stage==='string'&&has(STAGES,raw.stage)&&TEAM[raw.team].channels.includes(raw.channel));
+  return {id:label(raw.id,80),team:raw.team,channel:raw.channel,project:label(raw.project,140),brief:label(raw.brief,3500),
+    result:raw.result?label(raw.result,1800):'',stage:raw.stage,at:stamp(raw.at,now)};
+}
+export function restore(s,now=Date.now()){
+  valid(s?.v===1&&['unknown','separate','shared'].includes(s.link));
+  const rows=[];
+  for(const team of Object.keys(TEAM)){
+    const p=s.plans[team],k=s.skills[team],q=s.quotas[team];
+    if(p)rows.push([p.source,{team,at:p.at,plan:p.name}]);
+    if(k)rows.push([k.source,{team,at:k.at,skills:k.names,skillScope:k.scope}]);
+    if(q)rows.push([q.source,{team,at:q.at,quota:q.main,secondary:q.secondary}]);
+  }
+  valid(Array.isArray(s.rosters)&&s.rosters.length<=250&&Array.isArray(s.tasks)&&s.tasks.length<=300&&Array.isArray(s.checks)&&s.checks.length<=500);
+  for(const r of s.rosters)rows.push([r.source,{team:r.team,at:r.at,project:r.project,lead:r.lead,workers:r.workers,scope:r.scope,slots:r.slots}]);
+  let result=blank();
+  for(const source of ['file','manual','device']){
+    const feed=rows.filter(x=>x[0]===source).map(x=>x[1]);
+    if(feed.length)result=applyReports(result,feed,source,now).next;
+  }
+  valid(rows.every(x=>['file','manual','device'].includes(x[0])));
+  result.link=s.link;result.tasks=s.tasks.map(t=>task(t,now));result.checks=s.checks.map(c=>check(c,now));
+  return result;
+}
+
+// A sandbox, constructed on demand. Never merged into a personal workspace.
+export function sample(en=false,now=Date.now()){
+  const tr=(a,b)=>en?b:a;
+  const p=tr('海港步行地圖','Harbour walk'),q=tr('社區口述歷史','Oral history');
+  const at=new Date(now-60000).toISOString(),reset=new Date(now+39*3600000).toISOString();
+  const people=(jobs)=>jobs.map(([id,zh,english,state='work'])=>({id,label:id,role:tr(zh,english),state}));
+  const rows=[
+    {team:'openai',project:p,lead:'work',workers:people([['A1','無障礙測試','Accessibility'],['A2','資料清理','Data cleaning'],['A3','地圖組件','Map view']]),quota:{usedPct:32,reset,minutes:10080},skills:['documents','review','spreadsheets']},
+    {team:'dot',project:q,lead:'idle',workers:[],skills:['calendar','drive']},
+    {team:'grok',project:p,lead:'work',workers:people([['G1','查證取材','Evidence']]),quota:{usedPct:55,reset,minutes:10080}},
+    {team:'build',project:p,lead:'work',workers:people([['B1','流動版','Mobile UI'],['B2','網頁測試','Browser tests']])},
+    {team:'muse',project:q,lead:'review',workers:[],quota:{used:4,limit:10,unit:tr('次','uses'),reset}}
+  ].map(r=>({at,...r}));
+  const s=applyReports(blank(),rows,'sample',now).next;s.link='shared';
+  s.tasks=[
+    ['muse',q,'review',tr('選擇訪談封面主色','Choose a cover palette'),tr('暖橙配墨綠，已備三款封面草圖。','Three cover studies in tangerine and pine.')],
+    ['openai',p,'work',tr('核對沿海步道的無障礙設施','Verify accessible routes on the waterfront')],
+    ['build',p,'work',tr('修正手機地圖的縮放手勢','Fix pinch-to-zoom on mobile')],
+    ['grok',p,'work',tr('比對兩份渡輪時間表','Cross-check two ferry schedules')]
+  ].map(([team,project,stage,brief,result],i)=>task({team,project,stage,brief,result,channel:TEAM[team].channels.at(-1),at,id:'demo-'+i},now));
+  s.checks=['openai','grok','openai','grok'].map((team,i)=>({team,at,benchmark:tr('逐條核對 10 個出處','Check ten source citations'),passed:[9,10,10,8][i],total:10,accepted:i!==3,minutes:[5,6,7,6][i],note:''}));
+  return s;
+}
