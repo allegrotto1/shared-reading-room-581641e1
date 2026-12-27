@@ -21,7 +21,14 @@ export async function mount(el,scoped,view,hooks){
   try{state=await vault.load();}catch{state=blank();warning=true;}
   if(hooks.signal.aborted)return;
   const office=new Office(root,view,hooks,vault,state,warning);
-  return {update:view=>office.update(view)};
+  return {update:view=>office.update(view),draftFromArt:({team,brief})=>{
+    if(office.closed||!has(TEAM,team)||typeof brief!=='string'||!brief.trim()||brief.length>3500)return;
+    office.drafts[team]={text:brief,project:office.tr('美術提案','Art direction')};
+    office.call(team);
+    const field=office.$('briefForm').elements.brief;
+    field.focus({preventScroll:true});field.setSelectionRange(0,0);
+    office.toast(office.tr('已帶入美術參考。核對草稿後再建立交接卡。','Reference added. Review the draft before creating a handoff.'));
+  }};
 }
 class Office {
   constructor(root,view,hooks,vault,state,warning){

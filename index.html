@@ -141,6 +141,71 @@ function startStudioHome() {
   }
   let access, items = [], local = [], category = 'all', generation = 0, activeRequest, entryNote, storageNote;
   let covers = {}, coverTask;
+  const artTransferSlot = 'studio-art-brief:' + base.pathname;
+  const artScope = 'studio-art/private-v1';
+  let artSession;
+  function artURL() {
+    const url = new URL(homeURL(access.secret));
+    url.searchParams.set('library','art');
+    return url.href;
+  }
+  function artItem() {
+    return { group:'design', artLibrary:true, title:['美術庫','Art Library'],
+      kind:['美術與設計','Art & design'], meta:['5,028 個參考','5,028 references'],
+      description:['瀏覽 12 類視覺風格、34 篇作品拆解，收藏靈感或帶到 AI 辦公室。','Explore 12 visual categories and 34 breakdowns. Save references and start a team brief.'],
+      action:['開啟美術庫','Browse library'], url:artURL() };
+  }
+  function backFromArt(group = 'all') {
+    if (!access) return;
+    const dest = new URL(homeURL(access.secret));
+    if (['research','play','design'].includes(group)) dest.searchParams.set('collection',group);
+    location.assign(dest.href);
+  }
+  function closeArt() {
+    artSession?.controller.abort(); artSession = null;
+    $('studioArtRoom').replaceChildren(); $('studioArtRoom').hidden = true;
+    $('studioArtTab').hidden = true;
+  }
+  async function openArt(auth) {
+    if (artSession) { render(); return; }
+    closeTeamOffice();
+    const host = $('studioArtRoom'), slot = document.createElement('div');
+    const session = artSession = {controller:new AbortController()};
+    const signal = session.controller.signal;
+    document.querySelector('[data-home]').href = homeURL(auth.secret);
+    document.querySelector('#studioHome > .hero').hidden = true;
+    $('directory').hidden = true;
+    host.hidden = false; host.setAttribute('aria-busy','true'); host.replaceChildren(slot);
+    slot.textContent = pick(['開啟美術庫中…','Opening the art library…']);
+    render();
+    try {
+      const [module, scoped] = await Promise.all([
+        import('./studio-ui/art/library.js?v=art1'),auth.scoped(artScope)
+      ]);
+      if (signal.aborted) return;
+      const panel = await module.mount(slot, scoped, session.view, {
+        signal, transferSlot:artTransferSlot, back:()=>backFromArt(), logout:()=>$('studioLogout').click(),
+        linkBase:new URL('?library=art',base).href, initialRef:new URLSearchParams(location.search).get('ref'),
+        clearRef:()=>{
+          const clean = new URL(location.href);
+          if (clean.searchParams.has('ref')) {
+            clean.searchParams.delete('ref'); history.replaceState(null,'',clean);
+          }
+        }
+      });
+      if (signal.aborted) return;
+      session.panel = panel; panel.update(session.view);
+      host.removeAttribute('aria-busy'); host.focus({preventScroll:true});
+    } catch {
+      if (signal.aborted) return;
+      const retry = tag('button','text-button',pick(['重新載入','Reload']));
+      retry.type = 'button'; retry.addEventListener('click',()=>location.reload(),{signal});
+      const back = tag('button','text-button',pick(['返回總覽','Back to overview']));
+      back.type = 'button'; back.addEventListener('click',()=>backFromArt(),{signal});
+      host.replaceChildren(tag('p','',pick(['美術庫暫時未能開啟。','The library is currently unavailable.'])), retry, back);
+      host.removeAttribute('aria-busy');
+    }
+  }
   let officeSession;
   function closeTeamOffice() {
     officeSession?.controller.abort();
@@ -167,7 +232,7 @@ function startStudioHome() {
     host.replaceChildren(slot);
     document.querySelector('#studioHome > .hero').hidden = true;
     slot.textContent = pick(['正在開啟團隊辦公室…', 'Opening the team office…']);
-    Promise.all([import('./studio-ui/teams/office.js?v=26b'), access.scoped('studio-teams/private-workspace/v1')])
+    Promise.all([import('./studio-ui/teams/office.js?v=26c'), access.scoped('studio-teams/private-workspace/v1')])
       .then(async ([module, scoped]) => {
         if (signal.aborted) return;
         const panel = await module.mount(slot, scoped, session.view, {
@@ -177,6 +242,17 @@ function startStudioHome() {
         session.panel = panel;
         host.removeAttribute('aria-busy');
         panel.update(session.view);
+        const transfer = read('sessionStorage',artTransferSlot);
+        if (transfer) {
+          try {
+            const [vault, scoped] = await Promise.all([import('./studio-ui/art/private.js?v=art1'), access.scoped(artScope)]);
+            if (signal.aborted) return;
+            const draft = await vault.takeBrief(scoped,transfer);
+            if (signal.aborted) return;
+            sessionStorage.removeItem(artTransferSlot);
+            if (draft) panel.draftFromArt(draft);
+          } catch { try { sessionStorage.removeItem(artTransferSlot); } catch {} }
+        }
       }).catch(() => {
         if (signal.aborted) return;
         closeTeamOffice();
@@ -257,7 +333,8 @@ function startStudioHome() {
     if (screenshot) wrap.dataset.frame = screenshot.focus;
     else delete wrap.dataset.frame;
     // Only browser-local projects lack a published page to capture.
-    if (project.group === 'local' && !screenshot) wrap.dataset.artwork = 'city';
+    if (project.artLibrary) wrap.dataset.artwork = 'art-library';
+    else if (project.group === 'local' && !screenshot) wrap.dataset.artwork = 'city';
     else delete wrap.dataset.artwork;
     delete wrap.dataset.quality;
     wrap.classList.toggle('portrait', Boolean(project.portrait));
@@ -280,7 +357,7 @@ function startStudioHome() {
       img.src = 'data:image/webp;base64,' + bytes;
       wrap.dataset.quality = full ? 'full' : 'preview';
     } else {
-      img.src = new URL('./studio-ui/thumbs/' + wrap.dataset.artwork + '.webp', base).href;
+      img.src = new URL(wrap.dataset.artwork === 'art-library' ? './studio-ui/art/cover.webp?v=art1' : './studio-ui/thumbs/' + wrap.dataset.artwork + '.webp', base).href;
       wrap.dataset.quality = 'illustration';
     }
     if (!img.parentNode) wrap.prepend(img);
@@ -447,19 +524,28 @@ function startStudioHome() {
     $('studioPassword').placeholder = pick(['輸入密碼', 'Enter your password']);
     $('studioPasswordToggle').setAttribute('aria-label', pick(['顯示密碼', 'Show password']));
     $('studioAccessSubmit').textContent = pick($('studioAccessSubmit').disabled ? ['登入中…', 'Signing in…'] : ['登入', 'Sign in']);
-    $('accessPanel').hidden = catalogueReady && !entryNote;
+    const inArt = Boolean(access && artSession);
+    $('accessPanel').hidden = inArt || (catalogueReady && !entryNote);
+    $('studioArtTab').hidden = !inArt && !catalogueReady;
+    $('studioArtTab').setAttribute('aria-pressed',String(inArt));
+    if (inArt) {
+      document.title = pick(['美術庫','Art Library']) + " · Sam's Research Studio";
+      artSession.view = { english, night:root.dataset.theme !== 'light' };
+      artSession.panel?.update(artSession.view);
+    }
     for (const button of document.querySelectorAll('[data-studio-category]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.studioCategory === category));
+      button.setAttribute('aria-pressed', String(!inArt && button.dataset.studioCategory === category));
     }
     syncTeamOffice(catalogueReady);
     if (!catalogueReady) return;
     $('collectionBackup').textContent = pick(access.catalogue.backup);
-    const all = [...items, ...personalItems()];
+    const all = [...items, artItem(), ...personalItems()];
     renderFilters(all);
     const researchCount = all.filter(project => project.group === 'research').length;
     const playCount = all.filter(project => project.group === 'play').length;
-    const counts = english ? researchCount + ' research · ' + playCount + ' games & stories'
-      : researchCount + ' 項研究 · ' + playCount + ' 款遊戲及繪本';
+    const designCount = all.filter(project => project.group === 'design').length;
+    const counts = english ? researchCount + ' research · ' + designCount + ' design · ' + playCount + ' games & stories'
+      : researchCount + ' 項研究 · ' + designCount + ' 項設計 · ' + playCount + ' 款遊戲及繪本';
     $('studioCollectionCounts').textContent = counts;
     const query = $('query').value.trim().normalize('NFKC').toLocaleLowerCase();
     const matches = all.filter(p => (category === 'all' || category === p.group) &&
@@ -470,7 +556,7 @@ function startStudioHome() {
     $('resultCount').textContent = english ? matches.length + ' projects' : '顯示 ' + matches.length + ' 個項目';
   }
   function resetAccess() {
-    closeTeamOffice();
+    closeArt(); closeTeamOffice();
     nearScreen?.disconnect();
     shotTasks.clear();
     access = null; items = []; local = []; category = 'all'; storageNote = null; covers = {}; coverTask = null;
@@ -640,6 +726,12 @@ function startStudioHome() {
         target.hash = fragment.toString();
         history.replaceState(null, '', target);
       }
+      if (view === 'projects' && query.get('library') === 'art' && !query.has('project')) {
+        await openArt(auth);
+        if (fromAccessForm && token === generation) window.scrollTo({top:0,behavior:'instant'});
+        return;
+      }
+      if (artSession) closeArt();
       if (view === 'tickets') {
         const scoped = await auth.scoped(auth.catalogue.ticketScope);
         if (token !== generation) return;
@@ -663,6 +755,10 @@ function startStudioHome() {
       }
       document.querySelector('[data-home]').href = homeURL(secret);
       refreshLocal(); $('directory').hidden = false; render(); readCovers();
+      if (['research','play','design'].includes(query.get('collection'))) {
+        const clean = new URL(location.href); clean.searchParams.delete('collection');
+        history.replaceState(null, '', clean); moveToCollection(query.get('collection')); return;
+      }
       if (fromAccessForm) {
         window.scrollTo({ top: 0, behavior: 'instant' });
         $('teamOffice').focus({ preventScroll: true });
@@ -719,6 +815,7 @@ function startStudioHome() {
   for (const button of document.querySelectorAll('[data-studio-category]')) {
     button.addEventListener('click', () => {
       const group = button.dataset.studioCategory;
+      if (artSession) { backFromArt(group); return; }
       if (group !== 'all') {
         moveToCollection(group);
         return;
@@ -729,6 +826,11 @@ function startStudioHome() {
       window.scrollTo({top: 0});
     });
   }
+  $('studioArtTab').addEventListener('click', () => {
+    if (!access) return;
+    if (artSession) { window.scrollTo({top:0}); return; }
+    location.assign(artURL());
+  });
   $('studioExplore').addEventListener('click', () => moveToCollection('all'));
 
   const accessForm = $('studioAccessForm');
@@ -769,6 +871,7 @@ function startStudioHome() {
     activeRequest?.abort();
     try {
       sessionStorage.removeItem(sessionSlot);
+      sessionStorage.removeItem(artTransferSlot);
       for (const name of Object.keys(sessionStorage)) {
         if (name.startsWith('studio-project:' + base.pathname)) sessionStorage.removeItem(name);
       }
@@ -778,7 +881,7 @@ function startStudioHome() {
     history.replaceState(null, '', base);
     location.reload();
   });
-  window.addEventListener('pagehide', () => { closeTeamOffice(); accessForm.reset(); showPassword(false); });
+  window.addEventListener('pagehide', () => { closeArt(); closeTeamOffice(); accessForm.reset(); showPassword(false); });
   $('retry').addEventListener('click', route);
   $('query').addEventListener('input', render);
   $('studioProjects').addEventListener('click', async event => {
@@ -842,6 +945,17 @@ function startStudioHome() {
 }
 
   </script>
+<style>
+#studioArtRoom:focus,#teamOffice:focus{outline:none}
+@media (min-width:721px) and (max-width:920px){
+  .bar:has(#studioArtTab:not([hidden])){grid-template-columns:1fr auto}
+  .bar:has(#studioArtTab:not([hidden])) .studio-nav{grid-row:2;grid-column:1/-1;justify-content:center}
+}
+@media(max-width:410px){
+  .studio-nav:has(#studioArtTab:not([hidden])){gap:.125rem}
+  .studio-nav:has(#studioArtTab:not([hidden])) button{padding-inline:.2rem;min-width:0;font-size:clamp(.7rem,3vw,.85rem)}
+}
+</style>
 </head>
 <body>
   <a class="skip" href="#studioHome" id="skip"><span lang="zh-Hant">跳到項目目錄</span><span lang="en">Skip to the catalogue</span></a>
@@ -854,6 +968,7 @@ function startStudioHome() {
       <nav class="studio-nav" aria-label="Studio">
         <button type="button" data-studio-category="all" aria-pressed="true"><span lang="zh-Hant">總覽</span><span lang="en">Overview</span></button>
         <button type="button" data-studio-category="research" aria-pressed="false"><span lang="zh-Hant">研究</span><span lang="en">Research</span></button>
+        <button type="button" id="studioArtTab" hidden aria-pressed="false"><span lang="zh-Hant">美術庫</span><span lang="en">Art Library</span></button>
         <button type="button" data-studio-category="play" aria-pressed="false"><span lang="zh-Hant">遊戲</span><span lang="en">Games</span></button>
       </nav>
       <div class="utilities">
@@ -869,6 +984,7 @@ function startStudioHome() {
     </div>
   </header>
   <main class="wrap" id="studioHome" tabindex="-1">
+    <section id="studioArtRoom" hidden tabindex="-1" aria-label="美術庫 / Art Library"></section>
     <section id="teamOffice" hidden tabindex="-1" aria-label="團隊辦公室 / Team office"></section>
     <section class="hero" aria-labelledby="studioTitle">
       <img src="./studio-ui/harbour.webp" alt="" width="1672" height="941" fetchpriority="high">
