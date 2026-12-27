@@ -12,7 +12,7 @@ const resetDate=(value,en)=>new Intl.DateTimeFormat(en?'en-GB':'zh-HK',{year:'nu
 export async function mount(el,scoped,view,hooks){
   const root=el.attachShadow({mode:'open'});
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=26a',import.meta.url);
+  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=26b',import.meta.url);
   const loaded=new Promise((yes,no)=>{sheet.onload=yes;sheet.onerror=no;});
   root.append(sheet);
   const [vault]=await Promise.all([createVault(scoped),loaded]);
@@ -31,7 +31,7 @@ class Office {
     this.pick=pair=>pair[Number(this.view.english)];
     this.when=at=>fmt(at,this.view.english);
     const shell=document.createElement('div');shell.className='shell';
-    shell.innerHTML='<div id="bar"></div><div id="notice" role="status" hidden></div><div class="layout"><div class="scene" id="scene"><div id="metrics"></div><div id="viewport" class="viewport"><canvas aria-hidden="true"></canvas><div id="labels"></div><div id="fallback" hidden></div></div><div id="controls"></div></div><aside id="side"></aside></div><div id="tabs"></div><section id="board"></section><div id="foot"></div><div id="toast" role="status" hidden></div><dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div><div id="alert" role="alert" hidden></div></dialog><input id="file" type="file" accept=".json,application/json" hidden>';
+    shell.innerHTML='<div id="bar"></div><div id="notice" role="status" hidden></div><div class="layout"><div class="scene" id="scene"><div id="metrics"></div><div id="viewport" class="viewport"><canvas aria-hidden="true"></canvas><div id="labels"></div><div id="fallback" hidden></div></div><div id="controls"></div></div><aside id="side"></aside></div><div id="starter" hidden></div><div id="tabs"></div><section id="board"></section><div id="foot"></div><div id="toast" role="status" hidden></div><dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div><div id="alert" role="alert" hidden></div></dialog><input id="file" type="file" accept=".json,application/json" hidden>';
     root.append(shell);const $=this.$;
     this.dialog=$('modal');
     this.signal=hooks.signal;
@@ -43,6 +43,18 @@ class Office {
     });
     on(root,'submit',e=>{e.preventDefault();this.submit(e.target).catch(()=>this.error());});
     on(root,'change',e=>this.change(e.target).catch(()=>this.error()));
+    const dragFile=e=>e.dataTransfer?.types?.includes('Files');
+    on(shell,'dragover',e=>{
+      if(!dragFile(e))return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect=this.demoing||this.dialog.open?'none':'copy';
+    });
+    on(shell,'drop',e=>{
+      if(!dragFile(e))return;
+      e.preventDefault();
+      if(this.demoing||this.dialog.open||e.dataTransfer.files.length!==1)return;
+      this.pickFile(e.dataTransfer.files[0]).catch(()=>this.error());
+    });
     on(root,'input',e=>{if(e.target.closest('#briefForm'))this.keepDraft();});
     on(this.dialog,'click',e=>{if(e.target===this.dialog&&this.dialog.open){
       const r=this.dialog.getBoundingClientRect();
@@ -111,11 +123,16 @@ class Office {
   render(instant=false){
     if(this.closed)return;
     this.root.host.classList.toggle('light',!this.view.night);
-    this.bar();this.notice();this.metrics();this.side();this.controls();this.bottom();this.sync(instant);
+    this.bar();this.notice();this.starter();this.metrics();this.side();this.controls();this.bottom();this.sync(instant);
   }
   refresh(){
     if(this.closed)return;
     this.metrics();if(!this.called)this.side();this.sync();if(this.tab==='quota')this.bottom();
+  }
+  starter(){
+    const tr=this.tr,slot=this.$('starter'),s=this.data;
+    slot.hidden=this.demoing||this.warning||s.rosters.length>0||s.tasks.length>0||[s.plans,s.skills,s.quotas].some(x=>Object.keys(x).length);
+    slot.innerHTML=slot.hidden?'':'<div>'+icon('info',18)+'<p>'+tr('組長正在等候回報。拖入 Studio-Start.json，或揀「匯入回報」載入本機資料。','Leads are awaiting reports. Drop Studio-Start.json here or choose Import report to load local data.')+'</p></div>'+btn('file',tr('匯入回報','Import report'),'upload','quiet');
   }
   renderLabels(){
     this.$('labels').innerHTML=TEAMS.map(t=>'<button type="button" data-room="'+t.id+'" data-do="call" data-id="'+t.id+'" style="--tone:'+t.tint+'"></button>').join('')+'<span data-room="lounge"></span>';
@@ -144,7 +161,7 @@ class Office {
   }
   async loadStage(){
     try{
-      const {Floor}=await import('./stage.js?v=26a');
+      const {Floor}=await import('./stage.js?v=26b');
       if(this.closed)return;
       this.stage=new Floor(this.$('viewport'),(id,w)=>{if(w)this.details(id,w);else this.call(id);});
       this.sync(true);this.$('scene').dataset.ready='3d';
@@ -182,7 +199,7 @@ class Office {
     if(this.called)return this.brief();
     $('side').innerHTML='<div class="sidehead"><h2>'+tr('組長與人手','Team leads')+'</h2><span class="legend">'+tr('子代理 · 餘額','Agents · Left')+'</span></div><div class="teamrows">'+this.rows.map(r=>{
       const t=TEAM[r.id],q=usage(this.data,t.id),total=r.count===null?'—':r.count+(r.partial?'+':'');
-      return '<button type="button" class="team" style="--tone:'+t.tint+'" data-do="call" data-id="'+t.id+'">'+portrait(t)+'<span class="teamtext"><strong>'+t.name+'</strong><small>'+this.pick(t.job)+'</small><span class="line">'+this.badge(r.status)+this.meter(q)+'</span></span><span class="nums"><b>'+icon('users',15)+total+'</b><small>'+this.balance(t.id)+'</small></span></button>';
+      return '<button type="button" class="team" style="--tone:'+t.tint+'" data-do="call" data-id="'+t.id+'">'+portrait(t)+'<span class="teamtext"><strong>'+t.name+'</strong><small>'+this.pick(t.job)+'</small><span class="line">'+this.badge(r.status)+this.meter(q)+'</span></span><span class="nums" title="'+(q?h(this.source(q.source)+' · '+this.when(q.at)+' HKT'):h(this.poolLabel(t.id)))+'"><b>'+icon('users',15)+total+'</b><small>'+this.balance(t.id)+'</small></span></button>';
     }).join('')+'</div><div class="sideend">'+btn('new',tr('安排工作','New brief'),'plus','primary wide')+'</div>';
   }
   call(id,move=true){
@@ -389,7 +406,7 @@ class Office {
       const rows=this.localRows(parseReport(await file.text()));
       if(handle!==this.watching||this.closed||this.demoing)return;
       this.keepDraft();const changed=await this.ingest(rows,'device');this.handleTime=file.lastModified;
-      if(changed&&!this.closed){this.refresh();this.bar();}
+      if(changed&&!this.closed){this.refresh();this.bar();this.starter();}
     }catch{
       if(!this.closed){this.unwatch();this.toast(this.tr('已暫停本機連接，請重新選擇有效的 Codex 檔案。','Local sync paused. Reselect a valid Codex file.'));}
     }finally{this.busy=false;}

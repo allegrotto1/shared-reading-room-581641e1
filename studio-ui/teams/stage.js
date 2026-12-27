@@ -5,6 +5,8 @@ const team=['#28b88f','#528bff','#a777f0','#ff964d','#92b7f4','#f678af'].map(col
 const defaults={angle:.32,tilt:.646,zoom:1,panX:0,panZ:0};
 const seat=[[-.84,.18],[1.76,-1.24],[1.61,.63],[.07,-1.275]];
 const social=[[-1.69,2.395,.87],[-.615,1.75,.46],[.635,1.752,.052],[1.777,2.263,-.409],[-1.443,4.067,.939],[1.438,3.88,-.49],[-.7,4.07,.53],[.56,4.15,-.52],[-2.26,3.06,1.21],[2.28,3.02,-1.1],[-1.45,4.72,.21],[1.51,4.8,-.26],[-1.74,1,.72],[1.74,1,-.33],[0,1.06,.1]];
+// Leave a clear sight line to the central briefing point when a lead is called.
+const briefingSeats=[[-1.62,2.05,.79],[-1.56,3.593,.85],[-.241,4.41,.52],[1.377,3.969,-.055],[1.697,2.185,-.338]];
 const slot=(r,i)=>[r.x+seat[i][0],r.z+seat[i][1]];
 const ringColours=[0x43cc9e,0x6799f9,0xa97af3,0xf69447,0x708ace,0xf477ae];
 const white=0xfffaf1, timber=0xe0a873, oak=0xffd197, ink=0x26314c, metal=0x6a7899;
@@ -429,6 +431,8 @@ export class Floor {
     this.cyl(p,0,.023,.013,.89,.89,.036,0x506076,48);
     this.cyl(p,0,.049,.013,.79,.79,.022,0xe2f4d3,48);
     this.cyl(p,0,.065,.013,.72,.72,.018,0x587881,48);
+    this.callRing=this.place(this.scene,this.cached('call-ring',()=>new T.TorusGeometry(.917,.053,8,48)),new T.MeshBasicMaterial({color:0xcbf482}),0,.094,.013);
+    this.callRing.rotation.x=pi/2;this.callRing.visible=false;this.callRing.castShadow=false;
     for(let i=-1;i<=1;i++)this.cyl(p,i*.293,.081,0,.074,.074,.027,white,16);
     for(const x of [-6.078,6.078]){
       this.box(p,x,.648,.928,4.928,1.27,.18,0xefdecb,.073);
@@ -596,7 +600,8 @@ export class Floor {
     this.bots.set(room.id+index,b);return b;
   }
   sync(rows,called,night,instant=false){
-    this.focus=called;
+    this.focus=called;this.callRing.visible=!!called;
+    if(called)this.callRing.material.color.set(TEAM[called].tint);
     if(this.night!==night){
       this.night=night;
       for(const win of this.windows)win.material.map=night?this.darkSky:this.daySky;
@@ -620,7 +625,10 @@ export class Floor {
         if(!person){if(old)old.p.visible=old.visible=false;continue;}
         const b=old||this.worker(r,j);
         const state=person.state;
-        const to=state==='called'?[0,.01,.26]:['work','review'].includes(state)?[...slot(r,j),j?.2:.105]:social[j?visitor++:ri];
+        let to;
+        if(state==='called')to=[0,.01,.26];
+        else if(state==='work'||state==='review')to=[...slot(r,j),j ? .2 : .105];
+        else to=j ? social[visitor++] : (called ? briefingSeats[ri] : social[ri]);
         if(!to){b.p.visible=b.visible=false;continue;}
         const target=to.join('|');
         if(target!==b.target||!b.visible||instant){
@@ -635,6 +643,7 @@ export class Floor {
   }
   pose(dt){
     const time=this.t;
+    if(this.focus)this.callRing.scale.setScalar(1+.063*Math.sin(time*4));
     for(const b of this.bots.values()){
       if(!b.visible)continue;
       const pos=b.p.position,at=time+b.phase;
@@ -655,7 +664,7 @@ export class Floor {
       b.head.rotation.x=typing?.12+Math.sin(at*4.2)*.066:Math.sin(at*2.24)*.05;
       b.head.rotation.y=(typing?-.349:0)+Math.sin(at*1.59)*(talking?.32:.126);
       b.head.rotation.z=call?-.104:Math.sin(at*2.12)*.031;
-      b.chat.visible=talking&&(at%5.15<1.291)&&!b.index;
+      b.chat.visible=!this.focus&&talking&&(at%5.15<1.291)&&!b.index;
       if(b.chat.visible)b.chat.position.set(.497,3.15+.061*Math.sin(at*3),0);
       const blink=(at%4.17<.142)&&!this.paused;
       for(let j=0;j<2;j++){

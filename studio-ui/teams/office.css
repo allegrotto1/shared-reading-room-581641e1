@@ -237,3 +237,7 @@ legend{padding:2px 7px}
   #briefForm{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#starter,#starter>div{display:flex;align-items:center;gap:10px}
+#starter{justify-content:space-between;padding:12px 15px;margin-top:12px;border:1px dashed var(--rule);border-radius:14px;color:var(--muted);font-size:.85rem}
+#starter .quiet{flex:none;min-height:36px}#starter svg{color:var(--green)}
+@media(max-width:600px){#starter{align-items:flex-start;flex-direction:column}#starter>div{align-items:flex-start}#starter .quiet{width:100%}}
