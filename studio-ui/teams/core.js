@@ -1,4 +1,4 @@
-// A room routes tasks. Only a roster with identifiers is evidence of subagents.
+// The monitor uses dated observations. Legacy handoff cards are retained only for backup compatibility.
 export const TEAMS = [
   {id:'openai',name:'ChatGPT + Codex',short:'OpenAI',x:-5.8,z:-3.05,bot:0,tint:'#41c8a1',channels:['ChatGPT','Codex'],
     job:['研究、撰寫與程式驗收','Research, writing & QA'],
@@ -18,7 +18,7 @@ export const TEAMS = [
     agents:['暫未核實此帳戶可以管理子代理，保留未知狀態。','Subagent controls for this account are unverified. Leave the count unknown.']}
 ];
 export const TEAM=Object.fromEntries(TEAMS.map(t=>[t.id,t]));
-export const STATUS={work:['工作中','Working'],idle:['休息中','Lounge'],review:['待批核','In review'],unknown:['未回報','Unreported'],old:['回報已過時','Out of date'],recent:['近期有活動','Recent activity'],called:['接指令','Briefing']};
+export const STATUS={work:['工作中','Working'],idle:['休息中','Lounge'],review:['待批核','In review'],unknown:['未回報','Unreported'],old:['回報已過時','Out of date'],recent:['近期有活動','Recent activity']};
 export const STAGES={draft:['待交接','To hand off'],work:['已確認開工','Confirmed work'],review:['待批核','For approval'],redo:['待修訂','Revise'],approved:['已批核','Approved'],closed:['已取消','Cancelled']};
 export const FORMAT='studio-teams/1';
 export const MAX_REPORT_BYTES=512000;
@@ -192,13 +192,13 @@ export function usage(s,id,now=Date.now()){
   const describe=q=>q?{...q,expired:!!q.reset&&Date.parse(q.reset)<=now,left:Math.round((100-q.usedPct)*100)/100}:null;
   return {...r,...describe(r.main),secondary:describe(r.secondary)};
 }
-export function projects(s){return [...new Set([...s.tasks,...s.rosters,...(s.activity||[])].map(x=>x.project))];}
+export function projects(s){return [...new Set([...s.rosters,...(s.activity||[])].map(x=>x.project))];}
 export const MACHINES={msi:'MSI',mac:'Mac',lab:'Lab'};
 const machineOf=value=>{
   const id=String(value||'').trim().normalize('NFKC').toLowerCase();
   return has(MACHINES,id)?id:'';
 };
-const rosterFresh=(r,now)=>r.source==='sample'||now-Date.parse(r.at)<=(r.team==='openai'&&machineOf(r.rosterDevice)?LIVE_WINDOW:FRESH);
+export const rosterFresh=(r,now=Date.now())=>r.source==='sample'||now-Date.parse(r.at)<=(r.team==='openai'&&machineOf(r.rosterDevice)?LIVE_WINDOW:FRESH);
 export function codexDevices(s,filter='',now=Date.now()){
   const rows=activityRows(s,'openai',filter,now).filter(r=>r.activity.channel==='Codex');
   const named=s.rosters.filter(r=>r.team==='openai'&&(!filter||filter===r.project));
@@ -206,20 +206,21 @@ export function codexDevices(s,filter='',now=Date.now()){
     const data=rows.filter(r=>machineOf(r.activity.device)===device);
     const active=data.filter(r=>r.current);
     const history=named.filter(r=>machineOf(r.rosterDevice)===device).sort((a,b)=>b.at.localeCompare(a.at));
-    const lists=history.filter(r=>rosterFresh(r,now)&&r.workers!==null);
+    const current=history.filter(r=>rosterFresh(r,now));
+    const lists=current.filter(r=>r.workers!==null);
     const members=new Map();
     for(const r of lists)for(const w of r.workers)if(!members.has(w.id))members.set(w.id,{...w,project:r.project});
     const working=active.filter(r=>r.activity.state==='work');
     const counts=working.filter(r=>r.activity.running!=null);
     const incomplete=counts.length<working.length||working.some(r=>r.activity.partial);
     const running=counts.length?counts.reduce((v,r)=>v+r.activity.running,0):null;
-    const reported=k=>active.some(r=>r.activity.state===k)||lists.some(r=>r.lead===k);
+    const reported=k=>active.some(r=>r.activity.state===k)||current.some(r=>r.lead===k);
     const state=reported('work')||[...members.values()].some(w=>w.state==='work')?'work'
       :reported('review')||[...members.values()].some(w=>w.state==='review')?'review'
       :reported('recent')?'recent'
-      :reported('idle')&&active.every(r=>r.activity.state==='idle')&&active.length===data.length?'idle'
-      :!active.length&&!lists.length&&(data.length||history.length)?'old':'unknown';
-    const at=[data[0]?.at,history[0]?.at].filter(Boolean).sort().at(-1);
+      :reported('idle')&&active.every(r=>r.activity.state==='idle')&&active.length===data.length&&current.length===history.length&&current.every(r=>r.lead==='idle')?'idle'
+      :!active.length&&!current.length&&(data.length||history.length)?'old':'unknown';
+    const at=[...data,...history].map(r=>r.at).sort().at(-1);
     const partial=lists.length<history.length||active.some(r=>!lists.some(q=>q.project===r.project)||r.activity.partial);
     return {device,title,at,state,history,data,running,incomplete,partial,count:lists.length?members.size:null,members:[...members.values()]};
   });
@@ -231,13 +232,11 @@ export function summary(s,id,filter='',now=Date.now()){
   for(const r of fresh.length?fresh:all)for(const w of r.workers||[]){
     if(!unique.has(w.id))unique.set(w.id,{...w,project:r.project,at:r.at,device:id==='openai'?machineOf(r.rosterDevice):''});
   }
-  const tasks=s.tasks.filter(j=>j.team===id&&(!filter||j.project===filter)&&!['approved','closed'].includes(j.stage));
-  const running=tasks.some(j=>j.stage==='work'&&now-Date.parse(j.at)<=FRESH);
   const known=fresh.some(r=>r.workers!==null);
   const members=[...unique.values()];
-  const at=all[0]?.at;
   const working=members.filter(w=>w.state==='work').length;
   const devices=activityRows(s,id,filter,now),seen=devices.filter(x=>x.current);
+  const at=[...all,...devices].map(r=>r.at).sort().at(-1);
   const uncovered=seen.some(d=>!fresh.some(r=>r.project===d.project&&r.workers!==null&&(!r.rosterDevice||sameDevice(r.rosterDevice,d.activity.device))));
   const partial=known&&(fresh.length!==all.length||fresh.some(r=>r.workers===null)||uncovered);
   const observed=k=>seen.some(r=>r.activity.state===k);
@@ -250,14 +249,13 @@ export function summary(s,id,filter='',now=Date.now()){
   const tracked=stations.some(q=>q.at);
   const missing=devices.some(r=>!r.current||r.activity.state==='unknown')||(tracked&&stations.some(q=>q.state==='unknown'||q.state==='old'));
   const stale=(!fresh.length&&all.length>0)||(!seen.length&&devices.length>0);
-  const past=stale||tasks.some(j=>j.stage==='work');
   // A missing or expired source cannot direct a lead to the lounge.
-  const status=running||observed('work')||staffState('work')||stations.some(q=>q.state==='work')?'work'
-    :tasks.some(j=>j.stage==='review')||observed('review')||staffState('review')?'review'
+  const status=(known&&working>0)||observed('work')||staffState('work')||stations.some(q=>q.state==='work')?'work'
+    :(known&&members.some(w=>w.state==='review'))||observed('review')||staffState('review')?'review'
     :observed('recent')?'recent'
-    :!missing&&(observed('idle')||staffState('idle'))?'idle'
-    :past?'old':'unknown';
-  return {id,status,at,known,stations,partial:partial||Boolean(tracked&&known&&stations.some(q=>q.count==null||q.partial)),working:known?working:null,count:known?members.length:null,stale,members,all,tasks,devices,runningCount,incomplete};
+    :!missing&&fresh.length===all.length&&fresh.every(r=>r.lead==='idle')&&(observed('idle')||staffState('idle'))?'idle'
+    :!fresh.length&&!seen.length&&stale?'old':'unknown';
+  return {id,status,at,known,stations,partial:partial||Boolean(tracked&&known&&stations.some(q=>q.count==null||q.partial)),working:known?working:null,count:known?members.length:null,stale,members,all,devices,runningCount,incomplete};
 }
 export function scorecards(s){
   const groups=new Map();
@@ -273,13 +271,7 @@ export function scorecards(s){
     return {team,n:r.n,passPct:100*r.passed/(r.n*group.total),acceptPct:r.reviewed?100*r.accepted/r.reviewed:null,median:n?(r.times[(n-1)>>1]+r.times[n>>1])/2:null};
   })}));
 }
-// Documented desktop prompt handlers only. No web fallback, path or implicit submit.
-export function draftUrl(channel,prompt){
-  const pre=TEAM.openai.channels.includes(channel)?'codex://threads/new?prompt=':
-    TEAM.build.channels.includes(channel)?'cursor://anysphere.cursor-deeplink/prompt?text=':'';
-  if(!pre||typeof prompt!=='string'||!prompt.trim())return null;
-  try{const url=pre+encodeURIComponent(prompt);return url.length<=10000?url:null;}catch{return null;}
-}
+// Validate historical cards only when restoring an existing encrypted workspace.
 export function task(raw,now=Date.now()){
   valid(object(raw)&&typeof raw.team==='string'&&has(TEAM,raw.team)&&typeof raw.stage==='string'&&has(STAGES,raw.stage)&&TEAM[raw.team].channels.includes(raw.channel));
   return {id:label(raw.id,80),team:raw.team,channel:raw.channel,project:label(raw.project,140),brief:label(raw.brief,3500),

@@ -152,7 +152,7 @@ function startStudioHome() {
   function artItem() {
     return { group:'design', artLibrary:true, title:['美術庫','Art Library'],
       kind:['美術與設計','Art & design'], meta:['5,028 個參考','5,028 references'],
-      description:['瀏覽 12 類視覺風格、34 篇作品拆解，收藏靈感或帶到 AI 辦公室。','Explore 12 visual categories and 34 breakdowns. Save references and start a team brief.'],
+      description:['瀏覽 12 類視覺風格、34 篇作品拆解，收藏靈感或複製美術提案。','Explore 12 visual categories and 34 breakdowns. Save references and copy an art brief.'],
       action:['開啟美術庫','Browse library'], url:artURL() };
   }
   function backFromArt(group = 'all') {
@@ -180,11 +180,11 @@ function startStudioHome() {
     render();
     try {
       const [module, scoped] = await Promise.all([
-        import('./studio-ui/art/library.js?v=28team4'),auth.scoped(artScope)
+        import('./studio-ui/art/library.js?v=28monitor1'),auth.scoped(artScope)
       ]);
       if (signal.aborted) return;
       const panel = await module.mount(slot, scoped, session.view, {
-        signal, transferSlot:artTransferSlot, back:()=>backFromArt(), logout:()=>$('studioLogout').click(),
+        signal, back:()=>backFromArt(), logout:()=>$('studioLogout').click(),
         linkBase:new URL('?library=art',base).href, initialRef:new URLSearchParams(location.search).get('ref'),
         clearRef:()=>{
           const clean = new URL(location.href);
@@ -217,8 +217,7 @@ function startStudioHome() {
   function syncTeamOffice(ready) {
     if (!ready) { if (officeSession) closeTeamOffice(); return; }
     const host = $('teamOffice');
-    const view = { english: locale() === 1, night: root.dataset.theme !== 'light',
-      projects: [...new Set([...items.map(item => item.title?.[0]), ...local.map(item => item.name)].filter(Boolean))] };
+    const view = { english: locale() === 1, night: root.dataset.theme !== 'light' };
     if (officeSession) {
       officeSession.view = view;
       officeSession.panel?.update(view);
@@ -232,33 +231,22 @@ function startStudioHome() {
     host.replaceChildren(slot);
     document.querySelector('#studioHome > .hero').hidden = true;
     slot.textContent = pick(['正在開啟團隊辦公室…', 'Opening the team office…']);
-    Promise.all([import('./studio-ui/teams/office.js?v=28team4'), access.scoped('studio-teams/private-workspace/v1')])
+    Promise.all([import('./studio-ui/teams/office.js?v=28monitor1'), access.scoped('studio-teams/private-workspace/v1')])
       .then(async ([module, scoped]) => {
         if (signal.aborted) return;
         const panel = await module.mount(slot, scoped, session.view, {
-          signal, chatUrl: 'https://room07-team-chat-5816.chunsangip969.chatgpt.site/', browse: () => moveToCollection('all'), logout: () => $('studioLogout').click()
+          signal, logout: () => $('studioLogout').click()
         });
         if (signal.aborted) return;
         session.panel = panel;
         host.removeAttribute('aria-busy');
         panel.update(session.view);
-        const transfer = read('sessionStorage',artTransferSlot);
         const intent = new URL(location.href);
         const mode = intent.searchParams.get('office');
         if (['report','import'].includes(mode)) {
           intent.searchParams.delete('office');
           history.replaceState(null,'',intent);
-          if (!transfer) panel.openReports(mode);
-        }
-        if (transfer) {
-          try {
-            const [vault, scoped] = await Promise.all([import('./studio-ui/art/private.js?v=28team4'), access.scoped(artScope)]);
-            if (signal.aborted) return;
-            const draft = await vault.takeBrief(scoped,transfer);
-            if (signal.aborted) return;
-            sessionStorage.removeItem(artTransferSlot);
-            if (draft) panel.draftFromArt(draft);
-          } catch { try { sessionStorage.removeItem(artTransferSlot); } catch {} }
+          panel.openReports(mode);
         }
       }).catch(() => {
         if (signal.aborted) return;

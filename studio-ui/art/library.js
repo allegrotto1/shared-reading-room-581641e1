@@ -1,4 +1,4 @@
-import {PIN,SOURCE,LEADS,MEDIA,STYLE_NAMES,loadPack,unpack,query,promptFor} from './model.js?v=28team4';
+import {PIN,SOURCE,MEDIA,STYLE_NAMES,loadPack,unpack,query,promptFor} from './model.js?v=28team4';
 import {libraryStore} from './private.js?v=28team4';
 const pageSize=32;
 const blank=()=>({tab:'all',category:-1,media:-1,q:'',sort:'featured'});
@@ -62,7 +62,7 @@ class Library {
   constructor(root,data,vault,view,hooks){
     this.root=root;this.data=data;this.vault=vault;this.hooks=hooks;this.signal=hooks.signal;
     this.$=id=>root.getElementById(id);this.tr=(zh,en)=>this.view.english?en:zh;this.view=view;
-    this.filters=blank();this.page=0;this.saved=new Set();this.images=true;this.team='openai';
+    this.filters=blank();this.page=0;this.saved=new Set();this.images=true;
     this.pending=Promise.resolve();this.volatile=false;this.failed=new Set();this.notes=null;
   }
   async start(){
@@ -79,7 +79,6 @@ class Library {
       const el=event.target;
       if(el.id==='artMedia'){this.filters.media=Number(el.value);this.filter();}
       if(el.id==='artSort'){this.filters.sort=el.value;this.filter();}
-      if(el.id==='artTeam')this.team=el.value;
       if(el.id==='jump')this.turn(Number(el.value)-1);
     },{signal:this.signal});
     this.root.addEventListener('error',event=>{
@@ -310,10 +309,8 @@ class Library {
       (d?'<button class="read" data-act="notes" id="readNote">'+icon('pages')+t('閱讀作品拆解','Read breakdown')+' <small>'+t('繁 / 簡','Chinese')+'</small></button>':'')+
       '<section id="briefBox"><label for="artBrief">'+t('美術提案草稿','Art direction brief')+'</label>'+
       '<textarea id="artBrief" maxlength="3400" spellcheck="false" rows="6">'+h(promptFor(e,this.data.categories,this.view.english))+'</textarea>'+
-      '<div class="deliver"><select id="artTeam" aria-label="'+t('選擇組長','Choose a lead')+'">'+Object.entries(LEADS).map(([key,name])=>option(key,name)).join('')+'</select>'+
-      '<button data-act="copy" class="copy">'+icon('copy')+t('複製','Copy')+'</button></div>'+
-      '<button class="primary" id="toOffice" data-act="send">'+t('帶到 AI 辦公室','Open draft in AI office')+icon('next')+'</button>'+
-      '<p class="help">'+t('只會填入草稿，確認前唔會派工。','Opens a draft for review. You decide when to assign it.')+'</p>'+
+      '<div class="deliver"><button data-act="copy" class="copy">'+icon('copy')+t('複製提案','Copy brief')+'</button></div>'+
+      '<p class="help">'+t('可將草稿貼入電郵，核對收件人同內容後再寄出。','Paste the draft into an email and review the recipients and text before sending.')+'</p>'+
       '<p id="detailStatus" role="status"></p></section></section></div>'+
       (d?'<section id="notePanel" hidden tabindex="-1"><div class="noteTop"><b>'+t('作品拆解','Breakdown')+' · '+h(e.ref)+'</b>'+
         '<div class="noteActions"><button data-act="variant" id="variant"></button>'+
@@ -322,7 +319,6 @@ class Library {
       '<div class="detailFoot"><button data-act="prior"'+(position<1?' disabled':'')+'>'+icon('back')+t('上一個','Previous')+'</button>'+
       '<span>'+fmt(position+1)+' / '+fmt(this.results.length)+'</span>'+
       '<button data-act="after"'+(position>=this.results.length-1?' disabled':'')+'>'+t('下一個','Next')+icon('next')+'</button></div>';
-    $('artTeam').value=this.team;
     if(!dialog.open)dialog.showModal();
     dialog.querySelector('.reading').scrollTop=0;
     $('closeArt').focus({preventScroll:true});
@@ -345,19 +341,6 @@ class Library {
     }catch{
       this.notes=null;
       if(!this.signal.aborted&&panel.isConnected)body.textContent=this.tr('暫時未能載入，可按上方連結閱讀原文。','Could not load. Open the source above.');
-    }
-  }
-  async send(){
-    const field=this.$('artBrief'),brief=field.value.trim(),button=this.$('toOffice');
-    if(!brief){field.focus();return;}
-    button.disabled=true;
-    try{
-      const box=await this.vault.prepare(this.team,brief);
-      if(this.signal.aborted||!button.isConnected)return;
-      await this.leave(()=>{sessionStorage.setItem(this.hooks.transferSlot,box);this.hooks.back();});
-    }catch{
-      this.leaving=false;button.disabled=false;
-      this.message(this.tr('暫時未能帶入草稿，可先複製文字。','Could not open the draft. Copy the text instead.'));
     }
   }
   async click(event){
@@ -406,13 +389,12 @@ class Library {
         catch{field.select();this.message(t('已選取文字，請用裝置嘅複製功能。','Text selected. Use your device’s copy command.'));}
         break;
       }
-      case 'send':return this.send();
     }
   }
 }
 export async function mount(slot,scoped,view,hooks){
   const root=slot.attachShadow({mode:'open'});
-  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./art.css?v=art1',import.meta.url).href;
+  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./art.css?v=28monitor1',import.meta.url).href;
   const loaded=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject;});
   root.append(css);
   const [pack,vault]=await Promise.all([loadPack('catalogue',hooks.signal),libraryStore(scoped),loaded]);

@@ -153,8 +153,6 @@ summary{cursor:pointer;font-size:.88rem;font-weight:600}
 #briefBox{margin-top:.72rem;padding-top:.95rem;border-top:1px solid var(--line)}
 #briefBox label{font-weight:610;font-size:.92rem}
 #artBrief{display:block;resize:vertical;min-height:6rem;max-height:60dvh;margin:.58rem 0 .7rem;padding:.7rem .88rem;background:var(--bg);font-size:.835rem;line-height:1.52}
-#artTeam{flex:1;min-width:0;min-height:2.48rem;font-size:.84rem}
-#toOffice{width:100%;margin-top:.65rem}
 .help,#detailStatus,.rights{font-size:.74rem}
 #detailStatus{color:var(--hit)}
 #detailStatus:empty{display:none}
@@ -298,7 +296,6 @@ th{background:var(--panel)}
  .noteActions button{font-size:.73rem;padding:.2rem .35rem}
  .visual .picture{aspect-ratio:1.45}
  .deliver{gap:.52rem}
- .deliver select{padding:.38rem .52rem}
  #article{font-size:.88rem;padding:1rem}
  #article h3{font-size:1.16rem}
  #article h4{font-size:1rem}
@@ -330,3 +327,5 @@ th{background:var(--panel)}
  *,*::before,*::after{animation:none!important;transition:none!important}
  .work:hover img{transform:none}
 }
+
+.deliver .copy{flex:1;min-height:42px}

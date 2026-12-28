@@ -1,12 +1,11 @@
 /* Room 7 miniature, made from geometric primitives. No external textures or services. */
 import * as T from '../../office-pilot/vendor/build/three.module.js';
-import {TEAMS, TEAM} from './core.js?v=28team4';
+import {TEAMS, TEAM} from './core.js?v=28monitor1';
 const team=['#28b88f','#528bff','#a777f0','#ff964d','#92b7f4','#f678af'].map(color=>({color}));
 const defaults={angle:.32,tilt:.646,zoom:1,panX:0,panZ:0};
 const seat=[[-.84,.18],[1.76,-1.24],[1.61,.63],[.07,-1.275]];
 const social=[[-1.69,2.395,.87],[-.615,1.75,.46],[.635,1.752,.052],[1.777,2.263,-.409],[-1.443,4.067,.939],[1.438,3.88,-.49],[-.7,4.07,.53],[.56,4.15,-.52],[-2.26,3.06,1.21],[2.28,3.02,-1.1],[-1.45,4.72,.21],[1.51,4.8,-.26],[-1.74,1,.72],[1.74,1,-.33],[0,1.06,.1]];
-// Leave a clear sight line to the central briefing point when a lead is called.
-const briefingSeats=[[-1.62,2.05,.79],[-1.56,3.593,.85],[-.241,4.41,.52],[1.377,3.969,-.055],[1.697,2.185,-.338]];
+
 const slot=(r,i)=>[r.x+seat[i][0],r.z+seat[i][1]];
 const ringColours=[0x43cc9e,0x6799f9,0xa97af3,0xf69447,0x708ace,0xf477ae];
 const white=0xfffaf1, timber=0xe0a873, oak=0xffd197, ink=0x26314c, metal=0x6a7899;
@@ -429,13 +428,11 @@ export class Floor {
     }
     this.box(p,8.8,.548,-3.164,.178,1.09,5.484,0xe3d5ef,.074);
     this.box(p,8.8,1.086,-3.164,.224,.106,5.51,white,.044);
-    // Floor inlays and a central point where leaders take a brief.
+    // Floor inlays between the offices.
     for(const z of [-.49,.5])for(const x of [-5,5])this.box(p,x,.011,z,7.27,.016,.049,0xdbb68d);
     this.cyl(p,0,.023,.013,.89,.89,.036,0x506076,48);
     this.cyl(p,0,.049,.013,.79,.79,.022,0xe2f4d3,48);
     this.cyl(p,0,.065,.013,.72,.72,.018,0x587881,48);
-    this.callRing=this.place(this.scene,this.cached('call-ring',()=>new T.TorusGeometry(.917,.053,8,48)),new T.MeshBasicMaterial({color:0xcbf482}),0,.094,.013);
-    this.callRing.rotation.x=pi/2;this.callRing.visible=false;this.callRing.castShadow=false;
     for(let i=-1;i<=1;i++)this.cyl(p,i*.293,.081,0,.074,.074,.027,white,16);
     for(const x of [-6.078,6.078]){
       this.box(p,x,.648,.928,4.928,1.27,.18,0xefdecb,.073);
@@ -702,9 +699,7 @@ export class Floor {
     const b={p,index,chat,head,legs,arms,eyes,body,hit,phase:rnd()*10,path:[],state:'idle',dir:0,visible:false};
     this.bots.set(room.id+index,b);return b;
   }
-  sync(rows,called,night,instant=false){
-    this.focus=called;this.callRing.visible=!!called;
-    if(called)this.callRing.material.color.set(TEAM[called].tint);
+  sync(rows,_reserved,night,instant=false){
     if(this.night!==night){
       this.night=night;
       for(const win of this.windows)win.material.map=night?this.darkSky:this.daySky;
@@ -717,22 +712,21 @@ export class Floor {
     this.updateBays(rows.find(o=>o.id==='openai'));
     let visitor=TEAMS.length;
     TEAMS.forEach((r,ri)=>{
-      const row=rows.find(o=>o.id===r.id),pods=this.pods.get(r.id),selected=r.id===called;
-      pods.focus.visible=selected;this.glows[ri].material.color.setScalar(row.status==='work'?1:.64);
-      this.typingBars[ri].visible=!selected&&row.status==='work';
+      const row=rows.find(o=>o.id===r.id),pods=this.pods.get(r.id);
+      pods.focus.visible=false;this.glows[ri].material.color.setScalar(row.status==='work'?1:.64);
+      this.typingBars[ri].visible=row.status==='work';
       const onDuty=row.known?row.members.filter(w=>!w.device&&(w.state==='work'||w.state==='review')):[];
       const rest=row.known?row.members.filter(w=>w.state==='idle'):[];
       for(let j=0;j<4;j++){
-        const person=j?[...onDuty,...rest][j-1]:{state:selected?'called':row.status};
+        const person=j?[...onDuty,...rest][j-1]:{state:row.status};
         const old=this.bots.get(r.id+j);
         if(j)pods[j-1].visible=Boolean(person&&person.state!=='idle');
         if(!person){if(old)old.p.visible=old.visible=false;continue;}
         const b=old||this.worker(r,j);
         const state=person.state;
         let to;
-        if(state==='called')to=[0,.01,.26];
-        else if(state==='work'||state==='review')to=[...slot(r,j),j ? .2 : .105];
-        else if(state==='idle')to=j ? social[visitor++] : (called ? briefingSeats[ri] : social[ri]);
+        if(state==='work'||state==='review')to=[...slot(r,j),j ? .2 : .105];
+        else if(state==='idle')to=j ? social[visitor++] : social[ri];
         else to=[r.x+1.18,r.z+(r.z>0?.03:1.05),.12];
         if(!to){b.p.visible=b.visible=false;continue;}
         const target=to.join('|');
@@ -748,7 +742,6 @@ export class Floor {
   }
   pose(dt){
     const time=this.t;
-    if(this.focus)this.callRing.scale.setScalar(1+.063*Math.sin(time*4));
     for(const b of this.bots.values()){
       if(!b.visible)continue;
       const pos=b.p.position,at=time+b.phase;
@@ -764,11 +757,11 @@ export class Floor {
       b.p.rotation.y+=turn*(this.paused?1:Math.min(1,dt*11));
       const stride=Math.sin(at*13),talking=!walking&&b.state==='idle';
       const sit=!walking&&['work','review'].includes(b.state);
-      const typing=sit&&b.state==='work',call=!walking&&b.state==='called';
+      const typing=sit&&b.state==='work';
       b.body.position.y=sit?.744:.678+(walking?Math.abs(stride)*.074:Math.sin(at*2.72)*.016);
       b.head.rotation.x=typing?.12+Math.sin(at*4.2)*.066:Math.sin(at*2.24)*.05;
       b.head.rotation.y=(typing?-.349:0)+Math.sin(at*1.59)*(talking?.32:.126);
-      b.head.rotation.z=call?-.104:Math.sin(at*2.12)*.031;
+      b.head.rotation.z=Math.sin(at*2.12)*.031;
       b.chat.visible=!this.focus&&talking&&(at%5.15<1.291)&&!b.index;
       if(b.chat.visible)b.chat.position.set(.497,3.15+.061*Math.sin(at*3),0);
       const blink=(at%4.17<.142)&&!this.paused;
@@ -776,8 +769,8 @@ export class Floor {
         const k=j===0?1:-1;
         b.eyes[j].scale.y=blink?.102:1;
         b.legs[j].rotation.x=walking?k*stride*.659:sit?-.953:0;
-        b.arms[j].rotation.x=walking?1.094-k*stride*.509:typing?.034+.17*Math.sin(at*12+j*pi):sit?.125:call&&j===1?-1.174:1.063+.108*Math.sin(at*3.14);
-        b.arms[j].rotation.z=call&&j===1?.558+.222*Math.sin(at*7):talking?k*.102*Math.cos(at*2):0;
+        b.arms[j].rotation.x=walking?1.094-k*stride*.509:typing?.034+.17*Math.sin(at*12+j*pi):sit?.125:1.063+.108*Math.sin(at*3.14);
+        b.arms[j].rotation.z=talking?k*.102*Math.cos(at*2):0;
       }
     }
     for(const c of this.typingBars)if(c.visible)c.position.x=-.38+.704*(time*.58%1);
