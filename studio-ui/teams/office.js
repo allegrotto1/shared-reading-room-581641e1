@@ -1,6 +1,6 @@
-import {TEAM,TEAMS,MACHINES,codexDevices,STATUS,STAGES,FORMAT,FRESH,MAX_REPORT_BYTES,blank,applyReports,parseReport,sample,projects,summary,usage,task,scorecards,draftUrl,activityRows,activityFresh,transferRows} from './core.js?v=28chat';
-import {createVault} from './vault.js?v=27a';
-import {esc as h,opt,btn,ibtn,icon,portrait} from './ui.js?v=27a';
+import {TEAM,TEAMS,MACHINES,codexDevices,STATUS,STAGES,FORMAT,FRESH,MAX_REPORT_BYTES,blank,applyReports,parseReport,sample,projects,summary,usage,task,scorecards,draftUrl,activityRows,activityFresh,transferRows} from './core.js?v=28team4';
+import {createVault} from './vault.js?v=28team4';
+import {esc as h,opt,btn,ibtn,icon,portrait} from './ui.js?v=28team4';
 
 const now=()=>new Date().toISOString();
 const round=n=>Number(n.toFixed(2));
@@ -12,7 +12,7 @@ const resetDate=(value,en)=>new Intl.DateTimeFormat(en?'en-GB':'zh-HK',{year:'nu
 export async function mount(el,scoped,view,hooks){
   const root=el.attachShadow({mode:'open'});
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=28review',import.meta.url);
+  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=28team4',import.meta.url);
   const loaded=new Promise((yes,no)=>{sheet.onload=yes;sheet.onerror=no;});
   root.append(sheet);
   const [vault]=await Promise.all([createVault(scoped),loaded]);
@@ -50,10 +50,10 @@ class Office {
     const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:this.signal});
     on(root,'click',e=>{
       const b=e.target.closest('[data-do]');
-      if(b&&!b.disabled)this.action(b.dataset.do,b.dataset.id,b).catch(()=>this.error());
+      if(b&&!b.disabled)this.action(b.dataset.do,b.dataset.id,b).catch(e=>this.error(e));
     });
-    on(root,'submit',e=>{e.preventDefault();this.submit(e.target).catch(()=>this.error());});
-    on(root,'change',e=>this.change(e.target).catch(()=>this.error()));
+    on(root,'submit',e=>{e.preventDefault();this.submit(e.target).catch(e=>this.error(e));});
+    on(root,'change',e=>this.change(e.target).catch(e=>this.error(e)));
     const dragFile=e=>e.dataTransfer?.types?.includes('Files');
     on(shell,'dragover',e=>{
       if(!dragFile(e))return;
@@ -64,7 +64,7 @@ class Office {
       if(!dragFile(e))return;
       e.preventDefault();
       if(this.demoing||this.dialog.open||e.dataTransfer.files.length!==1)return;
-      this.pickFile(e.dataTransfer.files[0]).catch(()=>this.error());
+      this.pickFile(e.dataTransfer.files[0]).catch(e=>this.error(e));
     });
     on(root,'input',e=>{if(e.target.closest('#briefForm'))this.keepDraft();});
     on(this.dialog,'click',e=>{if(e.target===this.dialog&&this.dialog.open){
@@ -115,8 +115,9 @@ class Office {
     if(changed)await this.save(next);
     return changed;
   }
-  error(){
+  error(reason){
     if(this.closed)return;
+    if(reason?.message==='retired')return this.toast(this.tr('回報只涉及已移除嘅組別，冇匯入任何資料。','No data imported. This report contains only a former team.'));
     this.toast(this.warning?this.tr('未能寫入，請備份並重新載入。','Save unavailable. Back up and reload.'):this.tr('未能完成，請檢查數值、日期、檔案格式或瀏覽器權限。','Check the values, date, file format or browser permissions.'));
   }
   toast(message){
@@ -158,9 +159,10 @@ class Office {
         !rows[0].lead||!rows[0].scope||!rows[0].rosterDevice||rows[0].workers!=null)throw Error('scope');
       if(this.closed||this.signal.aborted)return;
       this.incoming=rows;this.inboxError=false;
-    }catch{
+    }catch(e){
       if(this.closed||this.signal.aborted)return;
-      this.inboxError=true;
+      if(e.message==='retired'){this.incoming=null;this.inboxError=false;}
+      else this.inboxError=true;
     }finally{
       this.readingInbox=false;
       if(!this.closed&&!this.signal.aborted)this.paintInbox();
@@ -244,7 +246,7 @@ class Office {
     const tr=this.tr,rows=this.rows,known=rows.filter(r=>r.known),count=known.reduce((s,r)=>s+r.count,0);
     this.activityBar(rows);this.stations(rows[0].stations);
     const busy=rows.filter(r=>r.status==='work').length;
-    this.$('metrics').innerHTML='<div class="tally">'+icon('users',16)+(busy?'<b>'+busy+'</b> '+tr('組工作中','working'):'<b>5</b> '+tr('組長','leads'))+' <i></i> <b>'+(known.length&&!(count===0&&known.some(r=>r.partial))?count+(known.some(r=>r.partial)?'+':''):'—')+'</b> '+tr('子代理','subagents')+'</div><span class="coverage">'+tr('助手名單 ','Rosters ')+known.length+' / 5</span>';
+    this.$('metrics').innerHTML='<div class="tally">'+icon('users',16)+(busy?'<b>'+busy+'</b> '+tr('組工作中','working'):'<b>'+rows.length+'</b> '+tr('組長','leads'))+' <i></i> <b>'+(known.length&&!(count===0&&known.some(r=>r.partial))?count+(known.some(r=>r.partial)?'+':''):'—')+'</b> '+tr('子代理','subagents')+'</div><span class="coverage">'+tr('助手名單 ','Rosters ')+known.length+' / '+rows.length+'</span>';
     for(const el of this.$('labels').children){
       const id=el.dataset.room,r=rows.find(a=>a.id===id);
       if(!r&&has(MACHINES,id)){
@@ -265,7 +267,7 @@ class Office {
   }
   async loadStage(){
     try{
-      const {Floor}=await import('./stage.js?v=28chat');
+      const {Floor}=await import('./stage.js?v=28team4');
       if(this.closed)return;
       this.stage=new Floor(this.$('viewport'),(id,w,device)=>{if(device&&!w)this.stationPanel(device);else if(w)this.details(id,w);else this.call(id);});
       this.sync(true);this.$('scene').dataset.ready='3d';
@@ -280,7 +282,7 @@ class Office {
     const $=this.$,tr=this.tr;
     $('labels').hidden=true;$('viewport').querySelector('canvas').hidden=true;
     $('fallback').hidden=false;
-    $('fallback').innerHTML=this.rows.map(r=>'<button data-do="call" data-id="'+r.id+'">'+portrait(TEAM[r.id])+'<strong>'+TEAM[r.id].short+'</strong><small>'+this.statusText(this.called===r.id?'called':r.status,r.at)+' · '+(r.count??'—')+' '+tr('助手','agents')+'</small></button>').join('')+'<div>'+tr('休息室','Lounge')+'<small>'+tr('平面檢視','Floor plan')+'</small></div>';
+    $('fallback').innerHTML=this.rows.map(r=>'<button data-do="call" data-id="'+r.id+'">'+portrait(TEAM[r.id])+'<strong>'+TEAM[r.id].short+'</strong><small>'+this.statusText(this.called===r.id?'called':r.status,r.at)+' · '+(r.count??'—')+' '+tr('助手','agents')+'</small></button>').join('')+'<div class="meeting">'+tr('會議室','Meeting room')+'</div><div class="lounge">'+tr('休息室','Lounge')+'<small>'+tr('平面檢視','Floor plan')+'</small></div>';
   }
   controls(){
     const tr=this.tr,p=this.stage?.paused;
@@ -415,7 +417,6 @@ class Office {
   balance(id){
     const tr=this.tr,q=usage(this.data,id);
     if(id==='dot')return tr('按執行端','Per runner');
-    if(id==='build'&&this.data.link==='shared')return tr('共用 Grok','With Grok');
     if(q?.expired)return tr('待更新','Refresh due');
     if(q)return tr('餘 ','Left ')+q.left+'%';
     return tr('未讀取','No data');
@@ -475,8 +476,7 @@ class Office {
     if(id==='openai')return tr('Codex 用量按回報顯示，其他 ChatGPT 功能可能另有限額。','Codex usage as reported. Other ChatGPT features may have separate limits.');
     if(id==='dot')return tr('轉交工作跟執行端計算，不重複扣數。','Delegated work is counted at its destination.');
     if(id==='muse')return tr('跟帳戶顯示的限額','Use the limit shown on the account');
-    const link=this.data.link;
-    return link==='shared'?tr('Grok 及 Grok Bot 共用 · 只記一次','Shared Grok pool · counted once'):link==='separate'?tr('分開計算','Separate allowances'):tr('Grok Bot 共用情況待核實','Grok Bot sharing unverified');
+    return tr('只計 Grok Bot · Cursor 自己嘅用量回報。','Only usage reported for Grok Bot · Cursor is counted.');
   }
   quotaDetail(id){
     const tr=this.tr,q=usage(this.data,id),plan=this.data.plans[id];
@@ -491,7 +491,7 @@ class Office {
   }
   quotas(){
     const tr=this.tr;
-    this.$('board').innerHTML='<div class="hints"><p>'+tr('餘額按帳戶回報，切換項目不會改變配額。','Account quotas are independent of the project filter.')+'</p>'+btn('link',tr('Grok 共用設定','Grok sharing'),'edit','link')+'</div><div class="quota-grid">'+TEAMS.map(t=>{
+    this.$('board').innerHTML='<div class="hints"><p>'+tr('餘額按帳戶回報，切換項目不會改變配額。','Account quotas are independent of the project filter.')+'</p>'+'</div><div class="quota-grid">'+TEAMS.map(t=>{
       const k=this.data.skills[t.id];
       return '<section style="--tone:'+t.tint+'"><h3>'+t.name+'</h3>'+this.quotaDetail(t.id)+'<div class="end">'+btn('details',tr('技能 ','Skills ')+(k?.names.length??'—'),'','link',t.id)+btn('manual',tr('更新','Update'),'edit','link',t.id)+'</div></section>';
     }).join('')+'</div>';
@@ -582,7 +582,7 @@ class Office {
     const tr=this.tr;
     if(this.demoing){this.modal(tr('示範模式','Demo'),'<p>'+tr('示範不會連接真實帳戶或改動你的資料。','Demo mode is separate from your real data.')+'</p>'+btn('demo',tr('返回我的辦公室','Exit demo'),'back','primary'));return;}
     this.modal(tr('回報與連接','Reports & data'),'<div data-inbox="panel" aria-live="polite" hidden></div><p>'+tr('每部裝置各自儲存。登入唔會自動讀取其他電腦嘅工作。你可以匯入回報或直接登記手機見到嘅狀態。','Each browser keeps its own records. Import a report or record what you see on another device.')+'</p>'+
-      '<div class="actions">'+btn('file',tr('匯入回報','Import report'),'upload','primary')+btn('quick',tr('記錄工作','Log work'),'plus','quiet')+btn('manual',tr('手動更新','Enter manually'),'edit','quiet','openai')+btn('link',tr('Grok 共用設定','Grok sharing'),'','quiet')+'</div>'+
+      '<div class="actions">'+btn('file',tr('匯入回報','Import report'),'upload','primary')+btn('quick',tr('記錄工作','Log work'),'plus','quiet')+btn('manual',tr('手動更新','Enter manually'),'edit','quiet','openai')+'</div>'+
       (this.watching?'<section class="panel"><p>'+tr('已連接本機回報。關閉此頁或登出即停止。','Reading the local file until close or sign-out.')+'</p>'+btn('unwatch',tr('停止讀取','Disconnect'),'close','quiet')+'</section>':
         window.showOpenFilePicker?'<section class="panel"><h3>'+tr('電腦上嘅 Codex','Local Codex')+'</h3><p>'+tr('啟動 Mac 或 Windows 讀取器後，揀佢產生的 JSON。此頁在前台時每 20 秒檢查檔案有冇更新。','Start the Mac or Windows reader, then select its JSON. This tab checks for file changes every 20 seconds while visible.')+'</p>'+btn('watch',tr('連接本機檔案','Watch local file'),'data','quiet')+'</section>':'')+
       '<details><summary>'+tr('向其他 AI 索取回報','Ask another AI for a report')+'</summary><div class="actions">'+TEAMS.map(t=>btn('request',t.short,'copy','quiet',t.id)).join('')+'</div></details>'+
@@ -650,11 +650,6 @@ class Office {
     const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
     const a=document.createElement('a');a.href=url;a.download='studio-private-'+now().slice(0,10)+'.json';a.click();
     setTimeout(()=>URL.revokeObjectURL(url),20000);
-  }
-  linking(){
-    const tr=this.tr;
-    this.modal(tr('Grok 用量設定','Grok usage settings'),'<p>'+tr('請跟帳戶顯示的計劃和模型設定。相同名稱、登入方式或訂閱優惠，未必代表所有模型共用同一額度。','Check the plan and model displayed on your accounts. A linked subscription alone does not prove that all models share one allowance.')+'</p>'+
-      '<form data-form="link"><select name="link" aria-label="Grok">'+[['unknown',tr('仍未核實','Unverified')],['shared',tr('此模型跟 Grok 共用','This model shares Grok usage')],['separate',tr('分開額度','Separate quotas')]].map(([id,n])=>opt(id,n,this.data.link===id)).join('')+'</select><p class="hint">'+tr('共用時只讀兩組中較新的回報。原有兩份回報會保留，不會相加。','Sharing shows the most recent report in both rooms. Stored reports stay separate and are never added together.')+'</p><button type="submit" class="primary">'+tr('儲存設定','Save setting')+'</button></form>');
   }
   record(id){
     const tr=this.tr;
@@ -763,10 +758,6 @@ class Office {
       if(!check.note)throw Error('note');
       await this.ingest([{team:get('team'),at:now(),check}]);this.tab='scores';
     }
-    if(action==='link'){
-      if(!['unknown','separate','shared'].includes(get('link')))throw Error('link');
-      await this.save({...this.data,link:get('link')});
-    }
     if(action==='manual'){
       const id=get('team'),r={team:id,at:now()};
       if(get('plan')&&get('plan')!==this.data.plans[id]?.name)r.plan=get('plan');
@@ -824,7 +815,6 @@ class Office {
       case 'data':this.dataPanel();return;
       case 'readInbox':await this.readInbox();return;
       case 'inbox':if(!this.closed&&!this.warning&&!this.demoing&&this.incoming)this.preview(this.incoming);return;
-      case 'link':this.linking();return;
       case 'tab':this.tab=id;this.bottom();this.root.querySelector('#tabs [data-id="'+id+'"]')?.focus({preventScroll:true});return;
       case 'demo':{
         this.unwatch();this.dialog.close();this.mode=this.demoing?'mine':'demo';

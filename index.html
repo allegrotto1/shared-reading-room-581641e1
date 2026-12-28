@@ -180,7 +180,7 @@ function startStudioHome() {
     render();
     try {
       const [module, scoped] = await Promise.all([
-        import('./studio-ui/art/library.js?v=art2'),auth.scoped(artScope)
+        import('./studio-ui/art/library.js?v=28team4'),auth.scoped(artScope)
       ]);
       if (signal.aborted) return;
       const panel = await module.mount(slot, scoped, session.view, {
@@ -232,7 +232,7 @@ function startStudioHome() {
     host.replaceChildren(slot);
     document.querySelector('#studioHome > .hero').hidden = true;
     slot.textContent = pick(['正在開啟團隊辦公室…', 'Opening the team office…']);
-    Promise.all([import('./studio-ui/teams/office.js?v=28review'), access.scoped('studio-teams/private-workspace/v1')])
+    Promise.all([import('./studio-ui/teams/office.js?v=28team4'), access.scoped('studio-teams/private-workspace/v1')])
       .then(async ([module, scoped]) => {
         if (signal.aborted) return;
         const panel = await module.mount(slot, scoped, session.view, {
@@ -252,7 +252,7 @@ function startStudioHome() {
         }
         if (transfer) {
           try {
-            const [vault, scoped] = await Promise.all([import('./studio-ui/art/private.js?v=art1'), access.scoped(artScope)]);
+            const [vault, scoped] = await Promise.all([import('./studio-ui/art/private.js?v=28team4'), access.scoped(artScope)]);
             if (signal.aborted) return;
             const draft = await vault.takeBrief(scoped,transfer);
             if (signal.aborted) return;

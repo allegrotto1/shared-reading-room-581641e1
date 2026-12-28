@@ -78,7 +78,7 @@ small,.hint,.legend{color:var(--muted);font-size:.79rem;line-height:1.58}
 .tools .icon:focus-visible{outline-color:var(--hud)}
 #fallback{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;padding:28px 14px;gap:10px}
 #fallback>*{border:1px solid var(--rule);background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;border-radius:14px;padding:8px}
-#fallback button:nth-child(4){order:6}#fallback button:nth-child(5){order:4}#fallback div{order:5}
+#fallback .meeting{order:3}#fallback button[data-id="muse"]{order:4}#fallback .lounge{order:5}#fallback button[data-id="build"]{order:6}
 #side{background:var(--paper);display:flex;flex-direction:column;scroll-margin-top:6rem}
 .sidehead{padding:19px 20px 13px}
 .teamrows{display:flex;flex:1;flex-direction:column;margin:0 10px}

@@ -1,4 +1,4 @@
-// Compact icons and badges for the five room leads.
+// Compact icons and badges for the room leads.
 const paths={
   screen:'M3 4h18v13H3zM8 21h8M12 17v4M6 11h3l2-4 2 7 2-4h3',
   close:'M6 6l12 12M18 6L6 18',plus:'M5 12h14M12 5v14',minus:'M5 12h14',

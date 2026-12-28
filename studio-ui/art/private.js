@@ -45,7 +45,7 @@ export async function libraryStore(scoped) {
   };
 }
 function validId(id){return typeof id==='string'&&/^(?:local-\d{3}|\d{10,25})$/.test(id);}
-function validBrief(x){return ['openai','dot','grok','build','muse'].includes(x?.team)&&typeof x?.brief==='string'&&x.brief.length>0&&x.brief.length<=3500;}
+function validBrief(x){return ['openai','dot','build','muse'].includes(x?.team)&&typeof x?.brief==='string'&&x.brief.length>0&&x.brief.length<=3500;}
 export async function takeBrief(scoped,message) {
   const {open}=await cipher(scoped),value=await open(message,'transfer');
   const age=Date.now()-value?.at;

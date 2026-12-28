@@ -8,10 +8,6 @@ export const TEAMS = [
     job:['協調、追蹤與交接','Coordination & follow-up'],
     tip:['整理待辦、追蹤依賴，將程式或研究任務交畀合適入口。跨應用功能視乎已連接的工具和權限。','Track dependencies and route research or coding work. Access depends on connected tools and permissions.'],
     agents:['可使用背景代理及雲端對話。已轉交的任務只在實際執行組記一次。','Can use background agents and cloud threads. Count delegated work only in the executing room.']},
-  {id:'grok',name:'Grok',short:'Grok',x:5.8,z:-3.05,bot:3,tint:'#f5a65b',channels:['Grok'],
-    job:['時事線索與交叉核對','Current events & sources'],
-    tip:['蒐集公開討論、原始出處和反例。交件要附原文連結、日期和未能核實的地方。','Collect public signals, original sources and counterexamples. Include dates and flag unsupported claims.'],
-    agents:['一般對話的模式和開發工具不同。只計有明確回報的子代理。','Chat modes and coding tools differ. Count only reported subagents.']},
   {id:'build',name:'Grok Bot · Cursor',short:'Grok Bot',x:5.8,z:3.05,bot:4,tint:'#86afff',channels:['Grok Bot','Cursor / Grok Build'],
     job:['平行開發、除錯與測試','Parallel builds & debugging'],
     tip:['適合拆分互不干擾的改動、檢查差異及跑測試。Grok Bot 是助手，Cursor 是工作環境。','Split independent changes, inspect diffs and run tests. Grok Bot is an assistant, Cursor is a work environment.'],
@@ -77,10 +73,11 @@ export function activityRows(s,team='',project='',now=Date.now()){
   return (s.activity||[]).filter(r=>(!team||r.team===team)&&(!project||r.project===project))
     .map(r=>({...r,current:activityFresh(r,now)})).sort((a,b)=>Number(b.current)-Number(a.current)||b.at.localeCompare(a.at));
 }
-export function pool(id,link){
-  if(id==='dot')return null;
-  return id==='build'&&link==='shared'?'grok':id;
+// Only active teams contribute quota. A legacy sharing flag cannot alias two products.
+export function pool(id){
+  return id!=='dot'&&has(TEAM,id)?id:null;
 }
+const currentTeam=row=>row?.team!=='grok';
 function state(value){valid(['work','idle','review','unknown'].includes(value));return value;}
 export function normalizeQuota(q){
   valid(object(q));
@@ -140,7 +137,9 @@ export function normalizeReport(raw,now=Date.now()){
 export function parseReport(text,now=Date.now()){
   valid(typeof text==='string'&&text.length<=MAX_REPORT_BYTES);
   const x=JSON.parse(text);valid(x?.format===FORMAT&&Array.isArray(x.reports)&&x.reports.length>0&&x.reports.length<=150);
-  return x.reports.map(r=>normalizeReport(r,now));
+  const rows=x.reports.filter(currentTeam);
+  if(!rows.length)throw Error('retired');
+  return rows.map(r=>normalizeReport(r,now));
 }
 export function applyReports(s,rows,source='file',now=Date.now()){
   const received=rows.map(r=>normalizeReport(r,now));
@@ -182,15 +181,14 @@ export function transferRows(s,filter=''){
     if(k)rows.push({team,at:k.at,skills:k.names,skillScope:k.scope});
     if(q)rows.push({team,at:q.at,quota:q.main,secondary:q.secondary});
   }
-  for(const r of s.rosters)if(!filter||r.project===filter)rows.push({team:r.team,at:r.at,project:r.project,lead:r.lead,workers:r.workers,scope:r.scope,slots:r.slots,rosterDevice:r.rosterDevice});
-  for(const r of s.activity||[])if(!filter||r.project===filter)rows.push({team:r.team,at:r.at,project:r.project,activity:r.activity});
+  for(const r of s.rosters)if(has(TEAM,r.team)&&(!filter||r.project===filter))rows.push({team:r.team,at:r.at,project:r.project,lead:r.lead,workers:r.workers,scope:r.scope,slots:r.slots,rosterDevice:r.rosterDevice});
+  for(const r of s.activity||[])if(has(TEAM,r.team)&&(!filter||r.project===filter))rows.push({team:r.team,at:r.at,project:r.project,activity:r.activity});
   return rows;
 }
 export function usage(s,id,now=Date.now()){
-  const key=pool(id,s.link);if(!key)return null;
-  const sources=TEAMS.filter(t=>pool(t.id,s.link)===key&&s.quotas[t.id]).map(t=>({from:t.id,...s.quotas[t.id]})).sort((a,b)=>b.at.localeCompare(a.at));
-  if(!sources.length)return null;
-  const r=sources[0];
+  const key=pool(id);
+  if(!key||!s.quotas[key])return null;
+  const r={from:key,...s.quotas[key]};
   const describe=q=>q?{...q,expired:!!q.reset&&Date.parse(q.reset)<=now,left:Math.round((100-q.usedPct)*100)/100}:null;
   return {...r,...describe(r.main),secondary:describe(r.secondary)};
 }
@@ -297,16 +295,27 @@ export function restore(s,now=Date.now()){
     if(q)rows.push([q.source,{team,at:q.at,quota:q.main,secondary:q.secondary}]);
   }
   valid(Array.isArray(s.rosters)&&s.rosters.length<=250&&Array.isArray(s.tasks)&&s.tasks.length<=300&&Array.isArray(s.checks)&&s.checks.length<=500);
-  for(const r of s.rosters)rows.push([r.source,{team:r.team,at:r.at,project:r.project,lead:r.lead,workers:r.workers,scope:r.scope,slots:r.slots,rosterDevice:r.rosterDevice}]);
+  for(const r of s.rosters.filter(currentTeam))rows.push([r.source,{team:r.team,at:r.at,project:r.project,lead:r.lead,workers:r.workers,scope:r.scope,slots:r.slots,rosterDevice:r.rosterDevice}]);
   valid(s.activity===undefined||Array.isArray(s.activity)&&s.activity.length<=150);
-  for(const r of s.activity||[])rows.push([r.source,{team:r.team,at:r.at,project:r.project,activity:r.activity}]);
+  for(const r of (s.activity||[]).filter(currentTeam))rows.push([r.source,{team:r.team,at:r.at,project:r.project,activity:r.activity}]);
   let result=blank();
   for(const source of ['file','manual','device']){
     const feed=rows.filter(x=>x[0]===source).map(x=>x[1]);
     if(feed.length)result=applyReports(result,feed,source,now).next;
   }
   valid(rows.every(x=>['file','manual','device'].includes(x[0])));
-  result.link=s.link;result.tasks=s.tasks.map(t=>task(t,now));result.checks=s.checks.map(c=>check(c,now));
+  result.tasks=s.tasks.filter(currentTeam).map(t=>task(t,now));
+  result.checks=s.checks.filter(currentTeam).map(c=>check(c,now));
+  // Preserve old entries only in the encrypted local workspace. They are never re-imported,
+  // rendered, assigned, counted or included when sharing an active team report.
+  const archived=object(s.archivedGrok)?structuredClone(s.archivedGrok):{};
+  for(const key of ['plans','skills','quotas'])if(s[key]?.grok)archived[key]=structuredClone(s[key].grok);
+  for(const key of ['rosters','activity','tasks','checks']){
+    const retired=(s[key]||[]).filter(row=>row?.team==='grok');
+    if(retired.length)archived[key]=structuredClone(retired);
+  }
+  if(s.link!=='unknown')archived.link=s.link;
+  if(Object.keys(archived).length)result.archivedGrok=archived;
   return result;
 }
 
@@ -319,17 +328,15 @@ export function sample(en=false,now=Date.now()){
   const rows=[
     {team:'openai',project:p,lead:'work',workers:people([['A1','無障礙測試','Accessibility'],['A2','資料清理','Data cleaning'],['A3','地圖組件','Map view']]),quota:{usedPct:32,reset,minutes:10080},skills:['documents','review','spreadsheets']},
     {team:'dot',project:q,lead:'idle',workers:[],skills:['calendar','drive']},
-    {team:'grok',project:p,lead:'work',workers:people([['G1','查證取材','Evidence']]),quota:{usedPct:55,reset,minutes:10080}},
     {team:'build',project:p,lead:'work',workers:people([['B1','流動版','Mobile UI'],['B2','網頁測試','Browser tests']])},
     {team:'muse',project:q,lead:'review',workers:[],quota:{used:4,limit:10,unit:tr('次','uses'),reset}}
   ].map(r=>({at,...r}));
-  const s=applyReports(blank(),rows,'sample',now).next;s.link='shared';
+  const s=applyReports(blank(),rows,'sample',now).next;
   s.tasks=[
     ['muse',q,'review',tr('選擇訪談封面主色','Choose a cover palette'),tr('暖橙配墨綠，已備三款封面草圖。','Three cover studies in tangerine and pine.')],
     ['openai',p,'work',tr('核對沿海步道的無障礙設施','Verify accessible routes on the waterfront')],
-    ['build',p,'work',tr('修正手機地圖的縮放手勢','Fix pinch-to-zoom on mobile')],
-    ['grok',p,'work',tr('比對兩份渡輪時間表','Cross-check two ferry schedules')]
+    ['build',p,'work',tr('修正手機地圖的縮放手勢','Fix pinch-to-zoom on mobile')]
   ].map(([team,project,stage,brief,result],i)=>task({team,project,stage,brief,result,channel:TEAM[team].channels.at(-1),at,id:'demo-'+i},now));
-  s.checks=['openai','grok','openai','grok'].map((team,i)=>({team,at,benchmark:tr('逐條核對 10 個出處','Check ten source citations'),passed:[9,10,10,8][i],total:10,accepted:i!==3,minutes:[5,6,7,6][i],note:''}));
+  s.checks=['openai','dot','openai','dot'].map((team,i)=>({team,at,benchmark:tr('逐條核對 10 個出處','Check ten source citations'),passed:[9,10,10,8][i],total:10,accepted:i!==3,minutes:[5,6,7,6][i],note:''}));
   return s;
 }

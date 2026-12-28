@@ -1,5 +1,5 @@
-import {PIN,SOURCE,LEADS,MEDIA,STYLE_NAMES,loadPack,unpack,query,promptFor} from './model.js?v=art1';
-import {libraryStore} from './private.js?v=art1';
+import {PIN,SOURCE,LEADS,MEDIA,STYLE_NAMES,loadPack,unpack,query,promptFor} from './model.js?v=28team4';
+import {libraryStore} from './private.js?v=28team4';
 const pageSize=32;
 const blank=()=>({tab:'all',category:-1,media:-1,q:'',sort:'featured'});
 const fmt=n=>n.toLocaleString('en-US');
