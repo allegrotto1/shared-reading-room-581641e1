@@ -12,7 +12,7 @@ const resetDate=(value,en)=>new Intl.DateTimeFormat(en?'en-GB':'zh-HK',{year:'nu
 export async function mount(el,scoped,view,hooks){
   const root=el.attachShadow({mode:'open'});
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=28chat',import.meta.url);
+  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=28review',import.meta.url);
   const loaded=new Promise((yes,no)=>{sheet.onload=yes;sheet.onerror=no;});
   root.append(sheet);
   const [vault]=await Promise.all([createVault(scoped),loaded]);
@@ -42,7 +42,7 @@ class Office {
     this.pick=pair=>pair[Number(this.view.english)];
     this.when=at=>fmt(at,this.view.english);
     const shell=document.createElement('div');shell.className='shell';
-    shell.innerHTML='<div id="bar"></div><div id="notice" role="status" hidden></div><div id="pulse"></div><div id="codexStations"></div><div class="layout"><div class="scene" id="scene"><div id="metrics"></div><div id="viewport" class="viewport"><canvas aria-hidden="true"></canvas><div id="labels"></div><div id="fallback" hidden></div></div><div id="controls"></div></div><aside id="side"></aside></div><div id="starter" hidden></div><div id="tabs"></div><section id="board"></section><div id="foot"></div><div id="toast" role="status" hidden></div><dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div><div id="alert" role="alert" hidden></div></dialog><input id="file" type="file" accept=".json,application/json" hidden>';
+    shell.innerHTML='<div id="bar"></div><div id="notice" role="status" hidden></div><div data-inbox="home" aria-live="polite" hidden></div><div id="pulse"></div><div id="codexStations"></div><div class="layout"><div class="scene" id="scene"><div id="metrics"></div><div id="viewport" class="viewport"><canvas aria-hidden="true"></canvas><div id="labels"></div><div id="fallback" hidden></div></div><div id="controls"></div></div><aside id="side"></aside></div><div id="starter" hidden></div><div id="tabs"></div><section id="board"></section><div id="foot"></div><div id="toast" role="status" hidden></div><dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div><div id="alert" role="alert" hidden></div></dialog><input id="file" type="file" accept=".json,application/json" hidden>';
     root.append(shell);const $=this.$;
     this.dialog=$('modal');
     this.signal=hooks.signal;
@@ -79,7 +79,7 @@ class Office {
     on(document,'fullscreenchange',()=>this.controls());
     on(document,'visibilitychange',()=>{if(!document.hidden){this.refresh();this.readLive();}});
     this.clock=setInterval(()=>{if(!document.hidden)this.refresh();},30000);
-    this.renderLabels();this.render(true);this.loadStage();
+    this.renderLabels();this.render(true);this.loadStage();this.readInbox();
   }
   get data(){return this.mode==='demo'?this.demo:this.state;}
   get en(){return this.view.english;}
@@ -126,6 +126,7 @@ class Office {
     this.toastClock=setTimeout(()=>x.hidden=true,4900);
   }
   notice(){
+    this.paintInbox();
     const n=this.$('notice'),tr=this.tr;n.hidden=!(this.warning||this.demoing||this.watching);
     n.textContent=this.warning?tr('儲存空間不可用或另一個分頁已有更新。為保留原有資料，請備份再重新載入。','Storage is unavailable or another tab changed this workspace. Back up and reload before editing.'):
       this.demoing?tr('示範模式 · 所有員工、用量及項目均屬模擬。離開示範後會清除。','Demo only · Simulated staff, usage and projects are cleared on exit.'):
@@ -139,6 +140,55 @@ class Office {
   refresh(){
     if(this.closed)return;
     this.metrics();if(!this.called)this.side();this.sync();if(this.tab==='quota')this.bottom();
+  }
+  // A single signed-in download can offer a snapshot. Only the normal preview can commit it.
+  async readInbox(){
+    if(this.closed||this.warning||this.demoing||this.readingInbox)return;
+    this.readingInbox=true;this.paintInbox();
+    try{
+      const res=await fetch(new URL('./inbox.dat',import.meta.url),{
+        cache:'no-store',credentials:'omit',redirect:'error',mode:'same-origin',signal:this.signal
+      });
+      if(!res.ok||Number(res.headers.get('content-length'))>16384)throw Error('unavailable');
+      const code=(await res.text()).trim();
+      if(code.length>16384)throw Error('size');
+      const rows=await this.vault.receive(code);
+      const allowed=['team','at','project','lead','workers','scope','rosterDevice'];
+      if(rows.length!==1||Object.keys(rows[0]).some(k=>!allowed.includes(k))||
+        !rows[0].lead||!rows[0].scope||!rows[0].rosterDevice||rows[0].workers!=null)throw Error('scope');
+      if(this.closed||this.signal.aborted)return;
+      this.incoming=rows;this.inboxError=false;
+    }catch{
+      if(this.closed||this.signal.aborted)return;
+      this.inboxError=true;
+    }finally{
+      this.readingInbox=false;
+      if(!this.closed&&!this.signal.aborted)this.paintInbox();
+    }
+  }
+  paintInbox(){
+    if(this.closed)return;
+    const tr=this.tr,rows=this.incoming,available=rows&&!this.demoing&&!this.warning;
+    let fresh=false,full=false;
+    if(available){
+      try{fresh=applyReports(this.state,rows,'file').changed===1;}catch{full=true;}
+    }
+    for(const el of this.root.querySelectorAll('[data-inbox]')){
+      let html='';
+      if(full){
+        html='<small>'+tr('本機名單已滿，待核對回報未匯入。','This device has no space for another report.')+'</small>';
+      }else if(available&&(fresh||el.dataset.inbox==='panel')){
+        const r=rows[0];
+        const state=fresh?tr('待核對回報','Review pending'):tr('已收錄或有較新回報','Saved or superseded');
+        html='<div class="receipt">'+icon('lock',18)+'<div><strong>'+state+' · '+h(TEAM[r.team].name)+'</strong>'+
+          '<small>'+h(r.project)+' · '+this.when(r.at)+' HKT · '+tr('單次紀錄','Snapshot')+'</small></div>'+
+          btn('inbox',fresh?tr('核對回報','Review report'):tr('查看紀錄','View report'),'right',fresh?'primary':'quiet')+'</div>';
+      }else if(!this.demoing&&!this.warning&&el.dataset.inbox==='panel'&&(this.readingInbox||this.inboxError)){
+        html=this.readingInbox?'<small>'+tr('正在讀取加密回報…','Checking encrypted report…')+'</small>':
+          '<div class="actions"><small>'+tr('暫時未能讀取加密回報，已保留本機紀錄。','Report unavailable. Local records are unchanged.')+'</small>'+btn('readInbox',tr('重試','Try again'),'reset','quiet')+'</div>';
+      }
+      el.innerHTML=html;el.hidden=!html;
+    }
   }
   starter(){
     const tr=this.tr,slot=this.$('starter'),s=this.data;
@@ -207,7 +257,7 @@ class Office {
       const total=r.count===null||(r.count===0&&r.partial)?'—':r.count+(r.partial?'+':'');
       el.dataset.status=id===this.called?'called':r.status;
       el.innerHTML='<i></i>'+TEAM[id].short+' <b>'+total+'</b>';
-      el.title=TEAM[id].name+' · '+this.pick(STATUS[r.status])+' · '+tr('子代理 ','Subagents ')+total;
+      el.title=TEAM[id].name+' · '+this.statusText(r.status,r.at)+' · '+tr('子代理 ','Subagents ')+total;
       el.setAttribute('aria-label',tr('召集 ','Call ')+el.title);
       el.classList.toggle('selected',id===this.called);
     }
@@ -230,7 +280,7 @@ class Office {
     const $=this.$,tr=this.tr;
     $('labels').hidden=true;$('viewport').querySelector('canvas').hidden=true;
     $('fallback').hidden=false;
-    $('fallback').innerHTML=this.rows.map(r=>'<button data-do="call" data-id="'+r.id+'">'+portrait(TEAM[r.id])+'<strong>'+TEAM[r.id].short+'</strong><small>'+this.pick(STATUS[this.called===r.id?'called':r.status])+' · '+(r.count??'—')+' '+tr('助手','agents')+'</small></button>').join('')+'<div>'+tr('休息室','Lounge')+'<small>'+tr('平面檢視','Floor plan')+'</small></div>';
+    $('fallback').innerHTML=this.rows.map(r=>'<button data-do="call" data-id="'+r.id+'">'+portrait(TEAM[r.id])+'<strong>'+TEAM[r.id].short+'</strong><small>'+this.statusText(this.called===r.id?'called':r.status,r.at)+' · '+(r.count??'—')+' '+tr('助手','agents')+'</small></button>').join('')+'<div>'+tr('休息室','Lounge')+'<small>'+tr('平面檢視','Floor plan')+'</small></div>';
   }
   controls(){
     const tr=this.tr,p=this.stage?.paused;
@@ -238,8 +288,11 @@ class Office {
      (this.noGL?'':'<div class="tools">'+btn('wing','Codex','','wingFocus')+ibtn('pause',p?tr('播放動畫','Play animation'):tr('暫停動畫','Pause animation'),p?'play':'pause')+ibtn('rotate',tr('旋轉視角','Rotate'),'rotate')+ibtn('minus',tr('縮小','Zoom out'),'minus')+ibtn('plus',tr('放大','Zoom in'),'plus')+ibtn('home',tr('重設視角','Reset view'),'reset')+(document.fullscreenEnabled?ibtn('full',document.fullscreenElement?tr('離開全螢幕','Exit full screen'):tr('全螢幕','Full screen'),'expand'):'')+'</div>');
   }
 
+  statusText(status,reported=false){
+    return reported&&status==='unknown'?this.tr('狀態待核','Unconfirmed'):this.pick(STATUS[status]);
+  }
   workBadge(row){
-    const name=this.pick(STATUS[row.status]);
+    const name=this.statusText(row.status,row.at);
     const detail=row.status==='work'&&row.runningCount!==null?' · '+row.runningCount+(row.incomplete?'+':'')+this.tr(' 項',''):'';
     return '<span class="state '+row.status+'"><i></i>'+h(name+detail)+'</span>';
   }
@@ -357,7 +410,7 @@ class Office {
     this.textModal(tr('加密回報','Encrypted reports'),code,
      tr('複製以下加密回報，喺另一部裝置登入同一個 Studio，打開「回報與連接」貼上，再核對。呢份係當次紀錄，冇持續連線。','Copy the encrypted snapshot. Sign in to the same Studio on the other device and paste it into Reports & data for review. This is a one-time transfer.'));
   }
-  badge(status){return '<span class="state '+status+'"><i></i>'+this.pick(STATUS[status])+'</span>';}
+  badge(status,reported=false){return '<span class="state '+status+'"><i></i>'+this.statusText(status,reported)+'</span>';}
   meter(q){return '<span class="meter'+(!q||q.expired?' empty':'')+'"><i style="width:'+(q&&!q.expired?q.left:0)+'%"></i></span>';}
   balance(id){
     const tr=this.tr,q=usage(this.data,id);
@@ -470,7 +523,7 @@ class Office {
       const stale=row.source!=='sample'&&Date.now()-Date.parse(row.at)>(id==='openai'&&has(MACHINES,String(row.rosterDevice||'').toLowerCase())?180000:FRESH);
       const list=(row.workers||[]).map(w=>'<li class="person '+(w.id===worker?'emphasis':'')+'"><div><strong>'+h(w.label)+'</strong> <small>'+h(w.role)+'</small></div>'+this.badge(w.state)+'</li>').join('');
       const number=row.workers?.length;
-      return '<section class="panel"><div class="row"><strong>'+h(row.project)+'</strong>'+this.badge(stale?'old':row.lead)+'</div><small>'+this.when(row.at)+' HKT · '+this.source(row.source)+(row.rosterDevice?' · '+h(row.rosterDevice):'')+(row.scope?' · '+h(row.scope):'')+'</small>'+
+      return '<section class="panel"><div class="row"><strong>'+h(row.project)+'</strong>'+this.badge(stale?'old':row.lead,true)+'</div><small>'+this.when(row.at)+' HKT · '+this.source(row.source)+(row.rosterDevice?' · '+h(row.rosterDevice):'')+(row.scope?' · '+h(row.scope):'')+'</small>'+
         '<p>'+tr('子代理 ','Subagents ')+(number??tr('未回報','unknown'))+(row.slots?tr(' · 此工作階段共 ',' · Session capacity ')+row.slots+tr(' 席（連組長）',' including lead'):'')+'</p>'+
         (list?'<ul class="people">'+list+'</ul>':'')+
         (stale?'<small>'+tr('回報已過時，人數未計入現況。','This report has expired and is excluded from current counts.')+'</small>':'')+
@@ -528,13 +581,14 @@ class Office {
   dataPanel(){
     const tr=this.tr;
     if(this.demoing){this.modal(tr('示範模式','Demo'),'<p>'+tr('示範不會連接真實帳戶或改動你的資料。','Demo mode is separate from your real data.')+'</p>'+btn('demo',tr('返回我的辦公室','Exit demo'),'back','primary'));return;}
-    this.modal(tr('回報與連接','Reports & data'),'<p>'+tr('每部裝置各自儲存。登入唔會自動讀取其他電腦嘅工作。你可以匯入回報或直接登記手機見到嘅狀態。','Each browser keeps its own records. Import a report or record what you see on another device.')+'</p>'+
+    this.modal(tr('回報與連接','Reports & data'),'<div data-inbox="panel" aria-live="polite" hidden></div><p>'+tr('每部裝置各自儲存。登入唔會自動讀取其他電腦嘅工作。你可以匯入回報或直接登記手機見到嘅狀態。','Each browser keeps its own records. Import a report or record what you see on another device.')+'</p>'+
       '<div class="actions">'+btn('file',tr('匯入回報','Import report'),'upload','primary')+btn('quick',tr('記錄工作','Log work'),'plus','quiet')+btn('manual',tr('手動更新','Enter manually'),'edit','quiet','openai')+btn('link',tr('Grok 共用設定','Grok sharing'),'','quiet')+'</div>'+
       (this.watching?'<section class="panel"><p>'+tr('已連接本機回報。關閉此頁或登出即停止。','Reading the local file until close or sign-out.')+'</p>'+btn('unwatch',tr('停止讀取','Disconnect'),'close','quiet')+'</section>':
         window.showOpenFilePicker?'<section class="panel"><h3>'+tr('電腦上嘅 Codex','Local Codex')+'</h3><p>'+tr('啟動 Mac 或 Windows 讀取器後，揀佢產生的 JSON。此頁在前台時每 20 秒檢查檔案有冇更新。','Start the Mac or Windows reader, then select its JSON. This tab checks for file changes every 20 seconds while visible.')+'</p>'+btn('watch',tr('連接本機檔案','Watch local file'),'data','quiet')+'</section>':'')+
       '<details><summary>'+tr('向其他 AI 索取回報','Ask another AI for a report')+'</summary><div class="actions">'+TEAMS.map(t=>btn('request',t.short,'copy','quiet',t.id)).join('')+'</div></details>'+
       '<h3>'+tr('跨裝置回報','Move reports')+'</h3><p class="hint">'+tr('用同一個 Studio 帳戶喺另一部裝置貼上加密回報。只合併較新嘅裝置狀態、人手、額度、計劃同技能。唔包括交接卡或對話。','Paste an encrypted report in another browser signed in to the same Studio. Only newer device, roster, quota, plan and skill records merge. Tasks and conversations stay here.')+'</p><div class="actions">'+btn('shareReports',tr('產生加密回報','Prepare encrypted report'),'lock','quiet')+'</div><form data-form="paste"><label>'+tr('貼上加密回報或 JSON','Paste encrypted report or JSON')+'<textarea name="json" rows="3" maxlength="750000" required placeholder=\'{"format":"studio-teams/1","reports":[…]}\'></textarea></label><button type="submit" class="quiet">'+tr('預覽匯入','Preview import')+'</button></form>'+
       '<h3>'+tr('私人備份','Private backup')+'</h3><p class="hint">'+tr('用同一個 Studio 登入先可以還原。在其他裝置匯入時會先問你是否取代本機資料。','Restore with the same Studio access. You will be asked before local data is replaced.')+'</p><div class="actions">'+btn('backup',tr('匯出加密備份','Encrypted backup'),'download','quiet')+btn('restore',tr('還原備份','Restore'),'upload','quiet')+'</div>');
+    this.paintInbox();
   }
 
   preview(rows,handle=null){
@@ -542,10 +596,11 @@ class Office {
     const changes=applyReports(this.state,rows,'file').changed;
     const items=rows.map(r=>'<div class="panel"><b>'+TEAM[r.team].name+'</b> <small>'+this.when(r.at)+' HKT</small><p>'+[
       r.project&&h(r.project),r.plan&&h(r.plan),r.quota&&tr('已用 ','Used ')+round(r.quota.usedPct)+'%',r.skills&&(r.skillScope?h(r.skillScope)+' ':'')+tr('技能 ','Skills ')+r.skills.length,
-      r.activity&&h(this.activityLine(r)),!r.activity&&r.rosterDevice&&h(r.rosterDevice),r.lead&&(Date.now()-Date.parse(r.at)>FRESH?tr('舊回報','Old report'):this.pick(STATUS[r.lead])),r.workers&&tr('子代理 ','Subagents ')+r.workers.length,r.check&&h(r.check.benchmark)+' '+r.check.passed+'/'+r.check.total
-    ].filter(Boolean).join(' · ')+'</p></div>').join('');
+      r.activity&&h(this.activityLine(r)),!r.activity&&r.rosterDevice&&h(r.rosterDevice),r.lead&&(Date.now()-Date.parse(r.at)>FRESH?tr('舊回報','Old report'):this.statusText(r.lead,true)),r.workers&&tr('子代理 ','Subagents ')+r.workers.length,r.check&&h(r.check.benchmark)+' '+r.check.passed+'/'+r.check.total
+    ].filter(Boolean).join(' · ')+'</p>'+(r.scope?'<p class="reportScope">'+h(r.scope)+'</p>':'')+'</div>').join('');
     this.pending={rows,handle};
     this.modal(tr('核對回報','Review report'),'<p>'+tr('只更新時間較新的欄位。請確認來源可靠。','Only newer fields will change. Verify the source.')+'</p>'+items+
+      (rows===this.incoming?'<p class="hint">'+tr('以上係團隊自行提交嘅單次回報。確認只會更新呢部裝置嘅 Office 紀錄，唔會啟動任務或將數據寫入研究庫。','This snapshot is self-reported by the team. Confirming updates Office on this device only. Tasks and research records stay unchanged.')+'</p>':'')+
       (handle?'<p>'+tr('確認後只會由此檔案更新 Codex 用量、技能、裝置狀態同本機人手。','After confirmation this file can update Codex usage, skills, device activity and local rosters.')+'</p>':'')+
       '<div class="actions">'+(changes||handle?btn('apply',tr('確認匯入','Confirm import')+' · '+changes,'check','primary'):'<span>'+tr('沒有較新資料','No newer data')+'</span>')+btn('close',tr('取消','Cancel'),'','quiet')+'</div>');
   }
@@ -767,6 +822,8 @@ class Office {
       case 'quick':this.quick(id);return;
       case 'shareReports':await this.shareReports();return;
       case 'data':this.dataPanel();return;
+      case 'readInbox':await this.readInbox();return;
+      case 'inbox':if(!this.closed&&!this.warning&&!this.demoing&&this.incoming)this.preview(this.incoming);return;
       case 'link':this.linking();return;
       case 'tab':this.tab=id;this.bottom();this.root.querySelector('#tabs [data-id="'+id+'"]')?.focus({preventScroll:true});return;
       case 'demo':{
@@ -836,6 +893,6 @@ class Office {
   destroy(){
     this.closed=true;this.unwatch();clearInterval(this.clock);clearTimeout(this.toastClock);
     this.stage?.destroy();this.dialog.close();this.root.replaceChildren();
-    this.state=null;this.demo=null;this.pending=null;this.backup=null;this.drafts={};
+    this.incoming=null;this.state=null;this.demo=null;this.pending=null;this.backup=null;this.drafts={};
   }
 }
