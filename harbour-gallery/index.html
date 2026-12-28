@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';base-uri 'none';form-action 'none';connect-src 'self';img-src 'self' blob: data:;media-src blob:;style-src 'self' 'unsafe-inline';font-src 'self';script-src 'sha256-w+U1B0gCM9KHkJXWDfhuTPQAi1ZmxA3fn6P80wbJefY=' 'sha256-FDoNRG8cS8a6AGEJC2RxupNekOFYbsZqJbAOJbXQxW4='">
+<title>Sam’s Research Studio</title>
+<link rel="icon" href="../studio-ui/favicon.png">
+<style id="hold">body{margin:0;font:16px/1.5 system-ui;color:#123936;background:#f7f6f0}#pending{display:grid;align-content:center;justify-items:start;gap:16px;width:min(82vw,30rem);margin:auto;min-height:88svh}#pending p{margin:0}#pending strong{font-size:20px}#pending a{color:#105953}#pending button{background:#164d46;color:white;border:0;border-radius:8px;font:inherit;padding:8px 16px;cursor:pointer}#pending i{height:4px;width:100%;background:#e3e2d8;overflow:hidden}#pending i::before{content:"";display:block;height:100%;background:#268173;animation:loading 1.4s cubic-bezier(.22,1,.36,1) infinite;transform-origin:left}@keyframes loading{from{transform:scaleX(.01)}to{transform:scaleX(1)}}@media(prefers-reduced-motion:reduce){#pending i::before{animation:none}}</style>
+</head>
+<body>
+<main id="pending"><strong>Sam’s Research Studio</strong><p id="progress" role="status">正在開啟作品…</p><i></i><noscript>請開啟 JavaScript。 Enable JavaScript to view this collection.</noscript><button id="reload" hidden>重試</button><a id="exit" href="../">返回 Studio</a></main>
+<script id="access">(async function(){
+'use strict';
+const dir=new URL('./',location.href),home=new URL('../',dir),session='studio-session:'+home.pathname,slot='studio-project:'+dir.pathname;
+const get=k=>{try{return sessionStorage.getItem(k)}catch{return null}};
+const set=(k,v)=>{try{if(v)sessionStorage.setItem(k,v);else sessionStorage.removeItem(k)}catch{}};
+const lock=session+':locked',select=new URL(location.href).searchParams.get('person');
+const flag=new URLSearchParams(location.hash.slice(1)).get('play'),parentKey=get(session),token=flag||(!parentKey&&!get(lock)&&get(slot));
+const request=new URL(home);request.searchParams.set('project','harbour-gallery');
+if(/^(0?[1-9]|1\d|20)$/.test(select||''))request.searchParams.set('person',select);
+const incoming=new URL(location.href).searchParams;
+for(const [name,valid] of Object.entries({light:/^night$/,shot:/^(?:full|half|face|clip)$/,angle:/^(?:0|45|90|135|180|225|270|315)$/,compare:/^1$/})){
+ const v=incoming.get(name);if(v&&valid.test(v))request.searchParams.set(name,v);
+}
+if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+const en=(()=>{try{return localStorage.getItem('research_studio_language_v1')==='en'}catch{return false}})();
+const el=id=>document.getElementById(id);
+if(en){document.documentElement.lang='en';el('progress').textContent='Opening the collection…';el('exit').textContent='Back to Studio';el('reload').textContent='Try again'}
+if(!parentKey&&!token){location.replace(request);return}
+const watch=()=>{
+ const permitted=(parentKey&&get(session)===parentKey)||(token&&!get(lock)&&get(slot)===token);
+ if(!permitted){document.body.replaceChildren();location.replace(home);return false}
+ return true;
+};
+let hasAccess=false;
+addEventListener('pagehide',()=>{document.documentElement.style.visibility='hidden'});
+addEventListener('pageshow',e=>{
+ if(e.persisted&&(!hasAccess||!watch())){location.reload();return}
+ document.documentElement.style.visibility='';
+});
+const bytes=t=>Uint8Array.from(atob(t.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+const charset=new TextEncoder();
+try{
+ const key=token?await crypto.subtle.importKey('raw',bytes(token),'AES-GCM',false,['decrypt']):await crypto.subtle.deriveKey(
+ {name:'HKDF',hash:'SHA-256',salt:charset.encode('HK Research Studio / project access / 2026'),info:charset.encode('shared-reading-room-581641e1/harbour-gallery/v1')},
+ await crypto.subtle.importKey('raw',bytes(parentKey),'HKDF',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
+ async function read(id,fn){
+  if(!/^[a-f0-9]{28}\.bin$/.test(fn))throw Error();
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),30000);
+  try{
+   const r=await fetch(new URL('m/'+fn,dir),{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!r.ok)throw Error();
+   const packet=new Uint8Array(await r.arrayBuffer());
+   const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:packet.slice(0,12),additionalData:charset.encode('harbour-gallery/v1/'+id)},key,packet.slice(12));
+   return new Uint8Array(raw);
+  }finally{clearTimeout(timer)}
+ }
+ const entry=await read('gallery','2ff84e3b42dd78164900d3201378.bin');
+ const pack=await new Response(new Blob([entry]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ if(flag)set(slot,flag);
+ hasAccess=true;
+ if(!flag&&!watch())return;
+ const covers=new Map(),loading=new Map(),protectedIDs=new Set(['day','night']);
+ function trim(except){
+  if(covers.size<=17)return;
+  const active=new Set([...document.querySelectorAll('img,video')].map(n=>n.src));
+  for(const [k,items] of covers){
+   if(k===except||protectedIDs.has(k)||items.some(t=>active.has(t)))continue;
+   for(const url of items)URL.revokeObjectURL(url);
+   covers.delete(k);if(covers.size<=15)break;
+  }
+ }
+ async function fetchGroup(id){
+  if(covers.has(id)){
+   const items=covers.get(id);
+   covers.delete(id);covers.set(id,items);
+   return items;
+  }
+  if(loading.has(id))return loading.get(id);
+  const job=(async()=>{
+   const [fn,sizes,kind]=pack.manifest[id],raw=await read(id,fn);
+   if(sizes.reduce((x,y)=>x+y,0)!==raw.length)throw Error();
+   let j=0;
+   const items=sizes.map(count=>URL.createObjectURL(new Blob([raw.subarray(j,j+=count)],{type:kind==='v'?'video/mp4':'image/webp'})));
+   covers.set(id,items);trim(id);
+   return items;
+  })();
+  loading.set(id,job);
+  try{return await job}finally{loading.delete(id)}
+ }
+ const style=document.createElement('style');
+ style.textContent=pack.style;document.head.append(style);
+ const shell=document.createElement('template');shell.innerHTML=pack.html;
+ const code=document.createElement('script');code.textContent=pack.code;document.head.append(code);
+ if(typeof window.mountHarbour!=='function')throw Error();
+ const mount=window.mountHarbour;
+ delete window.mountHarbour;
+ document.body.replaceChildren(shell.content);
+ code.remove();el('hold').remove();
+ mount({cast:pack.cast,assets:fetchGroup,english:en});
+}catch(e){
+ if(token)set(slot,null);
+ const p=el('progress');
+ if(p){
+  p.textContent=en?'The project did not open. Try again or return to Studio to sign in.':'未能開啟作品。請重試，或返回 Studio 登入。';
+  el('pending').querySelector('i').hidden=true;
+  el('reload').hidden=false;el('reload').onclick=()=>location.reload();
+ }else{
+  const a=document.createElement('a');a.href=home;a.textContent=en?'Back to Studio':'返回 Studio';
+  document.body.replaceChildren(a);
+ }
+}
+})();</script>
+</body>
+</html>
