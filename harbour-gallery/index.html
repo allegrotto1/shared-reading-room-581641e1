@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';base-uri 'none';form-action 'none';connect-src 'self';img-src 'self' blob: data:;media-src blob:;style-src 'self' 'unsafe-inline';font-src 'self';script-src 'sha256-w+U1B0gCM9KHkJXWDfhuTPQAi1ZmxA3fn6P80wbJefY=' 'sha256-FDoNRG8cS8a6AGEJC2RxupNekOFYbsZqJbAOJbXQxW4='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';base-uri 'none';form-action 'none';connect-src 'self';img-src 'self' blob: data:;media-src blob:;style-src 'self' 'unsafe-inline';font-src 'self';script-src 'sha256-iSRY7Wg/rlffvnlo4WIg+BrszKxvQ+vKD7UpFEf2g3s=' 'sha256-1HNZ2pkBHxblCXaNHyN44L7UC8a9BUe4lxQcqgkRvgw='">
 <title>Sam’s Research Studio</title>
 <link rel="icon" href="../studio-ui/favicon.png">
 <style id="hold">body{margin:0;font:16px/1.5 system-ui;color:#123936;background:#f7f6f0}#pending{display:grid;align-content:center;justify-items:start;gap:16px;width:min(82vw,30rem);margin:auto;min-height:88svh}#pending p{margin:0}#pending strong{font-size:20px}#pending a{color:#105953}#pending button{background:#164d46;color:white;border:0;border-radius:8px;font:inherit;padding:8px 16px;cursor:pointer}#pending i{height:4px;width:100%;background:#e3e2d8;overflow:hidden}#pending i::before{content:"";display:block;height:100%;background:#268173;animation:loading 1.4s cubic-bezier(.22,1,.36,1) infinite;transform-origin:left}@keyframes loading{from{transform:scaleX(.01)}to{transform:scaleX(1)}}@media(prefers-reduced-motion:reduce){#pending i::before{animation:none}}</style>
@@ -58,7 +58,7 @@ try{
    return new Uint8Array(raw);
   }finally{clearTimeout(timer)}
  }
- const entry=await read('gallery','2ff84e3b42dd78164900d3201378.bin');
+ const entry=await read('gallery','05fbeafd02977708513d6b89311a.bin');
  const pack=await new Response(new Blob([entry]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
  if(flag)set(slot,flag);
  hasAccess=true;
