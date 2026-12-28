@@ -195,12 +195,43 @@ export function usage(s,id,now=Date.now()){
   return {...r,...describe(r.main),secondary:describe(r.secondary)};
 }
 export function projects(s){return [...new Set([...s.tasks,...s.rosters,...(s.activity||[])].map(x=>x.project))];}
+export const MACHINES={msi:'MSI',mac:'Mac',lab:'Lab'};
+const machineOf=value=>{
+  const id=String(value||'').trim().normalize('NFKC').toLowerCase();
+  return has(MACHINES,id)?id:'';
+};
+const rosterFresh=(r,now)=>r.source==='sample'||now-Date.parse(r.at)<=(r.team==='openai'&&machineOf(r.rosterDevice)?LIVE_WINDOW:FRESH);
+export function codexDevices(s,filter='',now=Date.now()){
+  const rows=activityRows(s,'openai',filter,now).filter(r=>r.activity.channel==='Codex');
+  const named=s.rosters.filter(r=>r.team==='openai'&&(!filter||filter===r.project));
+  return Object.entries(MACHINES).map(([device,title])=>{
+    const data=rows.filter(r=>machineOf(r.activity.device)===device);
+    const active=data.filter(r=>r.current);
+    const history=named.filter(r=>machineOf(r.rosterDevice)===device).sort((a,b)=>b.at.localeCompare(a.at));
+    const lists=history.filter(r=>rosterFresh(r,now)&&r.workers!==null);
+    const members=new Map();
+    for(const r of lists)for(const w of r.workers)if(!members.has(w.id))members.set(w.id,{...w,project:r.project});
+    const working=active.filter(r=>r.activity.state==='work');
+    const counts=working.filter(r=>r.activity.running!=null);
+    const incomplete=counts.length<working.length||working.some(r=>r.activity.partial);
+    const running=counts.length?counts.reduce((v,r)=>v+r.activity.running,0):null;
+    const reported=k=>active.some(r=>r.activity.state===k)||lists.some(r=>r.lead===k);
+    const state=reported('work')||[...members.values()].some(w=>w.state==='work')?'work'
+      :reported('review')||[...members.values()].some(w=>w.state==='review')?'review'
+      :reported('recent')?'recent'
+      :reported('idle')&&active.every(r=>r.activity.state==='idle')&&active.length===data.length?'idle'
+      :!active.length&&!lists.length&&(data.length||history.length)?'old':'unknown';
+    const at=[data[0]?.at,history[0]?.at].filter(Boolean).sort().at(-1);
+    const partial=lists.length<history.length||active.some(r=>!lists.some(q=>q.project===r.project)||r.activity.partial);
+    return {device,title,at,state,history,data,running,incomplete,partial,count:lists.length?members.size:null,members:[...members.values()]};
+  });
+}
 export function summary(s,id,filter='',now=Date.now()){
   const all=s.rosters.filter(r=>r.team===id&&(!filter||r.project===filter)).sort((a,b)=>b.at.localeCompare(a.at));
-  const fresh=all.filter(r=>r.source==='sample'||now-Date.parse(r.at)<=FRESH);
+  const fresh=all.filter(r=>rosterFresh(r,now));
   const unique=new Map();
   for(const r of fresh.length?fresh:all)for(const w of r.workers||[]){
-    if(!unique.has(w.id))unique.set(w.id,{...w,project:r.project,at:r.at});
+    if(!unique.has(w.id))unique.set(w.id,{...w,project:r.project,at:r.at,device:id==='openai'?machineOf(r.rosterDevice):''});
   }
   const tasks=s.tasks.filter(j=>j.team===id&&(!filter||j.project===filter)&&!['approved','closed'].includes(j.stage));
   const running=tasks.some(j=>j.stage==='work'&&now-Date.parse(j.at)<=FRESH);
@@ -217,16 +248,18 @@ export function summary(s,id,filter='',now=Date.now()){
   const runningCount=totals.length?totals.reduce((sum,x)=>sum+x.activity.running,0):null;
   const incomplete=totals.length<workingSources.length||totals.some(x=>x.activity.partial);
   const staffState=k=>fresh.some(r=>r.lead===k);
-  const missing=devices.some(r=>!r.current||r.activity.state==='unknown');
+  const stations=id==='openai'?codexDevices(s,filter,now):[];
+  const tracked=stations.some(q=>q.at);
+  const missing=devices.some(r=>!r.current||r.activity.state==='unknown')||(tracked&&stations.some(q=>q.state==='unknown'||q.state==='old'));
   const stale=(!fresh.length&&all.length>0)||(!seen.length&&devices.length>0);
   const past=stale||tasks.some(j=>j.stage==='work');
   // A missing or expired source cannot direct a lead to the lounge.
-  const status=running||observed('work')||staffState('work')?'work'
+  const status=running||observed('work')||staffState('work')||stations.some(q=>q.state==='work')?'work'
     :tasks.some(j=>j.stage==='review')||observed('review')||staffState('review')?'review'
     :observed('recent')?'recent'
     :!missing&&(observed('idle')||staffState('idle'))?'idle'
     :past?'old':'unknown';
-  return {id,status,at,known,partial,working:known?working:null,count:known?members.length:null,stale,members,all,tasks,devices,runningCount,incomplete};
+  return {id,status,at,known,stations,partial:partial||Boolean(tracked&&known&&stations.some(q=>q.count==null||q.partial)),working:known?working:null,count:known?members.length:null,stale,members,all,tasks,devices,runningCount,incomplete};
 }
 export function scorecards(s){
   const groups=new Map();

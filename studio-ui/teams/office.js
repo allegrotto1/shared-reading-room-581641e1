@@ -1,4 +1,4 @@
-import {TEAM,TEAMS,STATUS,STAGES,FORMAT,FRESH,MAX_REPORT_BYTES,blank,applyReports,parseReport,sample,projects,summary,usage,task,scorecards,draftUrl,activityRows,activityFresh,transferRows} from './core.js?v=27a';
+import {TEAM,TEAMS,MACHINES,codexDevices,STATUS,STAGES,FORMAT,FRESH,MAX_REPORT_BYTES,blank,applyReports,parseReport,sample,projects,summary,usage,task,scorecards,draftUrl,activityRows,activityFresh,transferRows} from './core.js?v=28chat';
 import {createVault} from './vault.js?v=27a';
 import {esc as h,opt,btn,ibtn,icon,portrait} from './ui.js?v=27a';
 
@@ -12,7 +12,7 @@ const resetDate=(value,en)=>new Intl.DateTimeFormat(en?'en-GB':'zh-HK',{year:'nu
 export async function mount(el,scoped,view,hooks){
   const root=el.attachShadow({mode:'open'});
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=27a',import.meta.url);
+  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=28chat',import.meta.url);
   const loaded=new Promise((yes,no)=>{sheet.onload=yes;sheet.onerror=no;});
   root.append(sheet);
   const [vault]=await Promise.all([createVault(scoped),loaded]);
@@ -42,7 +42,7 @@ class Office {
     this.pick=pair=>pair[Number(this.view.english)];
     this.when=at=>fmt(at,this.view.english);
     const shell=document.createElement('div');shell.className='shell';
-    shell.innerHTML='<div id="bar"></div><div id="notice" role="status" hidden></div><div id="pulse"></div><div class="layout"><div class="scene" id="scene"><div id="metrics"></div><div id="viewport" class="viewport"><canvas aria-hidden="true"></canvas><div id="labels"></div><div id="fallback" hidden></div></div><div id="controls"></div></div><aside id="side"></aside></div><div id="starter" hidden></div><div id="tabs"></div><section id="board"></section><div id="foot"></div><div id="toast" role="status" hidden></div><dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div><div id="alert" role="alert" hidden></div></dialog><input id="file" type="file" accept=".json,application/json" hidden>';
+    shell.innerHTML='<div id="bar"></div><div id="notice" role="status" hidden></div><div id="pulse"></div><div id="codexStations"></div><div class="layout"><div class="scene" id="scene"><div id="metrics"></div><div id="viewport" class="viewport"><canvas aria-hidden="true"></canvas><div id="labels"></div><div id="fallback" hidden></div></div><div id="controls"></div></div><aside id="side"></aside></div><div id="starter" hidden></div><div id="tabs"></div><section id="board"></section><div id="foot"></div><div id="toast" role="status" hidden></div><dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div><div id="alert" role="alert" hidden></div></dialog><input id="file" type="file" accept=".json,application/json" hidden>';
     root.append(shell);const $=this.$;
     this.dialog=$('modal');
     this.signal=hooks.signal;
@@ -146,11 +146,45 @@ class Office {
     slot.innerHTML=slot.hidden?'':'<div>'+icon('info',18)+'<p>'+tr('可匯入 Studio-Start.json 或新回報。每部裝置要分開匯入。','Import Studio-Start.json or a new report on each device.')+'</p></div>'+btn('file',tr('匯入回報','Import report'),'upload','quiet');
   }
   renderLabels(){
-    this.$('labels').innerHTML=TEAMS.map(t=>'<button type="button" data-room="'+t.id+'" data-do="call" data-id="'+t.id+'" style="--tone:'+t.tint+'"></button>').join('')+'<span data-room="lounge"></span>';
+    this.$('labels').innerHTML=TEAMS.map(t=>'<button type="button" data-room="'+t.id+'" data-do="call" data-id="'+t.id+'" style="--tone:'+t.tint+'"></button>').join('') +Object.keys(MACHINES).map(id=>'<button type="button" class="bayTag" data-room="'+id+'" data-do="station" data-id="'+id+'"></button>').join('')+'<span data-room="lounge"></span>';
+  }
+  chatLink(channel='',label=''){
+    if(!this.hooks.chatUrl||this.demoing)return '';
+    const dest=this.hooks.chatUrl+(channel?'#'+channel:'');
+    return '<a class="roomChat'+(channel?' localChat':'')+'" target="_blank" rel="noopener noreferrer" href="'+h(dest)+'">'+
+      '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.4 18.2 3 22l6.5-1.8c6.7 1.5 12-2.6 12-9S16.5 2 12 2a9.6 9.6 0 0 0-9.6 9.4q0 3.8 3 6.8Z"/><path d="M8 10h8m-8 4h5"/></svg>'+
+      h(label||this.tr('團隊聊天室','Team chat'))+icon('right',14)+'</a>';
+  }
+  stationPanel(device){
+    const tr=this.tr,pc=codexDevices(this.data,this.filter).find(x=>x.device===device);
+    if(!pc)return;
+    const history=pc.data.map(row=>'<section class="panel"><strong>'+h(row.project)+'</strong><p>'+h(this.workLabel(row.activity))+' · '+this.activitySource(row.activity.kind)+'</p><small>'+h(this.when(row.at))+' HKT'+(row.current?'':' · '+this.pick(STATUS.old))+'</small></section>').join('');
+    const people=pc.members.map(w=>'<li class="person"><div><strong>'+h(w.label)+'</strong> <small>'+h(w.project)+' · '+h(w.role)+'</small></div>'+this.badge(w.state)+'</li>').join('');
+    const when=pc.at?this.when(pc.at)+' HKT':tr('等待首次回報','Awaiting first report');
+    this.modal('Codex · '+pc.title,'<div class="row">'+this.badge(pc.state)+'<small>'+h(when)+'</small></div>'+
+     this.chatLink(device,tr('開啟 ','Open ')+pc.title+tr(' 對話',' chat'))+
+     '<h3>'+tr('本機工作紀錄','Local observations')+'</h3>'+(history||'<p class="hint">'+tr('暫未有呢部機嘅工作回報。','No observations for this device yet.')+'</p>')+
+     '<h3>'+tr('已核實子代理','Reported subagents')+' · '+(pc.count??'—')+'</h3>'+
+     (people?'<ul class="people">'+people+'</ul>':'<p class="hint">'+(pc.count===0?tr('所報範圍內有 0 個子代理。','Zero agents in the reported scope.'):tr('未有最新名單，唔會當作零人。','No current roster. Headcount is unknown.'))+'</p>')+
+     '<p class="hint">'+tr('工作紀錄只保留喺呢個瀏覽器。即時更新請開聊天室，揀「接入組員」。','Local reports stay in this browser. For live updates, open chat and choose Connect.')+'</p>'+
+     '<div class="actions">'+btn('details',tr('全組人手及技能','All team members'),'users','quiet','openai')+btn('data',tr('匯入回報','Import report'),'upload','quiet')+'</div>');
+  }
+  stations(list){
+    const tr=this.tr;
+    const cards=list.map(pc=>{
+      const stamped=pc.at?withHK(pc.at):'';
+      const shortDate=stamped?((stamped.slice(0,10)===withHK(now()).slice(0,10)?'':stamped.slice(5,10).replace('-','/')+' ')+stamped.slice(11,16)):'';
+      const amount=pc.count===null?'—':pc.count+(pc.count&&pc.partial?'+':'');
+      const state=pc.state==='work'&&pc.running?pc.running+(pc.incomplete?'+':'')+tr(' 項工作中',' running'):pc.state==='old'?tr('上次回報','Last seen'):this.pick(STATUS[pc.state]);
+      return '<button type="button" class="station" data-do="station" data-id="'+pc.device+'"><span><b>'+pc.title+'</b><small>'+h(state)+'</small></span><small>'+tr('子代理 ','Agents ')+amount+' · '+(pc.at?h(shortDate):tr('等待連接','Awaiting data'))+'</small></button>';
+    }).join('');
+    const area=this.$('codexStations');
+    const html='<div class="stationIntro"><strong>Codex</strong><small>'+tr('三機工作區 · 本機紀錄','Three devices · Local reports')+'</small></div>'+cards;
+    if(html!==this.stationHTML){area.innerHTML=html;this.stationHTML=html;}
   }
   bar(){
     const tr=this.tr;
-    this.$('bar').innerHTML='<div class="heading"><div><div class="eyebrow"><span class="pips"><i></i><i></i><i></i></span> ROOM 07 &nbsp;/&nbsp; '+(this.demoing?'DEMO':'STUDIO')+'</div><h1>'+tr('AI 團隊辦公室','AI team office')+'</h1></div><div class="actions headtools">'+
+    this.$('bar').innerHTML='<div class="heading"><div class="headingRow"><div><div class="eyebrow"><span class="pips"><i></i><i></i><i></i></span> ROOM 07 &nbsp;/&nbsp; '+(this.demoing?'DEMO':'STUDIO')+'</div><h1>'+tr('AI 團隊辦公室','AI team office')+'</h1></div>'+this.chatLink()+'</div><div class="actions headtools">'+
       '<select id="projectFilter" aria-label="'+tr('按項目篩選','Filter by project')+'">'+opt('',tr('全部項目','All projects'),!this.filter)+this.names.map(n=>opt(n,n,n===this.filter)).join('')+'</select>'+
       btn('demo',this.demoing?tr('返回我的辦公室','Exit demo'):tr('睇示範','Try demo'),this.demoing?'back':'play',this.demoing?'primary':'quiet')+
       btn('data',tr('回報與連接','Reports & data'),'data','quiet')+
@@ -158,13 +192,19 @@ class Office {
   }
   metrics(){
     const tr=this.tr,rows=this.rows,known=rows.filter(r=>r.known),count=known.reduce((s,r)=>s+r.count,0);
-    this.activityBar(rows);
+    this.activityBar(rows);this.stations(rows[0].stations);
     const busy=rows.filter(r=>r.status==='work').length;
-    this.$('metrics').innerHTML='<div class="tally">'+icon('users',16)+(busy?'<b>'+busy+'</b> '+tr('組工作中','working'):'<b>5</b> '+tr('組長','leads'))+' <i></i> <b>'+(known.length?count:'—')+'</b> '+tr('子代理','subagents')+'</div><span class="coverage">'+tr('助手名單 ','Rosters ')+known.length+' / 5</span>';
+    this.$('metrics').innerHTML='<div class="tally">'+icon('users',16)+(busy?'<b>'+busy+'</b> '+tr('組工作中','working'):'<b>5</b> '+tr('組長','leads'))+' <i></i> <b>'+(known.length&&!(count===0&&known.some(r=>r.partial))?count+(known.some(r=>r.partial)?'+':''):'—')+'</b> '+tr('子代理','subagents')+'</div><span class="coverage">'+tr('助手名單 ','Rosters ')+known.length+' / 5</span>';
     for(const el of this.$('labels').children){
       const id=el.dataset.room,r=rows.find(a=>a.id===id);
+      if(!r&&has(MACHINES,id)){
+        const pc=rows[0].stations.find(s=>s.device===id);
+        el.dataset.status=pc.state;el.innerHTML='<i></i>'+pc.title+' <b>'+(pc.count??'—')+'</b>';
+        el.title='Codex · '+pc.title+' · '+this.pick(STATUS[pc.state])+' · '+tr('子代理 ','Subagents ')+(pc.count??'—');el.setAttribute('aria-label',el.title);
+        continue;
+      }
       if(!r){el.textContent=tr('休息室','Lounge');continue;}
-      const total=r.count===null?'—':r.count+(r.partial?'+':'');
+      const total=r.count===null||(r.count===0&&r.partial)?'—':r.count+(r.partial?'+':'');
       el.dataset.status=id===this.called?'called':r.status;
       el.innerHTML='<i></i>'+TEAM[id].short+' <b>'+total+'</b>';
       el.title=TEAM[id].name+' · '+this.pick(STATUS[r.status])+' · '+tr('子代理 ','Subagents ')+total;
@@ -175,9 +215,9 @@ class Office {
   }
   async loadStage(){
     try{
-      const {Floor}=await import('./stage.js?v=27a');
+      const {Floor}=await import('./stage.js?v=28chat');
       if(this.closed)return;
-      this.stage=new Floor(this.$('viewport'),(id,w)=>{if(w)this.details(id,w);else this.call(id);});
+      this.stage=new Floor(this.$('viewport'),(id,w,device)=>{if(device&&!w)this.stationPanel(device);else if(w)this.details(id,w);else this.call(id);});
       this.sync(true);this.$('scene').dataset.ready='3d';
       this.$('viewport').querySelector('canvas').addEventListener('webglcontextlost',()=>{if(!this.closed){this.noGL=true;this.stage?.destroy();this.stage=null;this.$('scene').dataset.ready='flat';this.fallback();this.controls();}},{once:true,signal:this.signal});
     }catch{
@@ -195,7 +235,7 @@ class Office {
   controls(){
     const tr=this.tr,p=this.stage?.paused;
     this.$('controls').innerHTML='<span class="tip">'+(this.noGL?tr('裝置未能開啟 3D，仍可選房間派工。','3D unavailable. Select a room to brief a lead.'):this.called?tr('組長到中央聽取指令','Lead called to the centre'):tr('揀房間召集組長 · 拖動轉向','Pick a room to call a lead · Drag to rotate'))+'</span>'+
-     (this.noGL?'':'<div class="tools">'+ibtn('pause',p?tr('播放動畫','Play animation'):tr('暫停動畫','Pause animation'),p?'play':'pause')+ibtn('rotate',tr('旋轉視角','Rotate'),'rotate')+ibtn('minus',tr('縮小','Zoom out'),'minus')+ibtn('plus',tr('放大','Zoom in'),'plus')+ibtn('home',tr('重設視角','Reset view'),'reset')+(document.fullscreenEnabled?ibtn('full',document.fullscreenElement?tr('離開全螢幕','Exit full screen'):tr('全螢幕','Full screen'),'expand'):'')+'</div>');
+     (this.noGL?'':'<div class="tools">'+btn('wing','Codex','','wingFocus')+ibtn('pause',p?tr('播放動畫','Play animation'):tr('暫停動畫','Pause animation'),p?'play':'pause')+ibtn('rotate',tr('旋轉視角','Rotate'),'rotate')+ibtn('minus',tr('縮小','Zoom out'),'minus')+ibtn('plus',tr('放大','Zoom in'),'plus')+ibtn('home',tr('重設視角','Reset view'),'reset')+(document.fullscreenEnabled?ibtn('full',document.fullscreenElement?tr('離開全螢幕','Exit full screen'):tr('全螢幕','Full screen'),'expand'):'')+'</div>');
   }
 
   workBadge(row){
@@ -331,7 +371,7 @@ class Office {
     const tr=this.tr,$=this.$;
     if(this.called)return this.brief();
     $('side').innerHTML='<div class="sidehead"><h2>'+tr('組長與人手','Team leads')+'</h2><span class="legend">'+tr('子代理 · 餘額','Agents · Left')+'</span></div><div class="teamrows">'+this.rows.map(r=>{
-      const t=TEAM[r.id],q=usage(this.data,t.id),total=r.count===null?'—':r.count+(r.partial?'+':'');
+      const t=TEAM[r.id],q=usage(this.data,t.id),total=r.count===null||(r.count===0&&r.partial)?'—':r.count+(r.partial?'+':'');
       return '<button type="button" class="team" style="--tone:'+t.tint+'" data-do="call" data-id="'+t.id+'">'+portrait(t)+'<span class="teamtext"><strong>'+t.name+'</strong><small>'+this.pick(t.job)+'</small><span class="line">'+this.workBadge(r)+this.meter(q)+'</span></span><span class="nums" title="'+(q?h(this.source(q.source)+' · '+this.when(q.at)+' HKT'):h(this.poolLabel(t.id)))+'"><b>'+icon('users',15)+total+'</b><small>'+this.balance(t.id)+'</small></span></button>';
     }).join('')+'</div><div class="sideend">'+btn('new',tr('安排工作','New brief'),'plus','primary wide')+'</div>';
   }
@@ -351,7 +391,7 @@ class Office {
     const channel=this.draftChannel[t.id]||t.channels[0];
     this.$('side').innerHTML='<div class="brief"><div class="sidehead">'+btn('leave',tr('全部組長','All leads'),'back','link')+btn('details',tr('人手及技能','Roster & skills'),'users','link',t.id)+'</div>'+
       '<div class="agentline">'+portrait(t)+'<div><h2>'+t.name+'</h2><small>'+this.pick(t.job)+'</small></div></div>'+
-      '<div class="summary"><span>'+tr('子代理 ','Agents ')+(r.count??'—')+'</span><span>'+this.balance(t.id)+'</span>'+this.badge('called')+'</div>'+
+      '<div class="summary"><span>'+tr('子代理 ','Agents ')+(r.count??'—')+'</span><span>'+this.balance(t.id)+'</span>'+this.badge('called')+'</div>'+this.chatLink(t.id,tr('開啟分組對話','Open team chat'))+
       '<form id="briefForm" data-form="brief"><label>'+tr('項目','Project')+'<input name="project" maxlength="140" required list="knownProjects" value="'+h(d?.project||this.mainProject)+'"></label>'+this.datalist('knownProjects')+
       '<label>'+tr('交給','Send to')+'<select name="channel">'+t.channels.map(c=>opt(c,c,c===channel)).join('')+'</select></label>'+
       '<label>'+tr('工作指令','Brief')+'<textarea name="brief" required maxlength="3500" rows="4" placeholder="'+tr('要交付甚麼？點樣先算完成？','Deliverable and acceptance criteria')+'">'+h(d?.text)+'</textarea></label>'+
@@ -427,20 +467,20 @@ class Office {
   details(id,worker=''){
     const tr=this.tr,t=TEAM[id],r=summary(this.data,id,this.filter),skills=this.data.skills[id];
     const roster=r.all.map(row=>{
-      const stale=row.source!=='sample'&&Date.now()-Date.parse(row.at)>FRESH;
+      const stale=row.source!=='sample'&&Date.now()-Date.parse(row.at)>(id==='openai'&&has(MACHINES,String(row.rosterDevice||'').toLowerCase())?180000:FRESH);
       const list=(row.workers||[]).map(w=>'<li class="person '+(w.id===worker?'emphasis':'')+'"><div><strong>'+h(w.label)+'</strong> <small>'+h(w.role)+'</small></div>'+this.badge(w.state)+'</li>').join('');
       const number=row.workers?.length;
       return '<section class="panel"><div class="row"><strong>'+h(row.project)+'</strong>'+this.badge(stale?'old':row.lead)+'</div><small>'+this.when(row.at)+' HKT · '+this.source(row.source)+(row.rosterDevice?' · '+h(row.rosterDevice):'')+(row.scope?' · '+h(row.scope):'')+'</small>'+
         '<p>'+tr('子代理 ','Subagents ')+(number??tr('未回報','unknown'))+(row.slots?tr(' · 此工作階段共 ',' · Session capacity ')+row.slots+tr(' 席（連組長）',' including lead'):'')+'</p>'+
         (list?'<ul class="people">'+list+'</ul>':'')+
-        (stale?'<small>'+tr('距回報已逾 30 分鐘，人數未計入現況。','More than 30 minutes old. Excluded from current counts.')+'</small>':'')+
+        (stale?'<small>'+tr('回報已過時，人數未計入現況。','This report has expired and is excluded from current counts.')+'</small>':'')+
         '<div class="end">'+btn('editRoster',tr('更新名單','Update roster'),'edit','link',this.data.rosters.indexOf(row))+ibtn('forgetRoster',tr('移除這份名單','Remove roster'),'trash',this.data.rosters.indexOf(row))+'</div></section>';
     }).join('');
     this.modal(t.name,'<div class="agentline">'+portrait(t)+'<div><strong>'+this.pick(t.job)+'</strong><small>'+tr('建議分工','Suggested role')+'</small></div></div><p>'+this.pick(t.tip)+'</p><p class="hint">'+this.pick(t.agents)+'</p>'+
       '<div class="actions">'+btn('choose',tr('召集組長','Call lead'),'hand','primary',id)+btn('manual',tr('更新回報','Update report'),'edit','quiet',id)+btn('request',tr('索取回報','Request report'),'copy','quiet',id)+'</div>'+
       '<h3>'+tr('裝置工作','Work by device')+'</h3>'+this.deviceCards(id)+
       '<h3>'+tr('項目與人手','Projects & people')+'</h3>'+(roster||'<p class="hint">'+tr('未收到子代理名單，未能確定助手人數。','No roster for this selection. The number of assistants is unknown.')+'</p>')+
-      (r.members.length>3?'<small>'+tr('每房顯示最多三個小助手。完整名單及數字見上方。','Each room displays up to three small avatars. The roster above includes all IDs.')+'</small>':'')+
+      (id==='openai'?'<small>'+tr('Codex 每部機顯示最多 8 個在席子代理，完整人數以名單為準。','Up to eight seated agents per Codex device. See the roster for the full count.')+'</small>':r.members.length>3?'<small>'+tr('每房顯示最多三個小助手。完整名單及數字見上方。','Each room displays up to three small avatars. The roster above includes all IDs.')+'</small>':'')+
       '<h3>'+tr('配額','Allowance')+'</h3><section class="panel" style="--tone:'+t.tint+'">'+this.quotaDetail(id)+'</section>'+
       '<h3>'+tr('已回報技能','Reported skills')+'</h3>'+
       (skills?'<small>'+this.source(skills.source)+(skills.scope?' · '+h(skills.scope):'')+' · '+this.when(skills.at)+' HKT · '+skills.names.length+'</small><div class="chips">'+skills.names.map(n=>'<span>'+h(n)+'</span>').join('')+'</div>':'<p class="hint">'+tr('未有技能清單。可匯入回報，或手動填寫。','No inventory. Import a report or enter skills manually.')+'</p>'));
@@ -705,12 +745,13 @@ class Office {
   }
   async action(action,id,button){
     const tr=this.tr,$=this.$;
-    if(['rotate','pause','home','plus','minus'].includes(action)){this.stage?.control(action);this.controls();return;}
+    if(['rotate','pause','home','plus','minus','wing'].includes(action)){this.stage?.control(action);this.controls();return;}
     switch(action){
       case 'full':if(document.fullscreenElement)await document.exitFullscreen();else await $('scene').requestFullscreen();return;
       case 'close':this.dialog.close();return;
       case 'leave':this.leave();return;
       case 'call':this.call(id);return;
+      case 'station':this.stationPanel(id);return;
       case 'choose':this.dialog.close();this.call(id);$('briefForm')?.elements.brief.focus({preventScroll:true});return;
       case 'new':this.choose();return;
       case 'details':this.details(id);return;

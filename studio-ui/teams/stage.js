@@ -1,6 +1,6 @@
 /* Room 7 miniature, made from geometric primitives. No external textures or services. */
 import * as T from '../../office-pilot/vendor/build/three.module.js';
-import {TEAMS, TEAM} from './core.js?v=27a';
+import {TEAMS, TEAM} from './core.js?v=28chat';
 const team=['#28b88f','#528bff','#a777f0','#ff964d','#92b7f4','#f678af'].map(color=>({color}));
 const defaults={angle:.32,tilt:.646,zoom:1,panX:0,panZ:0};
 const seat=[[-.84,.18],[1.76,-1.24],[1.61,.63],[.07,-1.275]];
@@ -197,7 +197,7 @@ export class Floor {
     this.light=new T.HemisphereLight(0xfffaff,0xffdbc9,1.63);
     this.key=new T.DirectionalLight(0xfff2de,1.97);this.key.position.set(-4,15,7);this.key.castShadow=true;
     const sh=this.key.shadow;sh.mapSize.set(2048,2048);sh.bias=-.00035;sh.normalBias=.025;sh.radius=2.4;
-    Object.assign(sh.camera,{left:-12,right:12,top:12,bottom:-12,near:.25,far:42});sh.camera.updateProjectionMatrix();
+    Object.assign(sh.camera,{left:-19,right:19,top:19,bottom:-19,near:.25,far:42});sh.camera.updateProjectionMatrix();
     this.fill=new T.DirectionalLight(0xe1ebff,.77);this.fill.position.set(4,4,-6);
     scene.add(this.light,this.key,this.fill);
     this.softTex=texture(128,128,(c)=>{
@@ -207,7 +207,7 @@ export class Floor {
     this.daySky=drawSky(false);this.darkSky=drawSky(true);this.windows=[];
     this.room=group(scene);this.architecture(this.room);
     for(const r of TEAMS)this.office(this.room,r);
-    this.commons(this.room);bake(this.room);
+    this.commons(this.room);this.codexWing(this.room);bake(this.room);
     this.ray=new T.Raycaster();this.bind();this.resize();
     this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(root);
     this.io=new IntersectionObserver(entries=>{this.live=entries[0].isIntersecting;this.refresh();});this.io.observe(root);
@@ -365,22 +365,24 @@ export class Floor {
   }
 
   architecture(p){
-    this.ao(p,0,-.583,.16,24.5,16.4,.86,0x061025);
-    this.box(p,0,-.36,0,17.96,.42,11.98,0x686487,.185);
-    this.box(p,0,-.189,0,17.99,.297,12.03,0xe6ad7d,.119);
-    this.box(p,0,-.079,0,17.86,.14,11.94,0xffe0bd,.056);
-    for(let row=0;row<19;row++){
+    this.ao(p,0,-.583,-3.06,26.6,24.7,.86,0x061025);
+    this.box(p,0,-.36,-3.1,17.96,.42,18.18,0x686487,.185);
+    this.box(p,0,-.189,-3.1,17.99,.297,18.23,0xe6ad7d,.119);
+    this.box(p,0,-.079,-3.1,17.86,.14,18.14,0xffe0bd,.056);
+    for(let row=-10;row<19;row++){
       let x=-8.80;const z=-5.61+row*.62;
       for(let i=0;x<8.79;i++){
-        const length=Math.min(i===0?.98+row%3*1.15:3.98,8.8-x);
-        this.box(p,x+length/2,-.013,z,Math.max(.005,length-.014),.03,.611,[0xf4cea1,0xf7d5ae,0xffdfb5,0xf4cda4][(row+i)%4]);
+        const length=Math.min(i===0?.98+(row+12)%3*1.15:3.98,8.8-x);
+        this.box(p,x+length/2,-.013,z,Math.max(.005,length-.014),.03,.611,[0xf4cea1,0xf7d5ae,0xffdfb5,0xf4cda4][(row+i+12)%4]);
         x+=length;
       }
     }
+    const rear=group(p,0,0,-6.2);
+    {const p=rear;
     this.box(p,0,1.72,-5.85,17.88,3.48,.21,0xe5e3fb,.09);
     this.box(p,0,3.451,-5.85,17.91,.128,.28,white,.06);
-    this.box(p,-8.807,1.73,-2.765,.226,3.47,6.27,0xffe5cc,.085);
-    this.box(p,-8.807,3.458,-2.765,.26,.12,6.33,white,.056);
+    this.box(p,-8.807,1.73,.335,.226,3.47,12.47,0xffe5cc,.085);
+    this.box(p,-8.807,3.458,.335,.26,.12,12.53,white,.056);
     for(const x of [-5.8,5.8]){
       this.box(p,x,1.96,-5.661,5.16,2.47,.209,0xe3b082,.074);
       const win=this.flat(p,x,1.966,-5.525,4.967,2.231,this.daySky);
@@ -397,6 +399,7 @@ export class Floor {
     this.planter(p,1.788,1.473,-5.393,.427);
     for(const i of [-1,0,1]){
       this.box(p,i*.49,1.561,-5.34,.395,.16,.291,[0xc38bf4,0xffac5f,0x83dba4][i+1],.033);
+    }
     }
     const clock=group(p,-8.57,2.31,-3.93);clock.rotation.y=pi/2;
     this.cyl(clock,0,0,0,.66,.66,.167,ink,40).rotation.x=pi/2;
@@ -446,6 +449,76 @@ export class Floor {
     this.planter(p,7.943,.012,-4.956,.83,0xffa259);
     this.planter(p,-8.134,.012,5.121,.953);
     this.planter(p,8.346,.012,4.896,.666);
+  }
+  // Rear extension. Its three hardware bays belong to a single OpenAI team.
+  codexWing(p){
+    this.bays=[];
+    const colors=[0x83b8ff,0x55cfa5,0xb3a4ff];
+    for(const side of [1]){
+      this.box(p,side*8.803,.5,-8.891,.184,1.014,5.897,0xa1b6cb,.089);
+      this.box(p,side*8.803,1.022,-8.891,.215,.095,5.931,white,.036);
+    }
+    for(const x of [-2.91,2.91]){
+      this.box(p,x,.449,-9.263,.129,.894,5.202,0x7297a6,.041);
+      this.box(p,x,.908,-9.263,.191,.105,5.227,white,.044);
+    }
+    for(const [k,device] of ['msi','mac','lab'].entries()){
+      const x=(k-1)*5.8,accent=colors[k],zone=group(p,x,0,-8.966);
+      this.box(zone,0,.025,.012,5.631,.048,5.438,[0xbcd9ee,0xbde6d8,0xd6d6fb][k],.024);
+      this.box(zone,0,.057,2.684,5.601,.04,.104,accent,.018);
+      const terminal=group(zone,.04,.054,-1.372);terminal.scale.setScalar(.648);
+      this.station(terminal,1);
+      const screen=this.glows.at(-1),cursor=this.typingBars.at(-1);
+      const light=new T.MeshBasicMaterial({color:0x768793});
+      const lamp=this.box(zone,-1.983,.881,-1.872,.657,.112,.561,light,.045);lamp.castShadow=false;
+      this.box(zone,-1.983,.455,-1.872,.727,.765,.726,ink,.049);
+      for(let i=0;i<4;i++){
+        this.box(zone,-1.983,.222+i*.159,-1.497,.583,.104,.028,metal,.013);
+        this.box(zone,-2.179,.221+i*.159,-1.466,.092,.055,.031,light,.012);
+      }
+      this.planter(zone,2.008,.053,-1.666,.671,white);
+      this.box(zone,0,.428,2.654,3.18,.788,.139,ink,.067);
+      this.flat(zone,0,.462,2.731,3.02,.723,sign(['CODEX  /  MSI','CODEX  /  MAC','CODEX  /  LAB'][k],['#8fbefa','#60f9c9','#cfbdff'][k]),true);
+      this.box(zone,0,.84,2.652,3.102,.05,.127,light,.02);
+      const hit=new T.Mesh(this.cached('bay-hit',()=>new T.BoxGeometry(5.61,1.17,5.625)),new T.MeshBasicMaterial({visible:false}));
+      hit.position.set(x,.586,-8.96);hit.userData={team:'openai',device};this.scene.add(hit);this.hit.push(hit);
+      const seats=[];
+      for(let j=0;j<8;j++){
+        const dx=(j%4-1.5)*1.296,dz=(j<4?-.138:1.196);
+        this.box(zone,dx,.31,dz+.459,.983,.107,.508,j%2?oak:0xffddb4,.049);
+        for(const side of [-1,1])this.box(zone,dx+side*.371,.188,dz+.461,.068,.282,.368,white,.03);
+        this.box(zone,dx-.287,.53,dz+.483,.443,.333,.045,ink,.018).rotation.y=1.146;
+        this.box(zone,dx-.262,.543,dz+.493,.395,.28,.055,accent,.017).rotation.y=1.146;
+        this.box(zone,dx+.104,.382,dz+.41,.408,.047,.163,white,.021);
+        this.cyl(zone,dx,.186,dz,.196,.18,.258,accent,14);
+        seats.push([x+dx,dz-8.966]);
+      }
+      this.bays.push({device,seats,light,screen,cursor,x});
+    }
+  }
+  updateBays(row){
+    let visible=0;
+    for(const [k,bay] of this.bays.entries()){
+      const station=row.stations?.find(s=>s.device===bay.device);
+      const state=station?.state||'unknown',on=state==='work';
+      bay.light.color.set(({work:0x39f9af,review:0xffb853,idle:0x83caff,old:0xab8790})[state]||0x708099);
+      bay.screen.material.color.setScalar(on?1:.29);bay.cursor.visible=on;
+      const staff=row.known?row.members.filter(w=>w.device===bay.device&&(w.state==='work'||w.state==='review')):[];
+      for(let j=0;j<=8;j++){
+        // The blue-capped operator marks a working machine. Only named roster entries fill the eight child seats.
+        const person=j?staff[j-1]:on||state==='review'?{state}:null;
+        const idx=10+k*10+j,old=this.bots.get('openai'+idx);
+        if(!person){if(old)old.p.visible=old.visible=false;continue;}
+        const bot=old||this.worker({id:'openai',bot:1},idx);
+        const [x,z]=j?bay.seats[j-1]:[bay.x+.126,-10.55];
+        bot.p.scale.setScalar(j?.371:.642);
+        bot.p.position.set(x,.096,z);bot.dir=.152;bot.p.rotation.y=bot.dir;
+        bot.p.visible=bot.visible=true;bot.state=person.state;
+        bot.hit.userData.device=bay.device;bot.hit.userData.worker=person.id||'';
+        if(j)visible++;
+      }
+    }
+    this.root.dataset.visibleCodex=String(visible);
   }
   office(p,r){
     const i=r.bot,g=group(p,r.x,0,r.z),col=ringColours[i];
@@ -611,12 +684,13 @@ export class Floor {
       for(const l of this.lamps)l.visible=night;
     }
     // Only confirmed idle leads socialise. Missing or expired reports leave the lead standing by the room entrance.
+    this.updateBays(rows.find(o=>o.id==='openai'));
     let visitor=5;
     TEAMS.forEach((r,ri)=>{
       const row=rows.find(o=>o.id===r.id),pods=this.pods.get(r.id),selected=r.id===called;
       pods.focus.visible=selected;this.glows[ri].material.color.setScalar(row.status==='work'?1:.64);
       this.typingBars[ri].visible=!selected&&row.status==='work';
-      const onDuty=row.known?row.members.filter(w=>w.state==='work'||w.state==='review'):[];
+      const onDuty=row.known?row.members.filter(w=>!w.device&&(w.state==='work'||w.state==='review')):[];
       const rest=row.known?row.members.filter(w=>w.state==='idle'):[];
       for(let j=0;j<4;j++){
         const person=j?[...onDuty,...rest][j-1]:{state:selected?'called':row.status};
@@ -681,8 +755,8 @@ export class Floor {
   align(){
     if(!this.w)return;
     const labels=this.labels.map(el=>{
-      const r=TEAM[el.dataset.room];
-      const v=r?new T.Vector3(r.x-.18,this.w<600?3.483:2.829,r.z-.649):new T.Vector3(0,.272,5.559);
+      const bay=this.bays.find(b=>b.device===el.dataset.room),r=TEAM[el.dataset.room];
+      const v=bay?new T.Vector3(bay.x,2.78,-10.76):r?new T.Vector3(r.x-.18,this.w<600?3.1:2.53,r.z-.501):new T.Vector3(0,.272,5.559);
       v.project(this.camera);
       const x=(.5+v.x/2)*this.w,y=(.5-v.y/2)*this.h;
       return {el,x,y,w:el.offsetWidth||68,h:el.offsetHeight||25};
@@ -693,7 +767,7 @@ export class Floor {
       const x=T.MathUtils.clamp(item.x,w/2+5,this.w-w/2-5);
       let y=Math.max(item.y,h/2+4);
       for(const b of used)if(Math.abs(x-b.x)<(w+b.w)/2+2&&Math.abs(y-b.y)<(h+b.h)/2+1)y=b.y+(h+b.h)/2+2;
-      const show=item.x>=0&&item.x<=this.w&&item.y>=-20&&y+h/2<this.h-3;
+      const show=(!this.wingFocus||this.bays.some(b=>b.device===el.dataset.room))&&item.x>=0&&item.x<=this.w&&item.y>=-20&&y+h/2<this.h-3;
       el.style.visibility=show?'visible':'hidden';
       el.style.left=x.toFixed(2)+'px';el.style.top=y.toFixed(2)+'px';
       if(show)used.push({x,y,w,h});
@@ -702,13 +776,13 @@ export class Floor {
   cameraFit(){
     if(!this.w||!this.h)return;
     const {angle:a,tilt:t,zoom,panX,panZ}=this.config,st=Math.sin(t),ct=Math.cos(t),sy=Math.sin(a),cy=Math.cos(a);
-    const width=18.35*Math.abs(cy)+12.47*Math.abs(sy);
-    const height=st*(18.29*Math.abs(sy)+12.47*Math.abs(cy))+4.38*ct;
+    const width=18.35*Math.abs(cy)+18.67*Math.abs(sy);
+    const height=st*(18.29*Math.abs(sy)+18.67*Math.abs(cy))+4.38*ct;
     this.scale=Math.min((this.w-12)/width,Math.max(100,this.h-17)/height)*zoom;
     const w=this.w/this.scale,h=this.h/this.scale,target=1.304;
     const cam=this.camera;cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2;
-    cam.position.set(35*sy*ct+panX,35*st+target,35*cy*ct+panZ);
-    cam.lookAt(panX,target,panZ);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    cam.position.set(35*sy*ct+panX,35*st+target,35*cy*ct+panZ-3.1);
+    cam.lookAt(panX,target,panZ-3.1);cam.updateProjectionMatrix();cam.updateMatrixWorld();
     this.align();this.draw();
   }
   resize(){
@@ -717,7 +791,9 @@ export class Floor {
   }
   control(action){
     const c=this.config;
+    if(action==='home'||action==='wing')this.wingFocus=action==='wing';
     if(action==='home')this.config={...defaults};
+    if(action==='wing')this.config={...defaults,angle:.035,tilt:.793,panZ:-5.79,zoom:Math.min(1.94,Math.max(1.012,(this.w-14)/18.6*(.713*18.67+3.06)/Math.max(100,this.h-17)))};
     if(action==='plus'||action==='minus')c.zoom=T.MathUtils.clamp(c.zoom*(action==='plus'?1.19:1/1.19),.75,2.4);
     if(action==='rotate')c.angle+=pi/6;
     if(action==='pause'){this.paused=!this.paused;this.pose(0);this.refresh();}
@@ -755,7 +831,7 @@ export class Floor {
       this.ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),this.camera);
       const list=this.ray.intersectObjects(this.hit.filter(h=>h.parent?.visible),false);
       const target=list.find(h=>h.object.userData.actor)||list[0];
-      if(target)this.onPick(target.object.userData.team,target.object.userData.worker);
+      if(target)this.onPick(target.object.userData.team,target.object.userData.worker,target.object.userData.device);
     });
   }
   refresh(){
