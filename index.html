@@ -231,10 +231,10 @@ function startStudioHome() {
     host.replaceChildren(slot);
     document.querySelector('#studioHome > .hero').hidden = true;
     slot.textContent = pick(['正在開啟團隊辦公室…', 'Opening the team office…']);
-    Promise.all([import('./studio-ui/teams/office.js?v=29grok1'), access.scoped('studio-teams/private-workspace/v1')])
-      .then(async ([module, scoped]) => {
+    import('./studio-ui/teams/office.js?v=29show1')
+      .then(async module => {
         if (signal.aborted) return;
-        const panel = await module.mount(slot, scoped, session.view, {
+        const panel = await module.mount(slot, session.view, {
           signal, logout: () => $('studioLogout').click()
         });
         if (signal.aborted) return;
@@ -243,10 +243,9 @@ function startStudioHome() {
         panel.update(session.view);
         const intent = new URL(location.href);
         const mode = intent.searchParams.get('office');
-        if (['report','import'].includes(mode)) {
+        if (['report','import','reader'].includes(mode)) {
           intent.searchParams.delete('office');
           history.replaceState(null,'',intent);
-          panel.openReports(mode);
         }
       }).catch(() => {
         if (signal.aborted) return;

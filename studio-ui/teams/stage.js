@@ -708,6 +708,7 @@ export class Floor {
         b.p.visible=b.visible=true;b.state=state;b.hit.userData.worker=person.id||'';
       }
     });
+    this.root.dataset.working=String([...this.bots.values()].filter(bot=>bot.visible&&bot.state==='work').length);
     this.pose(0);this.align();this.refresh();
   }
   pose(dt){
@@ -760,7 +761,7 @@ export class Floor {
       const x=T.MathUtils.clamp(item.x,w/2+5,this.w-w/2-5);
       let y=Math.max(item.y,h/2+4);
       for(const b of used)if(Math.abs(x-b.x)<(w+b.w)/2+2&&Math.abs(y-b.y)<(h+b.h)/2+1)y=b.y+(h+b.h)/2+2;
-      const show=(!this.wingFocus||this.bays.some(b=>b.device===el.dataset.room))&&item.x>=0&&item.x<=this.w&&item.y>=-20&&y+h/2<this.h-3;
+      const show=!this.focus&&(!this.wingFocus||this.bays.some(b=>b.device===el.dataset.room))&&item.x>=0&&item.x<=this.w&&item.y>=-20&&y+h/2<this.h-3;
       el.style.visibility=show?'visible':'hidden';
       el.style.left=x.toFixed(2)+'px';el.style.top=y.toFixed(2)+'px';
       if(show)used.push({x,y,w,h});
@@ -782,12 +783,19 @@ export class Floor {
     const w=this.root.clientWidth,h=this.root.clientHeight;if(!w||!h)return;
     this.w=w;this.h=h;this.renderer.setSize(w,h,false);this.cameraFit();
   }
+  lookAtDesk(id){
+    const bay=this.bays.find(b=>b.device===id),room=TEAM[id];
+    if(!bay&&!room)return;
+    this.focus=id;this.wingFocus=false;
+    this.config={...defaults,angle:.20,tilt:bay ? .82 : .68,zoom:2.32,panX:bay?bay.x:room.x,panZ:bay?-5.84:room.z+3.1};
+    this.cameraFit();
+  }
   control(action){
     const c=this.config;
-    if(action==='home'||action==='wing')this.wingFocus=action==='wing';
+    if(action==='home'||action==='wing'){this.focus='';this.wingFocus=action==='wing';}
     if(action==='home')this.config={...defaults};
     if(action==='wing')this.config={...defaults,angle:.035,tilt:.793,panZ:-5.79,zoom:Math.min(1.94,Math.max(1.012,(this.w-14)/18.6*(.713*18.67+3.06)/Math.max(100,this.h-17)))};
-    if(action==='plus'||action==='minus')c.zoom=T.MathUtils.clamp(c.zoom*(action==='plus'?1.19:1/1.19),.75,2.4);
+    if(action==='plus'||action==='minus')c.zoom=T.MathUtils.clamp(c.zoom*(action==='plus'?1.19:1/1.19),.75,3.1);
     if(action==='rotate')c.angle+=pi/6;
     if(action==='pause'){this.paused=!this.paused;this.pose(0);this.refresh();}
     this.cameraFit();
