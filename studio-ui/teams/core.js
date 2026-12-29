@@ -120,6 +120,10 @@ export function normalizeReport(raw,now=Date.now()){
   const r={team:raw.team,at:stamp(raw.at,now)};
   if(raw.project)r.project=label(raw.project,140);
   if(raw.plan)r.plan=label(raw.plan,72);
+  if(raw.quotaSource!=null){
+    valid(raw.team==='build'&&raw.quota!=null&&['grok-bot','cursor'].includes(raw.quotaSource));
+    r.quotaSource=raw.quotaSource;
+  }
   if(raw.quota!=null){
     valid(raw.team!=='dot');r.quota=normalizeQuota(raw.quota);
     if(raw.secondary!=null)r.secondary=normalizeQuota(raw.secondary);
@@ -150,17 +154,20 @@ export function parseReport(text,now=Date.now()){
   if(!rows.length)throw Error('retired');
   return rows.map(r=>normalizeReport(r,now));
 }
+// A Grok Bot weekly reading and Cursor account spend have different
+// denominators. Preserve both, regardless of which was observed more recently.
+export const quotaKey=r=>r.team==='build'&&r.quotaSource==='grok-bot'?'buildBot':r.team;
 export function applyReports(s,rows,source='file',now=Date.now()){
   const received=rows.map(r=>normalizeReport(r,now));
   valid(['file','manual','sample','device'].includes(source));
   const next=structuredClone(s);next.activity??=[];let changed=0;
   for(const r of received){
     const meta={at:r.at,source};
-    const write=(bucket,data)=>{
-      if(!bucket[r.team]||bucket[r.team].at<r.at){bucket[r.team]={...meta,...data};changed++;}
+    const write=(bucket,data,key=r.team)=>{
+      if(!bucket[key]||bucket[key].at<r.at){bucket[key]={...meta,...data};changed++;}
     };
     if(r.plan)write(next.plans,{name:r.plan});
-    if(r.quota)write(next.quotas,{main:r.quota,...(r.secondary?{secondary:r.secondary}:{})});
+    if(r.quota)write(next.quotas,{main:r.quota,...(r.secondary?{secondary:r.secondary}:{}),...(r.quotaSource?{quotaSource:r.quotaSource}:{})},quotaKey(r));
     if(r.skills)write(next.skills,{names:r.skills,scope:r.skillScope||''});
     if(r.lead){
       const index=next.rosters.findIndex(x=>x.team===r.team&&x.project===r.project&&sameDevice(x.rosterDevice||'',r.rosterDevice||''));
@@ -181,23 +188,32 @@ export function applyReports(s,rows,source='file',now=Date.now()){
   valid(next.rosters.length<=250&&next.checks.length<=500&&next.activity.length<=150);
   return {next,changed};
 }
+function quotaEntries(s,team){
+  return (team==='build'?['build','buildBot']:[team]).flatMap(key=>{
+    const q=s.quotas[key];
+    if(!q)return [];
+    const row={team,at:q.at,quota:q.main,secondary:q.secondary,...(q.quotaSource?{quotaSource:q.quotaSource}:{})};
+    valid(quotaKey(row)===key);
+    return [[q.source,row]];
+  });
+}
 // Explicit report-only transfer. Drafts, task history and performance reviews stay on the sending device.
 export function transferRows(s,filter=''){
   const rows=[];
   for(const t of TEAMS){
-    const team=t.id,p=s.plans[team],k=s.skills[team],q=s.quotas[team];
+    const team=t.id,p=s.plans[team],k=s.skills[team];
     if(p)rows.push({team,at:p.at,plan:p.name});
     if(k)rows.push({team,at:k.at,skills:k.names,skillScope:k.scope});
-    if(q)rows.push({team,at:q.at,quota:q.main,secondary:q.secondary});
+    for(const [,row] of quotaEntries(s,team))rows.push(row);
   }
   for(const r of s.rosters)if(has(TEAM,r.team)&&(!filter||r.project===filter))rows.push({team:r.team,at:r.at,project:r.project,lead:r.lead,workers:r.workers,scope:r.scope,slots:r.slots,rosterDevice:r.rosterDevice});
   for(const r of s.activity||[])if(has(TEAM,r.team)&&(!filter||r.project===filter))rows.push({team:r.team,at:r.at,project:r.project,activity:r.activity});
   return rows;
 }
-export function usage(s,id,now=Date.now()){
-  const key=pool(id);
+export function usage(s,id,now=Date.now(),scope='default'){
+  const key=id==='build'&&(scope==='grok-bot'||(scope==='default'&&s.quotas.buildBot))?'buildBot':pool(id);
   if(!key||!s.quotas[key])return null;
-  const r={from:key,...s.quotas[key]};
+  const r={from:id,...s.quotas[key]};
   const stale=r.source!=='sample'&&(now-Date.parse(r.at)>FRESH||Date.parse(r.at)-now>30000);
   const describe=q=>q?{...q,stale,expired:!!q.reset&&Date.parse(q.reset)<=now,left:Math.round((100-q.usedPct)*100)/100}:null;
   return {...r,...describe(r.main),secondary:describe(r.secondary)};
@@ -302,10 +318,10 @@ export function restore(s,now=Date.now()){
   valid(s?.v===1&&['unknown','separate','shared'].includes(s.link));
   const rows=[];
   for(const team of Object.keys(TEAM)){
-    const p=s.plans[team],k=s.skills[team],q=s.quotas[team];
+    const p=s.plans[team],k=s.skills[team];
     if(p)rows.push([p.source,{team,at:p.at,plan:p.name}]);
     if(k)rows.push([k.source,{team,at:k.at,skills:k.names,skillScope:k.scope}]);
-    if(q)rows.push([q.source,{team,at:q.at,quota:q.main,secondary:q.secondary}]);
+    rows.push(...quotaEntries(s,team));
   }
   valid(Array.isArray(s.rosters)&&s.rosters.length<=250&&Array.isArray(s.tasks)&&s.tasks.length<=300&&Array.isArray(s.checks)&&s.checks.length<=500);
   for(const r of s.rosters.filter(currentTeam))rows.push([r.source,{team:r.team,at:r.at,project:r.project,lead:r.lead,workers:r.workers,scope:r.scope,slots:r.slots,rosterDevice:r.rosterDevice}]);

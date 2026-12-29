@@ -1,8 +1,8 @@
-import {TEAM,TEAMS,MACHINES,codexDevices,STATUS,MAX_REPORT_BYTES,blank,applyReports,parseReport,projects,summary,usage,activityRows,activityFresh,rosterFresh,transferRows} from './core.js?v=29usage1';
-import {createVault} from './vault.js?v=29refresh1';
+import {TEAM,TEAMS,MACHINES,codexDevices,STATUS,MAX_REPORT_BYTES,blank,applyReports,parseReport,projects,summary,usage,activityRows,activityFresh,rosterFresh,transferRows} from './core.js?v=29sources1';
+import {createVault} from './vault.js?v=29sources1';
 import {esc as h,opt,btn,ibtn,icon,portrait} from './ui.js?v=29refresh1';
 
-import {boundedText,linkToken,queryReader,observations,readSources,mergeReadings,coverage,usageReadings,dueForRefresh,readTab,READER_ORIGIN,openReader} from './refresh.js?v=29usage1';
+import {boundedText,linkToken,queryReader,observations,readSources,mergeReadings,coverage,usageReadings,dueForRefresh,readTab,READER_ORIGIN,openReader} from './refresh.js?v=29sources1';
 
 const now=()=>new Date().toISOString();
 const round=n=>Number(n.toFixed(2));
@@ -14,7 +14,7 @@ const resetDate=(value,en)=>new Intl.DateTimeFormat(en?'en-GB':'zh-HK',{year:'nu
 export async function mount(el,scoped,view,hooks){
   const root=el.attachShadow({mode:'open'});
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=29usage1',import.meta.url);
+  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=29sources1',import.meta.url);
   const loaded=new Promise((yes,no)=>{sheet.onload=yes;sheet.onerror=no;});
   root.append(sheet);
   const [vault]=await Promise.all([createVault(scoped),loaded]);
@@ -414,15 +414,17 @@ class Office {
     const tr=this.tr,busy=!!this.refreshing;
     const check=!busy&&!this.warning&&this.lastCheck?.attempt===this.lastAttempt?this.lastCheck:null;
     const data=usageReadings(this.data,check);
-    const fresh=data.filter(r=>r.updated).length;
+    const fresh=new Set(data.filter(r=>r.updated).map(r=>r.id)).size;
     const failed=check?.sources.some(s=>s.error||s.issues?.some(x=>['codex','cursorUsage','muse','build','files','openai'].includes(x)));
     const result=fresh?tr(fresh+' 組有新讀數',fresh+' updated'):tr('未有新讀數','No new readings');
     const heading=busy?tr('正在讀取用量…','Checking usage…'):
       !check?tr('暫時未能更新','Could not refresh'):
       tr('已檢查 ','Checked ')+timeHK(check.checked)+' · '+result;
     const label=w=>w.window||(w.minutes===10080?tr('每週','Weekly'):w.minutes&&w.minutes%60===0?w.minutes/60+tr(' 小時',' hr'):w.minutes?w.minutes+tr(' 分鐘',' min'):'');
-    const rows=data.map(({id,at,windows,updated})=>{
-      const t=TEAM[id],title=id==='openai'?'Codex':t.name;
+    const rows=data.map(({id,key,at,windows,updated})=>{
+      const t=TEAM[id],title=key==='buildBot'?'Grok Bot':key==='build'?this.quotaLabel(id,windows[0]):id==='openai'?'Codex':t.name;
+      const reportOnly=key==='buildBot'||id==='muse';
+      const source=reportOnly&&at?'<small class="usageSource">'+(updated?tr('新回報','New report'):tr('上次回報','Last report'))+'</small>':'';
       const numbers=windows.map(w=>{
         const current=updated&&!w.expired&&!w.stale;
         const used=(current?tr('已用 ','Used '):tr('上次已用 ','Last used '))+round(w.usedPct)+'%';
@@ -432,15 +434,20 @@ class Office {
           (w.reset&&!w.expired?'<small>'+tr('重設 ','Reset ')+h(this.when(w.reset))+'</small>':'')+'</div>';
       }).join('');
       const stamp=at?'<time datetime="'+h(at)+'">'+this.lastUpdated(at,true)+'</time>':'';
-      return '<section class="usageTeam" style="--tone:'+t.tint+'"><header><strong>'+h(title)+'</strong>'+stamp+'</header>'+
-        (numbers||'<small>'+tr(busy?'讀取中…':'未有用量資料',busy?'Checking…':'No usage data')+'</small>')+'</section>';
+      const pending=busy?tr('讀取中…','Checking…'):reportOnly?tr('未收到用量回報','No usage report yet'):tr('未有用量資料','No usage data');
+      return '<section class="usageTeam" style="--tone:'+t.tint+'"><header><span><strong>'+h(title)+'</strong>'+source+'</span>'+stamp+'</header>'+
+        (numbers||'<small>'+pending+'</small>')+'</section>';
     }).join('');
     const guidance=!busy&&!fresh&&!this.tabReady&&!this.paired&&!this.selected.length&&!this.watching?tr('未連接本機讀取器。可喺「回報與連接」配對。','Pair a reader in Reports & data for local usage.'):'';
     this.modal(tr('各組用量','Team usage'),
       '<div class="usageLead" role="status" aria-atomic="true"><strong>'+h(heading)+'</strong><small>'+tr('香港時間','HKT')+'</small></div>'+
       '<div class="usageList" aria-busy="'+busy+'">'+rows+
       '<section class="usageTeam"><header><strong>ChatGPT Dot</strong><small>'+tr('按執行端計算','Counted by the runner')+'</small></header></section></div>'+
-      '<p class="hint">'+tr('三部機共用嘅 Codex 配額只計一次。其他 ChatGPT 功能可能另有限額。','Shared Codex usage is counted once across devices. Other ChatGPT features may have separate limits.')+'</p>'+
+      '<details class="usageHelp"'+(this.$('content').querySelector('.usageHelp')?.open?' open':'')+'><summary>'+tr('Grok Bot 同 Muse · 用量來自回報','Grok Bot and Muse · Usage from reports')+'</summary>'+
+      '<p><b>Grok Bot</b>　'+tr('設定','Settings')+' → Usage &amp; billing → Usage limits</p>'+
+      '<p><b>Meta Muse</b>　'+tr('選單 → 設定 → 用量','Menu → Settings → Usage')+'</p>'+
+      '<p>'+tr('工作室每次都會重讀已連接嘅回報。上次更新按來源時間顯示。Cursor 帳戶用量另計。','Studio checks linked reports and keeps their observation times. Cursor account usage is separate.')+'</p>'+
+      '<p>'+tr('共用嘅 Codex 配額只計一次。其他 ChatGPT 功能可能另有限額。','Shared Codex usage is counted once. Other ChatGPT features may have separate limits.')+'</p></details>'+
       (failed||guidance?'<p class="hint">'+(failed?tr('部分來源未能讀取。','Some sources could not be read. '):'')+guidance+'</p>':'')+
       '<div class="actions usageActions">'+btn('data',tr('回報與連接','Reports & data'),'data','quiet')+
       '<button type="button" class="primary" data-do="usage" aria-busy="'+busy+'"'+(busy?' disabled':'')+'>'+icon('refresh',17)+(busy?tr('更新中…','Checking…'):tr('再次更新','Refresh again'))+'</button></div>',{kind:'usage'});
@@ -470,7 +477,7 @@ class Office {
     const count=coverageNow.filter(x=>x.known).length,quotas=coverageNow.filter(x=>x.used).length;
     const rows=coverageNow.map(item=>{
       const {id,at,status,quota:q}=item;
-      const qty=(q&&id==='openai'?'Codex · ':'')+this.balance(id)+(q?' · '+this.shortTime(q.at):'');
+      const qty=(q&&this.quotaLabel(id,q)?this.quotaLabel(id,q)+' · ':'')+this.balance(id)+(q?' · '+this.shortTime(q.at):'');
       return '<button type="button" class="resultRow" data-do="details" data-id="'+id+'"><strong>'+TEAM[id].name+'</strong>'+(status==='old'?this.badge('old'):this.badge(status,at))+
         '<small>'+h(qty)+'</small><small>'+(at?h(this.shortTime(at)):tr('未收到狀態','No activity data'))+'</small></button>';
     }).join('');
@@ -634,7 +641,7 @@ class Office {
     const html=this.rows.map(r=>{
       const t=TEAM[r.id],q=usage(this.data,t.id),total=r.count===null||(r.count===0&&r.partial)?'—':r.count+(r.partial?'+':'');
       const info=h(this.evidenceLabel(r));
-      return '<button type="button" class="team" style="--tone:'+t.tint+'" data-do="details" data-id="'+t.id+'">'+portrait(t)+'<span class="teamtext"><strong>'+t.name+'</strong><span class="line">'+this.workBadge(r)+this.meter(q)+'</span><small title="'+info+'">'+info+'</small></span><span class="nums" title="'+(q?h(this.source(q.source)+' · '+this.lastUpdated(q.at,true)+' HKT'):h(this.poolLabel(t.id)))+'"><b>'+icon('users',15)+total+'</b><small>'+this.balance(t.id)+'</small>'+(q?'<small class="quotaStamp">'+(t.id==='openai'?'Codex · ':'')+h(this.shortTime(q.at))+'</small>':'')+'</span></button>';
+      return '<button type="button" class="team" style="--tone:'+t.tint+'" data-do="details" data-id="'+t.id+'">'+portrait(t)+'<span class="teamtext"><strong>'+t.name+'</strong><span class="line">'+this.workBadge(r)+this.meter(q)+'</span><small title="'+info+'">'+info+'</small></span><span class="nums" title="'+(q?h(this.source(q.source)+' · '+this.lastUpdated(q.at,true)+' HKT'):h(this.poolLabel(t.id)))+'"><b>'+icon('users',15)+total+'</b><small>'+this.balance(t.id)+'</small>'+(q?'<small class="quotaStamp">'+(this.quotaLabel(t.id,q)?this.quotaLabel(t.id,q)+' · ':'')+h(this.shortTime(q.at))+'</small>':'')+'</span></button>';
     }).join('');
     if(this.lastSide!==html){
       const focused=el.contains(this.root.activeElement)?this.root.activeElement?.dataset.id:null;
@@ -647,12 +654,19 @@ class Office {
     this.$('foot').innerHTML='<span>'+icon('lock',14)+tr('只在此瀏覽器加密儲存 · 香港時間','Encrypted in this browser · Hong Kong time')+'</span><div class="actions">'+btn('activity',tr('狀態說明','About status'),'info','link')+btn('logout',tr('登出','Sign out'),'exit','link')+'</div>';
   }
   source(value){return this.pick(({manual:['手動','Manual'],file:['檔案回報','File'],device:['讀取器或已連接檔案','Reader or paired file'],sample:['示範','Demo']})[value]||['未知','Unknown']);}
+  quotaLabel(id,q){
+    if(id==='openai')return 'Codex';
+    if(id!=='build'||!q)return '';
+    if(q.quotaSource==='grok-bot')return 'Grok Bot';
+    if(q.quotaSource==='cursor'||q.window==='Cursor · included')return 'Cursor';
+    return this.tr('組別紀錄','Team report');
+  }
   poolLabel(id){
     const tr=this.tr;
     if(id==='openai')return tr('Codex 用量按回報顯示，其他 ChatGPT 功能可能另有限額。','Codex usage as reported. Other ChatGPT features may have separate limits.');
     if(id==='dot')return tr('轉交工作跟執行端計算，不重複扣數。','Delegated work is counted at its destination.');
-    if(id==='muse')return tr('跟帳戶顯示的限額','Use the limit shown on the account');
-    return tr('Cursor Cloud 只反映雲端執行。Cursor 方案用量按帳戶計，可能包括 Grok Bot 以外嘅工作。','Cursor Cloud covers cloud runs only. Cursor plan usage can include work outside Grok Bot.');
+    if(id==='muse')return tr('按最近一份用量回報顯示。即時數字見 Muse 選單 → 設定 → 用量。','Latest report. For live readings, open Muse → Menu → Settings → Usage.');
+    return tr('Grok Bot 週額見設定 → Usage & billing → Usage limits。Cursor 帳戶用量獨立顯示。','Check Grok Bot → Settings → Usage & billing → Usage limits. Cursor account readings are shown separately.');
   }
   quotaDetail(id){
     const tr=this.tr,q=usage(this.data,id),plan=this.data.plans[id];
@@ -662,7 +676,7 @@ class Office {
       (window.reset?' · '+tr('重設 ','Reset ')+resetDate(window.reset,this.en)+' HKT':' · '+tr('未有重設時間','Reset unknown'))+'</small></div>';
     return (plan?'<div class="plan">'+h(plan.name)+'</div>':'')+
       '<p class="hint">'+this.poolLabel(id)+'</p>'+
-      (q?one(q)+(q.secondary?one(q.secondary):'')+'<small>'+this.source(q.source)+' · '+h(TEAM[q.from].short)+' · '+this.lastUpdated(q.at,true)+' HKT</small>':
+      (q?one(q)+(q.secondary?one(q.secondary):'')+'<small>'+this.source(q.source)+' · '+h(this.quotaLabel(id,q)||TEAM[q.from].short)+' · '+this.lastUpdated(q.at,true)+' HKT</small>':
        id!=='dot'?'<p class="hint">'+tr('未讀取用量','No usage report')+'</p>':'');
   }
   modal(title,html,view=null){

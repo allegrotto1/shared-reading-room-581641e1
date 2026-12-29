@@ -1,4 +1,4 @@
-import {blank,restore,parseReport,FORMAT,MAX_REPORT_BYTES} from './core.js?v=29refresh1';
+import {blank,restore,parseReport,FORMAT,MAX_REPORT_BYTES} from './core.js?v=29sources1';
 const encoder=new TextEncoder();
 const pack=ab=>{
   const b=new Uint8Array(ab);let str='';

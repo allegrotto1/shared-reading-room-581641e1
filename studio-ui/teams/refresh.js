@@ -1,4 +1,4 @@
-import {TEAMS,MAX_REPORT_BYTES,applyReports,parseReport,activityFresh,rosterFresh,normalizeReport,summary,usage} from './core.js?v=29usage1';
+import {TEAMS,MAX_REPORT_BYTES,applyReports,parseReport,activityFresh,rosterFresh,normalizeReport,summary,usage,quotaKey} from './core.js?v=29sources1';
 
 // Advance only the signed-in, visible office. Do not wake a closed or background tab.
 export function dueForRefresh({visible,blocked,last,returning=false,now=Date.now()}){
@@ -123,7 +123,7 @@ export function mergeReadings(state,results,now=Date.now()){
         const entry=applyReports(candidate,[row],name==='reader'||name==='watch'?'device':'file',now);
         if(!entry.changed)continue;
         const priorActivity=candidate.activity||[],priorRosters=candidate.rosters;
-        const wasQuota=candidate.quotas[team]?.at;
+        const wasQuota=candidate.quotas[quotaKey(row)]?.at;
         candidate=entry.next;
         added.push(team);
         record.changed+=entry.changed;
@@ -133,7 +133,7 @@ export function mergeReadings(state,results,now=Date.now()){
         const rosterChanged=row.lead&&!priorRosters.some(r=>same(r)&&key(row.rosterDevice)===key(r.rosterDevice));
         const current=!!((workChanged&&activityFresh(row,now)&&['work','review','idle'].includes(row.activity.state))
           ||(rosterChanged&&rosterFresh(row,now)&&(row.lead!=='unknown'||row.workers?.some(w=>['work','review'].includes(w.state)))));
-        const q=row.quota&&usage(candidate,team,now);
+        const q=row.quota&&usage(candidate,team,now,row.quotaSource||'account');
         if(q?.at===at&&wasQuota!==at&&!q.expired&&!q.stale)usageRows.push(team);
         if(current)active.push(team);
       }
@@ -150,11 +150,11 @@ export function mergeReadings(state,results,now=Date.now()){
   // A work observation never changes a usage timestamp. Tie the result to the
   // winning quota, even when two sources report the same account in one check.
   const quotaTimes={};
-  for(const {id} of TEAMS){
+  for(const id of [...TEAMS.map(t=>t.id),'buildBot']){
     const at=next.quotas[id]?.at;
     if(at&&at!==state.quotas[id]?.at)quotaTimes[id]=at;
   }
-  const quota=usageReadings(next,{quotaTimes},now).filter(row=>row.updated).map(row=>row.id);
+  const quota=[...new Set(usageReadings(next,{quotaTimes},now).filter(row=>row.updated).map(row=>row.id))];
   return {next,changed,result:{sources,checked:new Date(now).toISOString(),received:[...received],updates:[...updates],work:[...work],quota,quotaTimes}};
 }
 
@@ -172,11 +172,16 @@ export function coverage(state,now=Date.now()){
 // A successful check may only have reread the same file. Never stamp a cached
 // value with the check time or count a delegated Dot job as an allowance.
 export function usageReadings(state,check,now=Date.now()){
-  return TEAMS.filter(t=>t.id!=='dot').map(({id})=>{
-    const q=usage(state,id,now);
+  const read=(id,key,q)=>{
     const windows=q?[q,q.secondary].filter(Boolean):[];
-    const updated=!!q&&q.source!=='sample'&&check?.quotaTimes?.[id]===q.at&&
+    const updated=!!q&&q.source!=='sample'&&check?.quotaTimes?.[key]===q.at&&
       windows.some(w=>!w.stale&&!w.expired);
-    return {id,at:q?.at,windows,updated};
+    return {id,key,at:q?.at,windows,updated};
+  };
+  return TEAMS.filter(t=>t.id!=='dot').flatMap(({id})=>{
+    if(id!=='build')return [read(id,id,usage(state,id,now))];
+    const bot=read(id,'buildBot',usage(state,id,now,'grok-bot'));
+    const account=usage(state,id,now,'account');
+    return account?[bot,read(id,'build',account)]:[bot];
   });
 }

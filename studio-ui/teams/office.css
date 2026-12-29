@@ -428,3 +428,13 @@ legend{padding:2px 7px}
  .usageActions button{flex:1 1 100%}
  .checkline #checked small{font-size:.74rem}
 }
+
+.usageSource{margin-left:.55rem;font-size:.75rem;font-weight:475}
+.usageHelp{color:var(--muted);font-size:.82rem;line-height:1.55}
+.usageHelp summary{min-height:44px;align-content:center;font-weight:580;color:var(--tint);padding-block:8px}
+.usageHelp summary:hover{text-decoration:underline;text-underline-offset:3px}
+.usageHelp p{padding:3px 0}
+.usageHelp b{color:var(--ink)}
+.team .nums .quotaStamp{max-width:105px}
+@media(max-width:435px){.team .nums .quotaStamp{max-width:82px}}
+@media(max-width:360px){.team .nums .quotaStamp{max-width:70px}}
