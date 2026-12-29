@@ -8,7 +8,7 @@ if(!token&&!parentKey){location.replace(new URL('?project=harbour-devlog',base))
 const key=token?await crypto.subtle.importKey('raw',decode(token),'AES-GCM',false,['decrypt']):await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('HK Research Studio / project access / 2026'),info:enc.encode('shared-reading-room-581641e1/harbour-devlog/v1')},await crypto.subtle.importKey('raw',decode(parentKey),'HKDF',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
 async function open(fn,name){let res=await fetch(new URL(fn,dir),{referrerPolicy:'no-referrer'});if(!res.ok)throw Error('download');let b=new Uint8Array(await res.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:enc.encode('harbour-devlog/v1/'+name)},key,b.slice(12))}
 function stream(b,algo){return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream(algo)))}
-const {assets,html,footer,extras}=await stream(await open('f68b941336741c18f8e708d4.bin','reader'),'gzip').json();
+const {assets,html,footer,extras}=await stream(await open('e5d47c2d24ae0f938af7998c.bin','reader'),'gzip').json();
 if(flag){history.replaceState(null,'',location.pathname);try{sessionStorage.setItem(slot,token)}catch{}}
 const archive=Object.entries(assets);Object.assign(assets,extras);const types={webp:'image/webp',jpg:'image/jpeg',png:'image/png',wav:'audio/wav',mp4:'video/mp4',pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',csv:'text/csv',json:'application/json'};
 const cache=new Map(),queue=new Map();
@@ -32,7 +32,7 @@ b.onclick=async()=>{let parts=[],entries=archive;b.disabled=true;try{
  const chunks=Array(entries.length);let j=0;await Promise.all(Array.from({length:4},async()=>{while(j<entries.length){const i=j++,[k,a]=entries[i];chunks[i]=await open(a.file,k);b.textContent='下載中 '+chunks.filter(Boolean).length+' / '+entries.length}}));
  entries.forEach(([k,a],i)=>parts.push(decode(a.header),chunks[i]));parts.push(decode(footer));const url=URL.createObjectURL(new Blob(parts,{type:'application/zip'}));save(url,'維港西行_開發誌_8.8.zip');setTimeout(()=>URL.revokeObjectURL(url),60000);b.textContent=baseText;
  }catch{b.textContent='下載中斷，按此重試'}finally{b.disabled=false}};
-document.addEventListener('click',async e=>{const a=e.target.closest('a[href]');if(!a)return;let k=a.getAttribute('href');if(!Object.hasOwn(assets,k))return;e.preventDefault();const view=!k.endsWith("8.9至9.7.md")&&/\.(png|jpg|webp|mp4|wav|pdf|md|txt|json)$/.test(k);let tab=view?window.open('about:blank','_blank'):null;if(tab){tab.opener=null;tab.document.body.textContent='正在載入 '+k+' …'}
+document.addEventListener('click',async e=>{const a=e.target.closest('a[href]');if(!a)return;let k=a.getAttribute('href');if(!Object.hasOwn(assets,k))return;e.preventDefault();const view=k!=="AhLam99.md"&&!k.endsWith("8.9至9.7.md")&&/\.(png|jpg|webp|mp4|wav|pdf|md|txt|json)$/.test(k);let tab=view?window.open('about:blank','_blank'):null;if(tab){tab.opener=null;tab.document.body.textContent='正在載入 '+k+' …'}
  try{const data=await blob(k);if(tab)tab.location.replace(data);else save(data,k.split('/').pop())}catch{if(tab)tab.close();alert('下載失敗，請重試。')}},true);
 addEventListener('pageshow',e=>{if(e.persisted&&!read(session)&&(!read(slot)||read(session+':locked')))location.reload()});
 })().catch(()=>{let p=document.getElementById('status');if(p)p.textContent='請返回 Studio 登入，或重新整理此頁。'});
