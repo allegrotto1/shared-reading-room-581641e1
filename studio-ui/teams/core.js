@@ -58,20 +58,29 @@ export function activityEntry(raw,team,at){
   const seen=raw.seen?stamp(raw.seen):null;
   if(seen)valid(seen<=at);
   if(state==='recent')valid(seen&&raw.kind==='reader');
-  return {device,channel:raw.channel,kind:raw.kind,state,running,waiting,partial:raw.partial===true,seen};
+  if(raw.deviceWide!=null)valid(typeof raw.deviceWide==='boolean'&&raw.channel==='Codex'&&['reader','session'].includes(raw.kind));
+  return {device,channel:raw.channel,kind:raw.kind,state,running,waiting,partial:raw.partial===true,seen,...(raw.deviceWide?{deviceWide:true}:{})};
 }
 export function activityFresh(row,now=Date.now()){
   const a=row.activity;
   const age=now-Date.parse(row.at);
   if(age< -30000)return false;
   if(row.source==='sample')return true;
-  if(a.state==='recent'&&now-Date.parse(a.seen)>LIVE_WINDOW)return false;
+  if((a.state==='recent'||a.deviceWide&&a.seen)&&now-Date.parse(a.seen)>LIVE_WINDOW)return false;
   return age<=((a.kind==='reader'||a.kind==='session')?LIVE_WINDOW:FRESH);
 }
 const sameDevice=(a,b)=>a.trim().normalize('NFKC').toLowerCase()===b.trim().normalize('NFKC').toLowerCase();
 export function activityRows(s,team='',project='',now=Date.now()){
-  return (s.activity||[]).filter(r=>(!team||r.team===team)&&(!project||r.project===project))
+  const rows=(s.activity||[]).filter(r=>(!team||r.team===team)&&(!project||r.project===project))
     .map(r=>({...r,current:activityFresh(r,now)})).sort((a,b)=>Number(b.current)-Number(a.current)||b.at.localeCompare(a.at));
+  if(project)return rows;
+  // A newer all-device reading supersedes per-folder counts. If one folder
+  // has newer data, discard the aggregate rather than count that job twice.
+  return rows.filter(row=>{
+    if(row.activity.channel!=='Codex'||!row.current)return true;
+    const newest=rows.find(r=>r.current&&r.activity.channel==='Codex'&&sameDevice(r.activity.device,row.activity.device));
+    return newest.activity.deviceWide?row===newest:!row.activity.deviceWide;
+  });
 }
 // Only active teams contribute quota. A legacy sharing flag cannot alias two products.
 export function pool(id){
@@ -189,7 +198,8 @@ export function usage(s,id,now=Date.now()){
   const key=pool(id);
   if(!key||!s.quotas[key])return null;
   const r={from:key,...s.quotas[key]};
-  const describe=q=>q?{...q,expired:!!q.reset&&Date.parse(q.reset)<=now,left:Math.round((100-q.usedPct)*100)/100}:null;
+  const stale=r.source!=='sample'&&(now-Date.parse(r.at)>FRESH||Date.parse(r.at)-now>30000);
+  const describe=q=>q?{...q,stale,expired:!!q.reset&&Date.parse(q.reset)<=now,left:Math.round((100-q.usedPct)*100)/100}:null;
   return {...r,...describe(r.main),secondary:describe(r.secondary)};
 }
 export function projects(s){return [...new Set([...s.rosters,...(s.activity||[])].map(x=>x.project))];}
@@ -198,10 +208,20 @@ const machineOf=value=>{
   const id=String(value||'').trim().normalize('NFKC').toLowerCase();
   return has(MACHINES,id)?id:'';
 };
-export const rosterFresh=(r,now=Date.now())=>r.source==='sample'||now-Date.parse(r.at)<=(r.team==='openai'&&machineOf(r.rosterDevice)?LIVE_WINDOW:FRESH);
+export const rosterFresh=(r,now=Date.now())=>r.source==='sample'||(now-Date.parse(r.at)>=-30000&&now-Date.parse(r.at)<=(r.team==='openai'&&machineOf(r.rosterDevice)?LIVE_WINDOW:FRESH));
+function rosterRows(s,team,project,now){
+  const rows=s.rosters.filter(r=>r.team===team&&(!project||r.project===project)).sort((a,b)=>b.at.localeCompare(a.at));
+  if(team!=='openai'||project)return rows;
+  const live=activityRows(s,team,project,now).filter(r=>r.current&&r.activity.deviceWide);
+  return rows.filter(row=>{
+    if(!row.rosterDevice)return true;
+    const device=live.find(r=>sameDevice(row.rosterDevice,r.activity.device));
+    return !device||row.at>device.at||row.project===device.project;
+  });
+}
 export function codexDevices(s,filter='',now=Date.now()){
   const rows=activityRows(s,'openai',filter,now).filter(r=>r.activity.channel==='Codex');
-  const named=s.rosters.filter(r=>r.team==='openai'&&(!filter||filter===r.project));
+  const named=rosterRows(s,'openai',filter,now);
   return Object.entries(MACHINES).map(([device,title])=>{
     const data=rows.filter(r=>machineOf(r.activity.device)===device);
     const active=data.filter(r=>r.current);
@@ -226,7 +246,7 @@ export function codexDevices(s,filter='',now=Date.now()){
   });
 }
 export function summary(s,id,filter='',now=Date.now()){
-  const all=s.rosters.filter(r=>r.team===id&&(!filter||r.project===filter)).sort((a,b)=>b.at.localeCompare(a.at));
+  const all=rosterRows(s,id,filter,now);
   const fresh=all.filter(r=>rosterFresh(r,now));
   const unique=new Map();
   for(const r of fresh.length?fresh:all)for(const w of r.workers||[]){
@@ -247,7 +267,8 @@ export function summary(s,id,filter='',now=Date.now()){
   const staffState=k=>fresh.some(r=>r.lead===k);
   const stations=id==='openai'?codexDevices(s,filter,now):[];
   const tracked=stations.some(q=>q.at);
-  const missing=devices.some(r=>!r.current||r.activity.state==='unknown')||(tracked&&stations.some(q=>q.state==='unknown'||q.state==='old'));
+  const cloudOnly=id==='build'&&!filter&&seen.length>0&&seen.every(x=>x.activity.device==='Cursor Cloud')&&!fresh.length;
+  const missing=cloudOnly||devices.some(r=>!r.current||r.activity.state==='unknown')||(tracked&&stations.some(q=>q.state==='unknown'||q.state==='old'));
   const stale=(!fresh.length&&all.length>0)||(!seen.length&&devices.length>0);
   // A missing or expired source cannot direct a lead to the lounge.
   const status=(known&&working>0)||observed('work')||staffState('work')||stations.some(q=>q.state==='work')?'work'

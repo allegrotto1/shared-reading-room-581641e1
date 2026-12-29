@@ -1,4 +1,4 @@
-import {blank,restore,parseReport,FORMAT,MAX_REPORT_BYTES} from './core.js?v=28team4';
+import {blank,restore,parseReport,FORMAT,MAX_REPORT_BYTES} from './core.js?v=29refresh1';
 const encoder=new TextEncoder();
 const pack=ab=>{
   const b=new Uint8Array(ab);let str='';
@@ -53,8 +53,28 @@ export async function createVault(scoped){
     if(rows.some(r=>r.check))throw Error('not-report');
     return rows;
   };
+  // A local-only, read-only pairing never travels with a backup or a report.
+  const pairSlot=slot+':link';
+  const pairAAD=encoder.encode('Studio Teams • local reader • 1');
+  const setLink=async token=>{
+    if(token===null){localStorage.removeItem(pairSlot);return;}
+    if(typeof token!=='string'||!/^[\w-]{43}$/.test(token))throw Error('link');
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const boxed=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:pairAAD},key,encoder.encode(token));
+    localStorage.setItem(pairSlot,pack(iv)+'.'+pack(boxed));
+  };
+  const getLink=async()=>{
+    const raw=localStorage.getItem(pairSlot);
+    if(!raw)return null;
+    if(raw.length>160)throw Error('link');
+    const [nonce,body]=raw.split('.');
+    const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:unpack(nonce),additionalData:pairAAD},key,unpack(body));
+    const token=new TextDecoder().decode(bytes);
+    if(!/^[\w-]{43}$/.test(token))throw Error('link');
+    return token;
+  };
   let baseline=null,queue=Promise.resolve(),blocked=false;
-  return {slot,seal,open,share,receive,
+  return {slot,seal,open,share,receive,getLink,setLink,pairSlot,hasLink:()=>!!localStorage.getItem(pairSlot),
     async load(){
       try{baseline=localStorage.getItem(slot);return baseline?await open(baseline):blank();}
       catch(e){blocked=true;throw e;}

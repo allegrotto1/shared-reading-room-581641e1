@@ -1,6 +1,8 @@
-import {TEAM,TEAMS,MACHINES,codexDevices,STATUS,MAX_REPORT_BYTES,blank,applyReports,parseReport,projects,summary,usage,activityRows,activityFresh,rosterFresh,transferRows} from './core.js?v=28monitor1';
-import {createVault} from './vault.js?v=28team4';
-import {esc as h,opt,btn,ibtn,icon,portrait} from './ui.js?v=28team4';
+import {TEAM,TEAMS,MACHINES,codexDevices,STATUS,MAX_REPORT_BYTES,blank,applyReports,parseReport,projects,summary,usage,activityRows,activityFresh,rosterFresh,transferRows} from './core.js?v=29refresh1';
+import {createVault} from './vault.js?v=29refresh1';
+import {esc as h,opt,btn,ibtn,icon,portrait} from './ui.js?v=29refresh1';
+
+import {boundedText,linkToken,queryReader,observations,readSources,mergeReadings,coverage,dueForRefresh} from './refresh.js?v=29refresh1';
 
 const now=()=>new Date().toISOString();
 const round=n=>Number(n.toFixed(2));
@@ -11,7 +13,7 @@ const resetDate=(value,en)=>new Intl.DateTimeFormat(en?'en-GB':'zh-HK',{year:'nu
 export async function mount(el,scoped,view,hooks){
   const root=el.attachShadow({mode:'open'});
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=28monitor1',import.meta.url);
+  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=29refresh1',import.meta.url);
   const loaded=new Promise((yes,no)=>{sheet.onload=yes;sheet.onerror=no;});
   root.append(sheet);
   const [vault]=await Promise.all([createVault(scoped),loaded]);
@@ -34,9 +36,11 @@ class Office {
     this.pick=pair=>pair[Number(this.view.english)];
     this.when=at=>fmt(at,this.view.english);
     const shell=document.createElement('div');shell.className='shell';
-    shell.innerHTML='<div id="bar"></div><div id="notice" role="status" hidden></div><div data-inbox="home" aria-live="polite" hidden></div><div id="pulse"></div><div id="codexStations"></div><div class="layout"><div class="scene" id="scene"><div id="metrics"></div><div id="viewport" class="viewport"><canvas aria-hidden="true"></canvas><div id="labels"></div><div id="fallback" hidden></div></div><div id="controls"></div></div><aside id="side"></aside></div><div id="starter" hidden></div><div id="foot"></div><div id="toast" role="status" hidden></div><dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div><div id="alert" role="alert" hidden></div></dialog><input id="file" type="file" accept=".json,application/json" hidden>';
+    shell.innerHTML='<div id="bar"></div><div id="checked" aria-live="polite" aria-atomic="true"></div><div id="notice" role="status" hidden></div><div data-inbox="home" aria-live="polite" hidden></div><div id="pulse"></div><div id="codexStations"></div><div class="layout"><div class="scene" id="scene"><div id="metrics"></div><div id="viewport" class="viewport"><canvas aria-hidden="true"></canvas><div id="labels"></div><div id="fallback" hidden></div></div><div id="controls"></div></div><aside id="side"></aside></div><div id="starter" hidden></div><div id="foot"></div><div id="toast" role="status" hidden></div><dialog id="modal" aria-labelledby="modalTitle"><div id="content"></div><div id="alert" role="alert" hidden></div></dialog><input id="pairFile" type="file" accept=".json,application/json" hidden><input id="file" type="file" accept=".json,application/json" hidden>';
     root.append(shell);const $=this.$;
     this.dialog=$('modal');
+    this.paired=false;this.selected=[];this.inboxEpoch=0;
+    try{this.paired=vault.hasLink();}catch{this.warning=true;}
     this.signal=hooks.signal;
     this.signal.addEventListener('abort',()=>this.destroy(),{once:true});
     const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:this.signal});
@@ -66,11 +70,58 @@ class Office {
       if(this.dialog.open)return;
       $('content').replaceChildren();$('alert').hidden=true;this.activeView=null;this.pending=null;this.backup=null;
     });
-    on(window,'storage',e=>{if(e.key===vault.slot||e.key===null){this.warning=true;this.unwatch();this.notice();}});
+    on(window,'storage',e=>{
+      if(e.key===vault.pairSlot||e.key===null){this.paired=!!e.newValue;this.connectionEpoch=(this.connectionEpoch||0)+1;}
+      if(e.key===vault.slot||e.key===null)this.followStorage(e);
+    });
     on(document,'fullscreenchange',()=>this.controls());
-    on(document,'visibilitychange',()=>{if(!document.hidden){this.refresh();this.readLive();}});
-    this.clock=setInterval(()=>{if(!document.hidden)this.refresh();},15000);
-    this.renderLabels();this.render(true);this.loadStage();this.readInbox();
+    on(document,'visibilitychange',()=>{if(!document.hidden){this.refresh();this.autoRead(true);}});
+    on(window,'online',()=>this.autoRead(true));
+    this.clock=setInterval(()=>{if(!document.hidden){this.refresh();this.autoRead();}},15000);
+    this.renderLabels();this.render(true);this.loadStage();this.autoRead();
+    if(typeof ResizeObserver!=='undefined'){
+      this.visibility=new ResizeObserver(()=>{
+        const visible=!!root.host.getClientRects().length;
+        if(visible&&!this.wasVisible)this.autoRead(true);
+        this.wasVisible=visible;
+      });
+      this.visibility.observe(root.host);
+    }
+  }
+  async followStorage(event){
+    if(this.closed)return;
+    this.connectionEpoch=(this.connectionEpoch||0)+1;
+    const epoch=this.connectionEpoch;
+    if(!event.newValue||this.saving||this.backup||this.pending||this.warning){
+      this.warning=true;this.unwatch();this.notice();return;
+    }
+    // Passive monitor tabs can follow another tab's authenticated save. Never
+    // replace a pending user edit, nor silently recover from a storage failure.
+    this.following=true;
+    try{
+      const next=await this.vault.load();
+      if(this.closed||epoch!==this.connectionEpoch)return;
+      this.state=next;
+      if(!this.names.includes(this.filter))this.filter='';
+      this.render();this.refresh();
+    }catch{
+      if(!this.closed){this.warning=true;this.unwatch();this.notice();}
+    }finally{this.following=false;}
+  }
+  autoRead(returning=false){
+    if(this.closed)return;
+    const visible=!document.hidden&&this.root.host.isConnected&&this.root.host.getClientRects().length>0;
+    const blocked=this.warning||this.following||this.refreshing||this.saving||this.busy||(this.dialog.open&&!this.activeView);
+    if(dueForRefresh({visible,blocked,last:this.lastAttempt,returning})){
+      this.updateAll(null,true).catch(e=>this.error(e));
+    }else if(visible&&!blocked&&this.lastAttempt&&!this.readTimer){
+      this.scheduleRead();
+    }
+  }
+  scheduleRead(){
+    clearTimeout(this.readTimer);
+    const remaining=60000-(Date.now()-this.lastAttempt);
+    this.readTimer=setTimeout(()=>{this.readTimer=null;this.autoRead();},Math.max(10,remaining));
   }
   get data(){return this.state;}
   get en(){return this.view.english;}
@@ -83,10 +134,12 @@ class Office {
     this.render();
   }
   async save(data){
-    if(this.warning)throw Error('conflict');
+    if(this.warning||this.closed||this.saving)throw Error('conflict');
+    this.saving=true;
     try{await this.vault.save(data);}
     catch(e){this.warning=true;this.unwatch();this.notice();throw e;}
-    this.state=data;
+    finally{this.saving=false;}
+    if(!this.closed)this.state=data;
   }
   async ingest(rows,source='file'){
     const {next,changed}=applyReports(this.data,rows,source);
@@ -105,7 +158,7 @@ class Office {
     this.toastClock=setTimeout(()=>x.hidden=true,4900);
   }
   notice(){
-    this.paintInbox();
+    this.paintInbox();this.paintCheck();
     const n=this.$('notice'),tr=this.tr;n.hidden=!(this.warning||this.watching);
     n.textContent=this.warning?tr('儲存空間不可用或另一個分頁已有更新。為保留原有資料，請備份再重新載入。','Storage is unavailable or another tab changed this workspace. Back up and reload before editing.'):
       this.watching?tr('正在讀取已選擇的本機檔案，僅此登入期間有效。','Reading your selected file for this sign-in only.'):'';
@@ -117,56 +170,51 @@ class Office {
   }
   refresh(){
     if(this.closed)return;
-    this.metrics();this.side();this.sync();
+    this.metrics();this.side();this.sync();this.paintCheck();
     if(this.dialog.open&&this.activeView){
       const {kind,id,worker}=this.activeView;
+      if(kind==='results')this.resultsPanel();
       if(kind==='station')this.stationPanel(id);
       if(kind==='details')this.details(id,worker);
       if(kind==='activity')this.activityPanel();
     }
   }
-  // A single signed-in download can offer a snapshot. Only the normal preview can commit it.
+  // Only authenticated observations enter the monitor. Backups and imports retain their own review step.
+  async getInbox(signal){
+    const res=await fetch(new URL('./inbox.dat',import.meta.url),{
+      cache:'no-store',credentials:'omit',redirect:'error',mode:'same-origin',signal
+    });
+    const code=(await boundedText(res,750000)).trim();
+    const rows=observations(await this.vault.receive(code));
+    return {rows};
+  }
   async readInbox(){
-    if(this.closed||this.warning||this.readingInbox)return;
+    if(this.closed||this.warning||this.readingInbox||this.refreshing)return;
+    const epoch=++this.inboxEpoch;
     this.readingInbox=true;this.paintInbox();
-    try{
-      const res=await fetch(new URL('./inbox.dat',import.meta.url),{
-        cache:'no-store',credentials:'omit',redirect:'error',mode:'same-origin',signal:this.signal
-      });
-      if(!res.ok||Number(res.headers.get('content-length'))>16384)throw Error('unavailable');
-      const code=(await res.text()).trim();
-      if(code.length>16384)throw Error('size');
-      const rows=await this.vault.receive(code);
-      const allowed=['team','at','project','lead','workers','scope','rosterDevice'];
-      if(rows.length!==1||Object.keys(rows[0]).some(k=>!allowed.includes(k))||
-        !rows[0].lead||!rows[0].scope||!rows[0].rosterDevice||rows[0].workers!=null)throw Error('scope');
-      if(this.closed||this.signal.aborted)return;
-      this.incoming=rows;this.inboxError=false;
-    }catch(e){
-      if(this.closed||this.signal.aborted)return;
-      if(e.message==='retired'){this.incoming=null;this.inboxError=false;}
-      else this.inboxError=true;
-    }finally{
-      this.readingInbox=false;
-      if(!this.closed&&!this.signal.aborted)this.paintInbox();
-    }
+    const [feed]=await readSources([{name:'inbox',read:s=>this.getInbox(s),ms:6000}],this.signal);
+    if(this.closed||epoch!==this.inboxEpoch)return;
+    this.readingInbox=false;
+    this.inboxError=!!feed.error;
+    if(!feed.error)this.incoming=feed.rows.length?feed.rows:null;
+    this.paintInbox();
   }
   paintInbox(){
     if(this.closed)return;
     const tr=this.tr,rows=this.incoming,available=rows&&!this.warning;
     let fresh=false,full=false;
     if(available){
-      try{fresh=applyReports(this.state,rows,'file').changed===1;}catch{full=true;}
+      try{fresh=applyReports(this.state,rows,'file').changed>0;}catch{full=true;}
     }
     for(const el of this.root.querySelectorAll('[data-inbox]')){
       let html='';
       if(full){
         html='<small>'+tr('本機名單已滿，待核對回報未匯入。','This device has no space for another report.')+'</small>';
       }else if(available&&(fresh||el.dataset.inbox==='panel')){
-        const r=rows[0];
+        const r=rows[0],multi=rows.length>1;
         const state=fresh?tr('待核對回報','Review pending'):tr('已收錄或有較新回報','Saved or superseded');
-        html='<div class="receipt">'+icon('lock',18)+'<div><strong>'+state+' · '+h(TEAM[r.team].name)+'</strong>'+
-          '<small>'+h(r.project)+' · '+this.when(r.at)+' HKT · '+tr('單次紀錄','Snapshot')+'</small></div>'+
+        html='<div class="receipt">'+icon('lock',18)+'<div><strong>'+state+' · '+(multi?rows.length+tr(' 份',' reports'):h(TEAM[r.team].name))+'</strong>'+
+          '<small>'+(multi?'':h(r.project||tr('用量','Usage'))+' · ')+this.when(rows.map(x=>x.at).sort().at(-1))+' HKT · '+tr('單次紀錄','Snapshot')+'</small></div>'+
           btn('inbox',fresh?tr('核對回報','Review report'):tr('查看紀錄','View report'),'right',fresh?'primary':'quiet')+'</div>';
       }else if(!this.warning&&el.dataset.inbox==='panel'&&(this.readingInbox||this.inboxError)){
         html=this.readingInbox?'<small>'+tr('正在讀取加密回報…','Checking encrypted report…')+'</small>':
@@ -178,7 +226,7 @@ class Office {
   starter(){
     const tr=this.tr,slot=this.$('starter'),s=this.data;
     slot.hidden=this.warning||s.rosters.length>0||s.activity?.length>0;
-    slot.innerHTML=slot.hidden?'':'<div>'+icon('info',18)+'<p>'+tr('可匯入最新回報，或者連接本機檔案。','Import a recent report or connect a local file.')+'</p></div>'+btn('file',tr('匯入回報','Import report'),'upload','quiet');
+    slot.innerHTML=slot.hidden?'':'<div>'+icon('info',18)+'<p>'+tr('配對一次，之後每分鐘自動讀取已連接嘅來源。','Pair once to check connected sources automatically every minute.')+'</p></div>'+btn('data',tr('回報與連接','Reports & data'),'data','quiet');
   }
   renderLabels(){
     this.$('labels').innerHTML=TEAMS.map(t=>'<button type="button" data-room="'+t.id+'" data-do="details" data-id="'+t.id+'" style="--tone:'+t.tint+'"></button>').join('') +Object.keys(MACHINES).map(id=>'<button type="button" class="bayTag" data-room="'+id+'" data-do="station" data-id="'+id+'"></button>').join('')+'<span data-room="lounge"></span>';
@@ -214,10 +262,152 @@ class Office {
   }
   bar(){
     const tr=this.tr;
-    this.$('bar').innerHTML='<div class="heading"><div class="headingRow"><div><div class="eyebrow"><span class="pips"><i></i><i></i><i></i></span> ROOM 07 &nbsp;/&nbsp; STUDIO</div><h1>'+tr('AI 團隊辦公室','AI team office')+'</h1></div></div><div class="actions headtools">'+
+    this.$('bar').innerHTML='<div class="heading"><h1>'+tr('AI 團隊辦公室','AI team office')+'</h1><div class="actions headtools">'+
       '<select id="projectFilter" aria-label="'+tr('按項目篩選','Filter by project')+'">'+opt('',tr('全部項目','All projects'),!this.filter)+this.names.map(n=>opt(n,n,n===this.filter)).join('')+'</select>'+
-      btn('data',tr('回報與連接','Reports & data'),'data','quiet')+'</div></div>';
+      btn('data',tr('回報與連接','Reports & data'),'data','quiet')+'</div>'+
+      '<button id="updateAll" class="primary" type="button" data-do="refreshAll">'+icon('refresh',19)+'<span></span></button></div>';
+    this.paintCheck();
   }
+  paintCheck(){
+    if(this.closed)return;
+    const tr=this.tr,box=this.$('checked'),button=this.$('updateAll'),record=this.lastCheck;
+    if(!button)return;
+    button.disabled=!!(this.refreshing||this.warning);
+    button.setAttribute('aria-busy',String(!!this.refreshing));
+    button.querySelector('span').textContent=this.refreshing?tr('更新中…','Checking…'):tr('更新全部','Refresh all');
+    const checked=record?this.shortTime(record.checked):'';
+    let message='';
+    if(this.refreshing&&(!this.automatic||!record))message=tr('正在檢查四組用量同工作狀態…','Checking usage and activity for all four teams…');
+    else if(record){
+      const current=coverage(this.state);
+      const n=current.filter(x=>x.known).length,q=current.filter(x=>x.used).length;
+      const failed=record.sources.filter(r=>r.error||r.issues?.length).length;
+      const fresh=new Set([...record.work,...record.quota]).size;
+      const prefix=failed===record.sources.length&&!record.sources.some(s=>s.received)?tr('未能更新','Update failed'):
+        failed?tr('部分來源未能更新','Some sources unavailable'):
+        fresh?fresh+tr(' 組有新資料',fresh===1?' team updated':' teams updated'):
+        record.updates.length?tr('只收到舊有或待核資料','Only historical or unconfirmed data'):tr('未有新回報','No newer reports');
+      const activity=record.automatic?tr('自動檢查 ','Auto-checked '):tr('已檢查 ','Checked ');
+      const totals=tr('狀態 '+n+'/4 組 · 用量 '+q+'/3 組','Status '+n+'/4 · Usage '+q+'/3');
+      const info=failed||!record.automatic?prefix:totals;
+      message=activity+checked+' · '+info;
+    }
+    const html=message?'<small>'+h(message)+'</small>'+(this.refreshing&&!record?'':btn('results',tr('詳情','Details'),'right','link')):'';
+    if(this.checkHtml!==html){
+      const focused=box.contains(this.root.activeElement);
+      box.innerHTML=html;box.hidden=!html;this.checkHtml=html;
+      if(focused)box.querySelector('button')?.focus({preventScroll:true});
+    }
+  }
+  async selectedRows(entry){
+    const file=await entry.handle.getFile();
+    if(file.size>MAX_REPORT_BYTES)throw Error('size');
+    const raw=await file.text();
+    const rows=observations(raw.trim().startsWith('RS1.')?await this.vault.receive(raw.trim()):parseReport(raw));
+    if(!rows.length||entry.teams&&rows.some(r=>!entry.teams.includes(r.team)))throw Error('format');
+    return {rows};
+  }
+  async selectReports(){
+    const tr=this.tr;
+    try{
+      const handles=await window.showOpenFilePicker({multiple:true,types:[{description:'Studio',accept:{'application/json':['.json'],'text/plain':['.txt']}}]});
+      if(!handles.length||this.closed)return;
+      if(handles.length>12){this.toast(tr('一次最多連接 12 份回報。','Select up to 12 reports.'));return;}
+      const selected=await Promise.all(handles.map(async handle=>{
+        const {rows}=await this.selectedRows({handle});
+        return {handle,teams:[...new Set(rows.map(r=>r.team))]};
+      }));
+      if(this.closed||!this.dialog.open||this.refreshing)return;
+      this.selected=selected;this.lastCheck=null;this.dialog.close();await this.updateAll(null,true);
+    }catch(e){
+      if(e.name!=='AbortError')this.toast(tr('請選擇有效嘅 Studio 用量或狀態回報。原有連接已保留。','Choose valid Studio usage or activity reports. Existing connections are unchanged.'));
+    }
+  }
+  async updateAll(newLink=null,automatic=false){
+    if(this.closed||this.warning||this.refreshing||this.saving||this.following)return;
+    const tr=this.tr,epoch=this.connectionEpoch;
+    const wasFocused=this.root.activeElement===this.$('updateAll');
+    this.lastAttempt=Date.now();this.scheduleRead();this.automatic=automatic;this.refreshing=true;this.inboxEpoch++;this.readingInbox=false;this.paintCheck();
+    const pair=this.root.querySelector('[data-do="pair"]');
+    if(pair&&newLink)pair.disabled=true;
+    let linked=false;
+    try{
+      const sources=[{name:'inbox',ms:6500,read:s=>this.getInbox(s)}];
+      if(this.paired||newLink)sources.push({name:'reader',ms:11000,read:async s=>{
+        const token=newLink||await this.vault.getLink().catch(()=>null);
+        return queryReader(token,s);
+      }});
+      if(this.watching){
+        const handle=this.watching;
+        sources.push({name:'watch',read:async()=>{
+          const file=await handle.getFile();
+          if(file.size>MAX_REPORT_BYTES)throw Error('size');
+          return {rows:this.localRows(parseReport(await file.text()))};
+        }});
+      }
+      this.selected.forEach((entry,i)=>sources.push({name:'file'+(i+1),read:()=>this.selectedRows(entry)}));
+      const results=await readSources(sources,this.signal);
+      if(this.closed||this.signal.aborted||epoch!==this.connectionEpoch||this.warning)return;
+      const inbox=results.find(x=>x.name==='inbox'),local=results.find(x=>x.name==='reader');
+      this.inboxError=!!inbox.error;
+      if(!inbox.error)this.incoming=inbox.rows.length?inbox.rows:null;
+      if(newLink&&local&&!local.error){
+        await this.vault.setLink(newLink);
+        this.paired=true;linked=true;
+      }
+      if(this.closed||this.warning)return;
+      const {next,changed,result}=mergeReadings(this.state,results);
+      if(changed)await this.save(next);
+      if(this.closed)return;
+      this.lastCheck={...result,automatic};
+      if(linked&&this.dialog.open)this.dialog.close();
+      if(newLink&&!linked){
+        this.toast(local?.error==='link'?tr('配對檔唔吻合。請用這部電腦嘅 Studio-Link.json。','The pairing file does not match this computer.'):
+          tr('連唔到讀取器。請先開啟讀取器，並允許瀏覽器連接本機。','The reader is unavailable. Start the reader and allow local access.'));
+      }
+      // Preserve the current project and scroll position when the set of options changes.
+      const select=this.$('projectFilter');
+      if(changed&&select){
+        select.innerHTML=opt('',tr('全部項目','All projects'),!this.filter)+this.names.map(n=>opt(n,n,n===this.filter)).join('');
+      }
+      this.refresh();this.starter();this.paintInbox();
+    }finally{
+      this.refreshing=false;this.automatic=false;
+      if(!this.closed){
+        this.paintCheck();
+        if(pair)pair.disabled=false;
+        if(wasFocused&&!this.dialog.open&&!this.root.activeElement)this.$('updateAll')?.focus({preventScroll:true});
+      }
+    }
+  }
+  resultsPanel(){
+    const tr=this.tr,check=this.lastCheck;
+    if(!check)return this.dataPanel();
+    const errors={link:tr('請重新配對','Pair again'),clock:tr('請核對裝置時間','Check device clock'),timeout:tr('超時','Timed out'),
+      format:tr('回報格式無效','Invalid report'),capacity:tr('容量不足','Storage full'),size:tr('檔案過大','Too large'),retired:tr('無適用回報','No applicable data')};
+    const sourceTitle=item=>item.name==='inbox'?tr('加密回報','Encrypted feed'):item.name==='reader'?tr('本機讀取器','Local reader')+(item.device?' · '+item.device:''):
+      item.name==='watch'?tr('本機檔案','Watched file'):tr('已選檔案 ','Selected file ')+item.name.slice(4);
+    const feeds=check.sources.map(item=>{
+      const issue=x=>({codex:'Codex',cursor:'Cursor Cloud',cursorUsage:tr('Cursor 用量','Cursor usage'),files:tr('回報檔','Report file')})[x]||TEAM[x]?.short||x;
+      const text=item.error?(errors[item.error]||tr('未能連接','Unavailable')):!item.received?tr('未有資料','No data'):!item.changed?tr('未有新回報','No newer reports'):!item.current?tr('舊有或待核紀錄','Past or unconfirmed data'):tr('已讀取','Updated');
+      return '<div class="sourceRow"><span>'+h(sourceTitle(item))+'</span><small>'+h(text)+(item.issues?.length?' · '+tr('未讀取 ','Missing ')+h(item.issues.map(issue).join('、')):'')+'</small></div>';
+    }).join('');
+    const coverageNow=coverage(this.state);
+    const count=coverageNow.filter(x=>x.known).length,quotas=coverageNow.filter(x=>x.used).length;
+    const rows=coverageNow.map(item=>{
+      const {id,at,status,quota:q}=item;
+      const qty=(q&&id==='openai'?'Codex · ':'')+this.balance(id)+(q?' · '+this.shortTime(q.at):'');
+      return '<button type="button" class="resultRow" data-do="details" data-id="'+id+'"><strong>'+TEAM[id].name+'</strong>'+this.badge(status,at)+
+        '<small>'+h(qty)+'</small><small>'+(at?h(this.shortTime(at)):tr('未收到狀態','No activity data'))+'</small></button>';
+    }).join('');
+    const headline=tr('已確認 '+count+' 組狀態 · '+quotas+' 組有用量資料','Activity confirmed for '+count+' · Usage for '+quotas);
+    this.modal(tr('更新詳情','Refresh details'),'<strong>'+h(headline)+'</strong><p class="hint">'+tr('檢查時間 ','Checked ')+this.when(check.checked)+' HKT · '+tr('全部項目','All projects')+'<br>'+tr('開住辦公室時每分鐘自動檢查，離開或登出就會暫停。','Automatic checks run every minute while this office is visible and signed in.')+'</p><div class="resultList">'+rows+'</div>'+
+      '<p class="hint">'+tr('每組左邊係用量同讀取時間，右邊係工作狀態同回報時間。Dot 交畀其他工具執行嘅用量跟執行端計。','Usage and activity each show their own observation time. Delegated Dot usage belongs to its runner.')+'</p>'+
+      '<h3>'+tr('資料來源','Sources')+'</h3><div>'+feeds+(!this.paired?'<div class="sourceRow"><span>'+tr('本機讀取器','Local reader')+'</span><small>'+tr('未配對','Not paired')+'</small></div>':'')+'</div>'+
+      '<p class="hint">'+tr('未收到新回報會保留上次紀錄。電腦狀態有效 3 分鐘，用量 30 分鐘後標為上次讀數。','Prior readings are retained. Device activity ages out after 3 minutes, usage after 30 minutes.')+'</p>'+
+      '<div class="actions">'+btn('data',tr('回報與連接','Reports & data'),'data','quiet')+btn('close',tr('完成','Done'),'check','primary')+'</div>',{kind:'results'});
+  }
+
   metrics(){
     const tr=this.tr,rows=this.rows,known=rows.filter(r=>r.known),count=known.reduce((s,r)=>s+r.count,0);
     this.activityBar(rows);this.stations(rows[0].stations);
@@ -274,7 +464,7 @@ class Office {
     return '<span class="state '+row.status+'"><i></i>'+h(name+detail)+'</span>';
   }
   activitySource(kind){
-    return this.pick(({manual:['手動回報','Manual'],screen:['截圖紀錄','Screenshot'],reader:['電腦讀取器','Device reader'],session:['工作階段','Session']})[kind]||['未知','Unknown']);
+    return this.pick(({manual:['手動回報','Manual'],screen:['畫面紀錄','Screen reading'],reader:['電腦讀取器','Device reader'],session:['工作階段','Session']})[kind]||['未知','Unknown']);
   }
   workLabel(a){
     const tr=this.tr;
@@ -336,12 +526,12 @@ class Office {
      tr('複製以下加密回報，喺另一部裝置登入同一個 Studio，打開「回報與連接」貼上，再核對。呢份係當次紀錄，冇持續連線。','Copy the encrypted snapshot. Sign in to the same Studio on the other device and paste it into Reports & data for review. This is a one-time transfer.'));
   }
   badge(status,reported=false){return '<span class="state '+status+'"><i></i>'+this.statusText(status,reported)+'</span>';}
-  meter(q){return '<span class="meter'+(!q||q.expired?' empty':'')+'"><i style="width:'+(q&&!q.expired?q.left:0)+'%"></i></span>';}
+  meter(q){return '<span class="meter'+(!q||q.expired?' empty':q.stale?' dated':'')+'"><i style="width:'+(q&&!q.expired?round(q.usedPct):0)+'%"></i></span>';}
   balance(id){
     const tr=this.tr,q=usage(this.data,id);
     if(id==='dot')return tr('按執行端','Per runner');
     if(q?.expired)return tr('待更新','Refresh due');
-    if(q)return tr('餘 ','Left ')+q.left+'%';
+    if(q)return (q.stale?tr('上次 ','Last '):tr('已用 ','Used '))+round(q.usedPct)+'%';
     return tr('未讀取','No data');
   }
   evidenceLabel(r){
@@ -350,15 +540,20 @@ class Office {
       rosterFresh(row)&&(row.lead===r.status||row.workers?.some(w=>w.state===r.status)));
     const source=match||records[0];
     if(!source)return this.tr('等候首次回報','Awaiting first report');
+    if(r.id==='build'&&source.activity?.device==='Cursor Cloud'&&source.activity?.state==='idle'&&source.current)return this.tr('雲端無執行，其他入口待核','Cloud idle · Other sources unknown');
     const device=source.activity?.device||source.rosterDevice||'';
-    return [this.shortTime(source.at),device,source.project].filter(Boolean).join(' · ');
+    if(r.id==='openai'&&source.activity?.deviceWide){
+      const names=r.stations.filter(x=>x.state===r.status).map(x=>x.title);
+      return [this.shortTime(source.at),'Codex',names.join(' / ')||device].join(' · ');
+    }
+    return [this.shortTime(source.at),device,source.project===TEAM[r.id]?.name?'':source.project].filter(Boolean).join(' · ');
   }
   side(){
     const tr=this.tr,el=this.$('side');
-    const html='<div class="sidehead"><h2>'+tr('各組狀態','Team status')+'</h2><span class="legend">'+tr('子代理 · 餘額','Agents · Left')+'</span></div><div class="teamrows">'+this.rows.map(r=>{
+    const html='<div class="sidehead"><h2>'+tr('各組狀態','Team status')+'</h2><span class="legend">'+tr('子代理 · 用量','Agents · Usage')+'</span></div><div class="teamrows">'+this.rows.map(r=>{
       const t=TEAM[r.id],q=usage(this.data,t.id),total=r.count===null||(r.count===0&&r.partial)?'—':r.count+(r.partial?'+':'');
       const info=h(this.evidenceLabel(r));
-      return '<button type="button" class="team" style="--tone:'+t.tint+'" data-do="details" data-id="'+t.id+'">'+portrait(t)+'<span class="teamtext"><strong>'+t.name+'</strong><span class="line">'+this.workBadge(r)+this.meter(q)+'</span><small title="'+info+'">'+info+'</small></span><span class="nums" title="'+(q?h(this.source(q.source)+' · '+this.when(q.at)+' HKT'):h(this.poolLabel(t.id)))+'"><b>'+icon('users',15)+total+'</b><small>'+this.balance(t.id)+'</small></span></button>';
+      return '<button type="button" class="team" style="--tone:'+t.tint+'" data-do="details" data-id="'+t.id+'">'+portrait(t)+'<span class="teamtext"><strong>'+t.name+'</strong><span class="line">'+this.workBadge(r)+this.meter(q)+'</span><small title="'+info+'">'+info+'</small></span><span class="nums" title="'+(q?h(this.source(q.source)+' · '+this.when(q.at)+' HKT'):h(this.poolLabel(t.id)))+'"><b>'+icon('users',15)+total+'</b><small>'+this.balance(t.id)+'</small>'+(q?'<small class="quotaStamp">'+(t.id==='openai'?'Codex · ':'')+h(this.shortTime(q.at))+'</small>':'')+'</span></button>';
     }).join('')+'</div>';
     if(this.lastSide!==html){
       const focused=el.contains(this.root.activeElement)?this.root.activeElement?.dataset.id:null;
@@ -370,19 +565,19 @@ class Office {
     const tr=this.tr;
     this.$('foot').innerHTML='<span>'+icon('lock',14)+tr('只在此瀏覽器加密儲存 · 香港時間','Encrypted in this browser · Hong Kong time')+'</span><div class="actions">'+btn('activity',tr('狀態說明','About status'),'info','link')+btn('logout',tr('登出','Sign out'),'exit','link')+'</div>';
   }
-  source(value){return this.pick(({manual:['手動','Manual'],file:['檔案回報','File'],device:['本機檔案','Local file'],sample:['示範','Demo']})[value]||['未知','Unknown']);}
+  source(value){return this.pick(({manual:['手動','Manual'],file:['檔案回報','File'],device:['讀取器或已連接檔案','Reader or paired file'],sample:['示範','Demo']})[value]||['未知','Unknown']);}
   poolLabel(id){
     const tr=this.tr;
     if(id==='openai')return tr('Codex 用量按回報顯示，其他 ChatGPT 功能可能另有限額。','Codex usage as reported. Other ChatGPT features may have separate limits.');
     if(id==='dot')return tr('轉交工作跟執行端計算，不重複扣數。','Delegated work is counted at its destination.');
     if(id==='muse')return tr('跟帳戶顯示的限額','Use the limit shown on the account');
-    return tr('只計 Grok Bot · Cursor 自己嘅用量回報。','Only usage reported for Grok Bot · Cursor is counted.');
+    return tr('Cursor Cloud 只反映雲端執行。Cursor 方案用量按帳戶計，可能包括 Grok Bot 以外嘅工作。','Cursor Cloud covers cloud runs only. Cursor plan usage can include work outside Grok Bot.');
   }
   quotaDetail(id){
     const tr=this.tr,q=usage(this.data,id),plan=this.data.plans[id];
-    const one=window=>'<div class="usage"><div class="row"><b>'+(window.expired?tr('已過重設時間','Reset has passed'):tr('餘 ','Left ')+window.left+'%')+'</b><span>'+
-      (window.minutes===10080?tr('每週','Weekly'):window.minutes?window.minutes+tr(' 分鐘',' min'):h(window.window||''))+'</span></div>'+this.meter(window)+
-      '<small>'+(window.expired?tr('上次已用 ','Last used '):tr('已用 ','Used '))+round(window.usedPct)+'%'+(window.limit?' · '+window.used+' / '+window.limit+' '+h(window.unit):'')+
+    const one=window=>'<div class="usage"><div class="row"><b>'+(window.expired?tr('已過重設時間','Reset has passed'):(window.stale?tr('上次已用 ','Last used '):tr('已用 ','Used '))+round(window.usedPct)+'%')+'</b><span>'+
+      (window.window?h(window.window):window.minutes===10080?tr('每週','Weekly'):window.minutes?window.minutes+tr(' 分鐘',' min'):'')+'</span></div>'+this.meter(window)+
+      '<small>'+(window.expired?tr('上次已用 ','Last used ')+round(window.usedPct):tr('餘 ','Left ')+window.left)+'%'+(window.limit?' · '+window.used+' / '+window.limit+' '+h(window.unit):'')+
       (window.reset?' · '+tr('重設 ','Reset ')+resetDate(window.reset,this.en)+' HKT':' · '+tr('未有重設時間','Reset unknown'))+'</small></div>';
     return (plan?'<div class="plan">'+h(plan.name)+'</div>':'')+
       '<p class="hint">'+this.poolLabel(id)+'</p>'+
@@ -425,10 +620,25 @@ class Office {
   textModal(title,value,hint){
     this.modal(title,'<p>'+h(hint)+'</p><textarea id="copyBox" readonly rows="10" aria-label="'+h(title)+'">'+h(value)+'</textarea><div class="actions">'+btn('copyBox',this.tr('複製文字','Copy text'),'copy','primary')+btn('close',this.tr('完成','Done'),'','quiet')+'</div>');
   }
+  connections(){
+    const tr=this.tr;
+    return '<section class="panel connectPanel"><h3>'+tr('自動更新','Automatic refresh')+'</h3>'+
+      '<p>'+tr('進入辦公室同每分鐘自動查加密回報、已選檔案同配對電腦。要即時讀取 Codex，先喺同一部電腦開啟 Studio 讀取器。','The office checks the encrypted feed, linked files and paired computer on open and once a minute while visible. Start the Studio reader on this computer for live Codex usage and activity.')+'</p>'+
+      '<div class="sourceRow"><span>'+tr('本機讀取器','Local reader')+'</span><small>'+(this.paired?tr('已配對','Paired'):tr('未配對','Not paired'))+'</small></div>'+
+      '<div class="actions">'+btn('pair',this.paired?tr('重新配對','Pair again'):tr('連接這部電腦','Connect this computer'),'screen','quiet')+
+        (this.paired?btn('unpair',tr('解除配對','Forget reader'),'close','link'):'')+'</div>'+
+      '<small>'+tr('第一次揀讀取器產生嘅 Studio-Link.json。配對檔只限這部機使用，請勿轉發。關閉讀取器就會停止即時讀取。','Select the reader’s Studio-Link.json once. Keep this file private. Closing the reader stops live checks.')+'</small>'+
+      (window.showOpenFilePicker?'<div class="sourceRow"><span>'+tr('指定回報','Selected reports')+'</span><small>'+this.selected.length+tr(' 份',' files')+'</small></div>'+
+        '<div class="actions">'+btn('selectReports',this.selected.length?tr('重新選擇','Choose again'):tr('連接多份回報','Link report files'),'data','quiet')+
+        (this.selected.length?btn('clearSelected',tr('移除連接','Disconnect'),'close','link'):'')+'</div>'+
+        '<small>'+tr('可同時揀多部機或多組嘅回報。今次登入會自動讀取，登出或重新載入後要再揀。','Select several device or team reports. They refresh automatically while visible. Select again after a reload or sign-out.')+'</small>':'')+'</section>';
+  }
   dataPanel(){
     const tr=this.tr;
-    this.modal(tr('回報與連接','Reports & data'),'<div data-inbox="panel" aria-live="polite" hidden></div><p>'+tr('辦公室只顯示收到嘅回報。每部裝置各自儲存，可以匯入電郵附件或連接本機檔案。','This office displays received reports. Each browser stores its own records. Import a report from an email or connect a local file.')+'</p>'+
-      '<div class="actions">'+btn('file',tr('匯入回報','Import report'),'upload','primary')+'</div>'+
+    this.modal(tr('回報與連接','Reports & data'),this.connections()+
+      '<div data-inbox="panel" aria-live="polite" hidden></div><h3>'+tr('匯入回報','Import report')+'</h3>'+
+      '<p class="hint">'+tr('匯入電郵附件或 Studio 檔案，先核對再儲存。各部裝置會保留自己嘅紀錄。','Preview an email attachment or a Studio report before saving. Records are stored in this browser.')+'</p>'+
+      '<div class="actions">'+btn('file',tr('匯入回報','Import report'),'upload','quiet')+'</div>'+
       (this.watching?'<section class="panel"><p>'+tr('已連接本機回報。關閉此頁或登出即停止。','Reading the local file until close or sign-out.')+'</p>'+btn('unwatch',tr('停止讀取','Disconnect'),'close','quiet')+'</section>':
         window.showOpenFilePicker?'<section class="panel"><h3>'+tr('電腦上嘅 Codex','Local Codex')+'</h3><p>'+tr('啟動 Mac 或 Windows 讀取器後，揀佢產生的 JSON。此頁在前台時每 20 秒檢查檔案有冇更新。','Start the Mac or Windows reader, then select its JSON. This tab checks for file changes every 20 seconds while visible.')+'</p>'+btn('watch',tr('連接本機檔案','Watch local file'),'data','quiet')+'</section>':'')+
       '<h3>'+tr('跨裝置回報','Move reports')+'</h3><p class="hint">'+tr('用同一個 Studio 帳戶喺另一部裝置貼上加密回報。只合併較新嘅裝置狀態、人手、額度、計劃同技能。','Paste an encrypted report in another browser signed in to the same Studio. Only newer device, roster, quota, plan and skill records merge.')+'</p><div class="actions">'+btn('shareReports',tr('產生加密回報','Prepare encrypted report'),'lock','quiet')+'</div><form data-form="paste"><label>'+tr('貼上加密回報或 JSON','Paste encrypted report or JSON')+'<textarea name="json" rows="3" maxlength="750000" required placeholder=\'{"format":"studio-teams/1","reports":[…]}\'></textarea></label><button type="submit" class="quiet">'+tr('預覽匯入','Preview import')+'</button></form>'+
@@ -472,14 +682,14 @@ class Office {
   }
   async readLive(){
     const handle=this.watching;
-    if(!handle||this.closed||this.busy||(this.dialog.open&&!this.activeView)||document.hidden)return;
+    if(!handle||this.closed||this.busy||this.refreshing||(this.dialog.open&&!this.activeView)||document.hidden)return;
     this.busy=true;
     try{
       const file=await handle.getFile();
       if(file.lastModified<=this.handleTime)return;
       if(file.size>MAX_REPORT_BYTES)throw Error('size');
       const rows=this.localRows(parseReport(await file.text()));
-      if(handle!==this.watching||this.closed)return;
+      if(handle!==this.watching||this.closed||this.refreshing||this.saving)return;
       const changed=await this.ingest(rows,'device');this.handleTime=file.lastModified;
       if(changed&&!this.closed){this.refresh();this.bar();this.starter();}
     }catch{
@@ -495,6 +705,16 @@ class Office {
   }
   async change(el){
     if(el.id==='projectFilter'){this.filter=el.value;this.render(true);return;}
+    if(el.id==='pairFile'){
+      const file=el.files?.[0];el.value='';
+      if(!file)return;
+      try{
+        if(file.size>256)throw Error('link');
+        const token=linkToken(await file.text());
+        if(!this.closed)await this.updateAll(token);
+      }catch{this.toast(this.tr('請選擇這部電腦讀取器產生嘅 Studio-Link.json。','Select Studio-Link.json from this computer’s reader.'));}
+      return;
+    }
     if(el.id==='file'){
       const file=el.files?.[0];el.value='';
       if(file)await this.pickFile(file,this.fileMode==='backup');return;
@@ -510,7 +730,16 @@ class Office {
   async action(action,id){
     const tr=this.tr,$=this.$;
     if(['rotate','pause','home','plus','minus','wing'].includes(action)){this.stage?.control(action);this.controls();return;}
+    if(this.refreshing&&['pair','unpair','selectReports','clearSelected','apply','applyBackup','unwatch','watch'].includes(action)){
+      this.toast(tr('正在檢查，請稍候。','Refresh in progress.'));return;
+    }
     switch(action){
+      case 'refreshAll':return this.updateAll();
+      case 'results':return this.resultsPanel();
+      case 'pair':$('pairFile').click();return;
+      case 'unpair':await this.vault.setLink(null);this.paired=false;this.lastCheck=null;this.paintCheck();this.dataPanel();return;
+      case 'selectReports':return this.selectReports();
+      case 'clearSelected':this.selected=[];this.lastCheck=null;this.paintCheck();this.dataPanel();return;
       case 'full':if(document.fullscreenElement)await document.exitFullscreen();else await $('scene').requestFullscreen();return;
       case 'close':this.dialog.close();return;
       case 'station':this.stationPanel(id);return;
@@ -548,13 +777,13 @@ class Office {
       case 'backup':return this.download();
       case 'applyBackup':{
         if(!this.backup)return;
-        this.unwatch();await this.save(this.backup);this.filter='';this.dialog.close();this.render(true);return;
+        this.unwatch();this.lastCheck=null;this.selected=[];await this.save(this.backup);this.filter='';this.dialog.close();this.render(true);return;
       }
     }
   }
   destroy(){
-    this.closed=true;this.unwatch();clearInterval(this.clock);clearTimeout(this.toastClock);
+    this.visibility?.disconnect();clearTimeout(this.readTimer);this.closed=true;this.unwatch();clearInterval(this.clock);clearTimeout(this.toastClock);
     this.stage?.destroy();this.dialog.close();this.root.replaceChildren();
-    this.incoming=null;this.state=null;this.pending=null;this.backup=null;
+    this.selected=[];this.lastCheck=null;this.incoming=null;this.state=null;this.pending=null;this.backup=null;
   }
 }

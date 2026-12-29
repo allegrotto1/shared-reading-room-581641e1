@@ -1,5 +1,6 @@
 // Compact icons and badges for the room leads.
 const paths={
+  refresh:'M20 5v5h-5M4 19v-5h5M19.7 9a8.1 8.1 0 0 0-13.5-2.6l-2 2M4.3 15a8.1 8.1 0 0 0 13.5 2.6l2-2',
   screen:'M3 4h18v13H3zM8 21h8M12 17v4M6 11h3l2-4 2 7 2-4h3',
   close:'M6 6l12 12M18 6L6 18',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
   reset:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M9 12h6m-3-3v6',
