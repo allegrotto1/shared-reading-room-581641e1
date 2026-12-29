@@ -381,3 +381,50 @@ legend{padding:2px 7px}
  .team .nums .quotaStamp{max-width:70px}
  .team .line .meter{flex-basis:100%}
 }
+
+/* One usage action near the roster on wide screens and above the room on mobile. */
+.sidehead{padding:12px 17px 8px 20px}
+.sidehead .legend,#quickUsage{display:none}
+.usageButton{min-height:44px;gap:6px;white-space:nowrap;padding:8px 12px;background:var(--lift);border-color:var(--rule);color:var(--green)}
+.usageButton:hover{background:color-mix(in srgb,var(--lift) 88%,var(--green))}
+.teamtext:has(.state.old) small{white-space:normal;line-height:1.35;font-variant-numeric:tabular-nums}
+.usageLead,.usageTeam header,.usageWindow>div,.usageActions{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 10px}
+.modalbody:has(.usageList){gap:11px;padding-block:15px}
+.usageLead{font-size:.92rem;font-variant-numeric:tabular-nums}
+.usageList{border-block:1px solid var(--rule)}
+.usageTeam{padding:12px 0;display:grid;gap:6px;min-width:0;font-variant-numeric:tabular-nums}
+.usageTeam+.usageTeam{border-top:1px solid var(--rule)}
+.usageTeam header strong{font-size:.97rem}
+.usageTeam header time,.usageWindow small{color:var(--muted);font-size:.78rem;line-height:1.5}
+.usageWindow{display:grid;gap:5px;min-width:0;font-size:.89rem}
+.usageWindow+.usageWindow{margin-top:4px}
+.usageWindow>div>span{color:var(--muted)}
+.usageWindow .meter{height:6px}
+.usageActions button{min-height:44px}
+.usageActions .primary{min-width:120px}
+@media(prefers-reduced-motion:no-preference){
+ .usageActions [aria-busy=true] svg{animation:checking 1.1s linear infinite}
+}
+@media(max-width:915px){
+ .sidehead .usageButton{display:none}
+ .sidehead .legend,#quickUsage{display:block}
+ .checkline{display:flex;align-items:center;gap:12px;margin:-4px 0 10px}
+ .checkline #checked{flex:1;min-width:0;margin:0}
+ .checkline #checked .link{min-width:44px;padding-inline:3px}
+ .checkline .usageButton{background:var(--paper)}
+ .checkline .usageButton:hover{background:var(--lift)}
+}
+@media(max-width:480px){
+ .checkline{gap:7px}
+ .checkline .usageButton{font-size:.83rem;gap:5px;padding-inline:10px;min-width:102px}
+ .checkline #checked .link svg{display:none}
+ .usageTeam{padding-block:12px}
+ .usageTeam header strong{font-size:.9rem}
+ .usageTeam header time,.usageWindow small{font-size:.75rem}
+ .usageLead,.usageWindow{font-size:.84rem}
+ .usageActions button{flex:1 1 auto;padding-inline:8px;font-size:.83rem}
+}
+@media(max-width:365px){
+ .usageActions button{flex:1 1 100%}
+ .checkline #checked small{font-size:.74rem}
+}

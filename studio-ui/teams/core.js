@@ -18,7 +18,7 @@ export const TEAMS = [
     agents:['暫未核實此帳戶可以管理子代理，保留未知狀態。','Subagent controls for this account are unverified. Leave the count unknown.']}
 ];
 export const TEAM=Object.fromEntries(TEAMS.map(t=>[t.id,t]));
-export const STATUS={work:['工作中','Working'],idle:['休息中','Lounge'],review:['待批核','In review'],unknown:['未回報','Unreported'],old:['回報已過時','Out of date'],recent:['近期有活動','Recent activity']};
+export const STATUS={work:['工作中','Working'],idle:['休息中','Lounge'],review:['待批核','In review'],unknown:['未回報','Unreported'],old:['上次更新','Last updated'],recent:['近期有活動','Recent activity']};
 export const STAGES={draft:['待交接','To hand off'],work:['已確認開工','Confirmed work'],review:['待批核','For approval'],redo:['待修訂','Revise'],approved:['已批核','Approved'],closed:['已取消','Cancelled']};
 export const FORMAT='studio-teams/1';
 export const MAX_REPORT_BYTES=512000;
