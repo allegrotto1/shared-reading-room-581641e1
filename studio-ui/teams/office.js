@@ -1,8 +1,8 @@
-import {TEAM,TEAMS,MACHINES,codexDevices,STATUS,MAX_REPORT_BYTES,blank,applyReports,parseReport,projects,summary,usage,activityRows,activityFresh,rosterFresh,transferRows} from './core.js?v=29sources1';
-import {createVault} from './vault.js?v=29sources1';
+import {TEAM,TEAMS,MACHINES,codexDevices,STATUS,MAX_REPORT_BYTES,blank,applyReports,parseReport,projects,summary,usage,activityRows,activityFresh,rosterFresh,transferRows} from './core.js?v=29grok1';
+import {createVault} from './vault.js?v=29grok1';
 import {esc as h,opt,btn,ibtn,icon,portrait} from './ui.js?v=29refresh1';
 
-import {boundedText,linkToken,queryReader,observations,readSources,mergeReadings,coverage,usageReadings,dueForRefresh,readTab,READER_ORIGIN,openReader} from './refresh.js?v=29sources1';
+import {boundedText,linkToken,queryReader,observations,readSources,mergeReadings,coverage,usageReadings,dueForRefresh,readTab,READER_ORIGIN,openReader} from './refresh.js?v=29grok1';
 
 const now=()=>new Date().toISOString();
 const round=n=>Number(n.toFixed(2));
@@ -14,7 +14,7 @@ const resetDate=(value,en)=>new Intl.DateTimeFormat(en?'en-GB':'zh-HK',{year:'nu
 export async function mount(el,scoped,view,hooks){
   const root=el.attachShadow({mode:'open'});
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=29sources1',import.meta.url);
+  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=29grok1',import.meta.url);
   const loaded=new Promise((yes,no)=>{sheet.onload=yes;sheet.onerror=no;});
   root.append(sheet);
   const [vault]=await Promise.all([createVault(scoped),loaded]);
@@ -301,7 +301,7 @@ class Office {
     if(this.dialog.open&&this.activeView?.kind==='usage')this.usagePanel();
     const checked=record?this.shortTime(record.checked):'';
     let message='';
-    if(this.refreshing&&(!this.automatic||!record))message=tr('正在檢查四組用量同工作狀態…','Checking usage and activity for all four teams…');
+    if(this.refreshing&&(!this.automatic||!record))message=tr('正在檢查各組用量同工作狀態…','Checking team usage and activity…');
     else if(record){
       const current=coverage(this.state);
       const n=current.filter(x=>x.known).length,q=current.filter(x=>x.used).length;
@@ -312,7 +312,8 @@ class Office {
         fresh?fresh+tr(' 組有新資料',fresh===1?' team updated':' teams updated'):
         record.updates.length?tr('已讀取上次紀錄','Last readings shown'):tr('未有新回報','No newer reports');
       const activity=record.automatic?tr('自動檢查 ','Auto-checked '):tr('已檢查 ','Checked ');
-      const totals=tr('狀態 '+n+'/4 組 · 用量 '+q+'/3 組','Status '+n+'/4 · Usage '+q+'/3');
+      const possible=current.filter(row=>row.id!=='dot').length;
+      const totals=tr('狀態 '+n+'/'+current.length+' 組 · 用量 '+q+'/'+possible+' 組','Status '+n+'/'+current.length+' · Usage '+q+'/'+possible);
       const info=failed||!record.automatic?prefix:totals;
       message=activity+checked+' · '+info;
     }
@@ -415,7 +416,7 @@ class Office {
     const check=!busy&&!this.warning&&this.lastCheck?.attempt===this.lastAttempt?this.lastCheck:null;
     const data=usageReadings(this.data,check);
     const fresh=new Set(data.filter(r=>r.updated).map(r=>r.id)).size;
-    const failed=check?.sources.some(s=>s.error||s.issues?.some(x=>['codex','cursorUsage','muse','build','files','openai'].includes(x)));
+    const failed=check?.sources.some(s=>s.error||s.issues?.some(x=>['codex','cursorUsage','muse','grok','build','files','openai'].includes(x)));
     const result=fresh?tr(fresh+' 組有新讀數',fresh+' updated'):tr('未有新讀數','No new readings');
     const heading=busy?tr('正在讀取用量…','Checking usage…'):
       !check?tr('暫時未能更新','Could not refresh'):
@@ -423,7 +424,7 @@ class Office {
     const label=w=>w.window||(w.minutes===10080?tr('每週','Weekly'):w.minutes&&w.minutes%60===0?w.minutes/60+tr(' 小時',' hr'):w.minutes?w.minutes+tr(' 分鐘',' min'):'');
     const rows=data.map(({id,key,at,windows,updated})=>{
       const t=TEAM[id],title=key==='buildBot'?'Grok Bot':key==='build'?this.quotaLabel(id,windows[0]):id==='openai'?'Codex':t.name;
-      const reportOnly=key==='buildBot'||id==='muse';
+      const reportOnly=key==='buildBot'||id==='muse'||id==='grok';
       const source=reportOnly&&at?'<small class="usageSource">'+(updated?tr('新回報','New report'):tr('上次回報','Last report'))+'</small>':'';
       const numbers=windows.map(w=>{
         const current=updated&&!w.expired&&!w.stale;
@@ -443,7 +444,8 @@ class Office {
       '<div class="usageLead" role="status" aria-atomic="true"><strong>'+h(heading)+'</strong><small>'+tr('香港時間','HKT')+'</small></div>'+
       '<div class="usageList" aria-busy="'+busy+'">'+rows+
       '<section class="usageTeam"><header><strong>ChatGPT Dot</strong><small>'+tr('按執行端計算','Counted by the runner')+'</small></header></section></div>'+
-      '<details class="usageHelp"'+(this.$('content').querySelector('.usageHelp')?.open?' open':'')+'><summary>'+tr('Grok Bot 同 Muse · 用量來自回報','Grok Bot and Muse · Usage from reports')+'</summary>'+
+      '<details class="usageHelp"'+(this.$('content').querySelector('.usageHelp')?.open?' open':'')+'><summary>'+tr('Grok、Grok Bot 同 Muse 嘅用量來源','Usage sources for Grok, Grok Bot and Muse')+'</summary>'+
+      '<p><b>Grok</b>　'+tr('帳戶 → 用量。只顯示 Grok 本身嘅回報。','Account → Usage. Only readings reported for Grok appear here.')+'</p>'+
       '<p><b>Grok Bot</b>　'+tr('設定','Settings')+' → Usage &amp; billing → Usage limits</p>'+
       '<p><b>Meta Muse</b>　'+tr('選單 → 設定 → 用量','Menu → Settings → Usage')+'</p>'+
       '<p>'+tr('工作室每次都會重讀已連接嘅回報。上次更新按來源時間顯示。Cursor 帳戶用量另計。','Studio checks linked reports and keeps their observation times. Cursor account usage is separate.')+'</p>'+
@@ -513,7 +515,7 @@ class Office {
   }
   async loadStage(){
     try{
-      const {Floor}=await import('./stage.js?v=28monitor1');
+      const {Floor}=await import('./stage.js?v=29grok1');
       if(this.closed)return;
       this.stage=new Floor(this.$('viewport'),(id,w,device)=>{if(device&&!w)this.stationPanel(device);else this.details(id,w);});
       this.sync(true);this.$('scene').dataset.ready='3d';
@@ -665,6 +667,7 @@ class Office {
     const tr=this.tr;
     if(id==='openai')return tr('Codex 用量按回報顯示，其他 ChatGPT 功能可能另有限額。','Codex usage as reported. Other ChatGPT features may have separate limits.');
     if(id==='dot')return tr('轉交工作跟執行端計算，不重複扣數。','Delegated work is counted at its destination.');
+    if(id==='grok')return tr('只顯示 Grok 帳戶嘅用量回報。Grok Bot 嘅讀數會分開顯示，兩邊唔會加埋。','Grok account reports only. Grok Bot readings appear separately and are never added together.');
     if(id==='muse')return tr('按最近一份用量回報顯示。即時數字見 Muse 選單 → 設定 → 用量。','Latest report. For live readings, open Muse → Menu → Settings → Usage.');
     return tr('Grok Bot 週額見設定 → Usage & billing → Usage limits。Cursor 帳戶用量獨立顯示。','Check Grok Bot → Settings → Usage & billing → Usage limits. Cursor account readings are shown separately.');
   }

@@ -1,4 +1,4 @@
-import {TEAMS,MAX_REPORT_BYTES,applyReports,parseReport,activityFresh,rosterFresh,normalizeReport,summary,usage,quotaKey} from './core.js?v=29sources1';
+import {TEAMS,MAX_REPORT_BYTES,applyReports,parseReport,activityFresh,rosterFresh,normalizeReport,summary,usage,quotaKey} from './core.js?v=29grok1';
 
 // Advance only the signed-in, visible office. Do not wake a closed or background tab.
 export function dueForRefresh({visible,blocked,last,returning=false,now=Date.now()}){
@@ -7,7 +7,7 @@ export function dueForRefresh({visible,blocked,last,returning=false,now=Date.now
 }
 
 const machines=['MSI','Mac','Lab'];
-const knownIssues=new Set([...machines,'codex','cursor','cursorUsage','files','dot','openai','build','muse']);
+const knownIssues=new Set([...machines,'codex','cursor','cursorUsage','files','dot','openai','grok','build','muse']);
 export function linkToken(raw){
   if(typeof raw!=='string'||raw.length>256)throw Error('link');
   const item=JSON.parse(raw);

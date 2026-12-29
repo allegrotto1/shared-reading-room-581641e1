@@ -8,6 +8,10 @@ export const TEAMS = [
     job:['協調、追蹤與交接','Coordination & follow-up'],
     tip:['整理待辦、追蹤依賴，將程式或研究任務交畀合適入口。跨應用功能視乎已連接的工具和權限。','Track dependencies and route research or coding work. Access depends on connected tools and permissions.'],
     agents:['可使用背景代理及雲端對話。已轉交的任務只在實際執行組記一次。','Can use background agents and cloud threads. Count delegated work only in the executing room.']},
+  {id:'grok',name:'Grok',short:'Grok',x:5.8,z:-3.05,bot:3,tint:'#f3a157',channels:['Grok'],
+    job:['時事線索與交叉核對','Current events & source checks'],
+    tip:['追蹤最新消息，核對原始來源同發佈時間。Grok Bot 另有獨立工位。','Track new developments and check original sources and dates. Grok Bot has its own desk.'],
+    agents:['只計 Grok 回報中列明嘅子代理。未收到名單時，人數保留未知。','Only reported subagents count. Without a roster the headcount is unknown.']},
   {id:'build',name:'Grok Bot · Cursor',short:'Grok Bot',x:5.8,z:3.05,bot:4,tint:'#86afff',channels:['Grok Bot','Cursor / Grok Build'],
     job:['平行開發、除錯與測試','Parallel builds & debugging'],
     tip:['適合拆分互不干擾的改動、檢查差異及跑測試。Grok Bot 是助手，Cursor 是工作環境。','Split independent changes, inspect diffs and run tests. Grok Bot is an assistant, Cursor is a work environment.'],
@@ -86,7 +90,6 @@ export function activityRows(s,team='',project='',now=Date.now()){
 export function pool(id){
   return id!=='dot'&&has(TEAM,id)?id:null;
 }
-const currentTeam=row=>row?.team!=='grok';
 function state(value){valid(['work','idle','review','unknown'].includes(value));return value;}
 export function normalizeQuota(q){
   valid(object(q));
@@ -150,9 +153,7 @@ export function normalizeReport(raw,now=Date.now()){
 export function parseReport(text,now=Date.now()){
   valid(typeof text==='string'&&text.length<=MAX_REPORT_BYTES);
   const x=JSON.parse(text);valid(x?.format===FORMAT&&Array.isArray(x.reports)&&x.reports.length>0&&x.reports.length<=150);
-  const rows=x.reports.filter(currentTeam);
-  if(!rows.length)throw Error('retired');
-  return rows.map(r=>normalizeReport(r,now));
+  return x.reports.map(r=>normalizeReport(r,now));
 }
 // A Grok Bot weekly reading and Cursor account spend have different
 // denominators. Preserve both, regardless of which was observed more recently.
@@ -316,8 +317,13 @@ export function task(raw,now=Date.now()){
 }
 export function restore(s,now=Date.now()){
   valid(s?.v===1&&['unknown','separate','shared'].includes(s.link));
+  // A shared/separate setting only existed before Grok and the Bot were split.
+  // Keep those legacy balances and work cards in their original private archive.
+  const legacy=s.link!=='unknown',currentTeam=row=>!legacy||row?.team!=='grok';
+  const archived=object(s.archivedGrok)?structuredClone(s.archivedGrok):{};
   const rows=[];
   for(const team of Object.keys(TEAM)){
+    if(legacy&&team==='grok')continue;
     const p=s.plans[team],k=s.skills[team];
     if(p)rows.push([p.source,{team,at:p.at,plan:p.name}]);
     if(k)rows.push([k.source,{team,at:k.at,skills:k.names,skillScope:k.scope}]);
@@ -335,15 +341,14 @@ export function restore(s,now=Date.now()){
   valid(rows.every(x=>['file','manual','device'].includes(x[0])));
   result.tasks=s.tasks.filter(currentTeam).map(t=>task(t,now));
   result.checks=s.checks.filter(currentTeam).map(c=>check(c,now));
-  // Preserve old entries only in the encrypted local workspace. They are never re-imported,
-  // rendered, assigned, counted or included when sharing an active team report.
-  const archived=object(s.archivedGrok)?structuredClone(s.archivedGrok):{};
-  for(const key of ['plans','skills','quotas'])if(s[key]?.grok)archived[key]=structuredClone(s[key].grok);
-  for(const key of ['rosters','activity','tasks','checks']){
-    const retired=(s[key]||[]).filter(row=>row?.team==='grok');
-    if(retired.length)archived[key]=structuredClone(retired);
+  if(legacy){
+    for(const key of ['plans','skills','quotas'])if(s[key]?.grok)archived[key]=structuredClone(s[key].grok);
+    for(const key of ['rosters','activity','tasks','checks']){
+      const former=(s[key]||[]).filter(row=>row?.team==='grok');
+      if(former.length)archived[key]=structuredClone(former);
+    }
+    archived.link=s.link;
   }
-  if(s.link!=='unknown')archived.link=s.link;
   if(Object.keys(archived).length)result.archivedGrok=archived;
   return result;
 }
@@ -357,6 +362,7 @@ export function sample(en=false,now=Date.now()){
   const rows=[
     {team:'openai',project:p,lead:'work',workers:people([['A1','無障礙測試','Accessibility'],['A2','資料清理','Data cleaning'],['A3','地圖組件','Map view']]),quota:{usedPct:32,reset,minutes:10080},skills:['documents','review','spreadsheets']},
     {team:'dot',project:q,lead:'idle',workers:[],skills:['calendar','drive']},
+    {team:'grok',project:q,lead:'idle',workers:[]},
     {team:'build',project:p,lead:'work',workers:people([['B1','流動版','Mobile UI'],['B2','網頁測試','Browser tests']])},
     {team:'muse',project:q,lead:'review',workers:[],quota:{used:4,limit:10,unit:tr('次','uses'),reset}}
   ].map(r=>({at,...r}));

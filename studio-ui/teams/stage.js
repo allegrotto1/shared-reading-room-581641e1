@@ -1,6 +1,6 @@
 /* Room 7 miniature, made from geometric primitives. No external textures or services. */
 import * as T from '../../office-pilot/vendor/build/three.module.js';
-import {TEAMS, TEAM} from './core.js?v=28monitor1';
+import {TEAMS, TEAM} from './core.js?v=29grok1';
 const team=['#28b88f','#528bff','#a777f0','#ff964d','#92b7f4','#f678af'].map(color=>({color}));
 const defaults={angle:.32,tilt:.646,zoom:1,panX:0,panZ:0};
 const seat=[[-.84,.18],[1.76,-1.24],[1.61,.63],[.07,-1.275]];
@@ -206,7 +206,7 @@ export class Floor {
     this.daySky=drawSky(false);this.darkSky=drawSky(true);this.windows=[];
     this.room=group(scene);this.architecture(this.room);
     for(const r of TEAMS)this.office(this.room,r);
-    this.commons(this.room);this.meeting(this.room);this.codexWing(this.room);bake(this.room);
+    this.commons(this.room);this.codexWing(this.room);bake(this.room);
     this.ray=new T.Raycaster();this.bind();this.resize();
     this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(root);
     this.io=new IntersectionObserver(entries=>{this.live=entries[0].isIntersecting;this.refresh();});this.io.observe(root);
@@ -542,36 +542,6 @@ export class Floor {
     marker.rotation.x=pi/2;marker.visible=false;pods.focus=marker;
     const target=new T.Mesh(this.cached('room-hit',()=>new T.BoxGeometry(5.58,1.04,4.64)),new T.MeshBasicMaterial({visible:false}));
     target.position.set(r.x,.52,r.z);target.userData.team=r.id;this.scene.add(target);this.hit.push(target);
-  }
-  // The shared project table is scenery. It has no staff, presence, or chat hit target.
-  meeting(p){
-    const g=group(p,5.8,0,-3.05);
-    this.box(g,0,.016,.08,5.432,.035,3.951,0xd7e6df,.017);
-    this.box(g,0,.038,2.008,5.401,.016,.094,0x82b8a9);
-    this.ao(g,0,.05,.23,4.58,2.89,.27);
-    for(const x of [-.92,.92]){
-      this.cyl(g,x,.428,.23,.112,.18,.779,metal);
-      this.cyl(g,x,.093,.23,.37,.402,.082,ink,20);
-      for(const side of [-1,1]){
-        const chair=group(g,x*.88,.038,.23+side*1.118);
-        chair.rotation.y=side>0?pi:0;
-        this.cyl(chair,0,.236,0,.104,.209,.413,metal);
-        this.box(chair,0,.49,0,.847,.201,.724,0x579695,.089);
-        this.box(chair,0,.746,-.323,.82,.618,.173,0x71bbb5,.086).rotation.x=-.101;
-      }
-    }
-    this.box(g,0,.847,.23,3.57,.161,1.549,oak,.078);
-    this.box(g,0,.934,.23,3.481,.034,1.477,0xffe3ba,.015);
-    this.planter(g,0,.956,.23,.357,white);
-    for(const side of [-1,1]){
-      const notes=group(g,.901*side,.964,.23+side*.26);notes.rotation.y=.224*side;
-      this.box(notes,0,.016,0,.611,.034,.689,white,.016);
-      for(let i=0;i<3;i++)this.box(notes,-.038,.04,-.194+.142*i,.381,.02,.039,0x649baf);
-      this.box(notes,.364,.03,0,.048,.056,.601,ink,.024);
-      this.cyl(g,1.417*side,1.075,.23-side*.311,.134,.111,.251,white,16);
-      this.cyl(g,1.417*side,1.203,.23-side*.311,.106,.106,.012,0x6b4034,16);
-    }
-    this.walls.push([3.86,7.74,-4.46,-1.2]);
   }
   commons(p){
     const g=group(p,0,.014,3.02);
