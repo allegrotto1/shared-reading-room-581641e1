@@ -29,6 +29,21 @@ export async function boundedText(res,limit){
     return await new Blob(chunks).text();
   }finally{stream.releaseLock();}
 }
+export const READER_ORIGIN='http://127.0.0.1:53841';
+export const openReader=()=>window.open(READER_ORIGIN+'/','_blank');
+export async function readTab(target,signal){
+  if(!target||target.closed||signal.aborted)throw Error('unavailable');
+  const pipe=new MessageChannel();
+  try{
+    const raw=await new Promise((resolve,reject)=>{
+      signal.addEventListener('abort',()=>reject(Error('closed')),{once:true});
+      pipe.port1.onmessage=e=>resolve(e.data);
+      pipe.port1.onmessageerror=()=>reject(Error('format'));
+      target.postMessage({type:'studio-reader/read'},READER_ORIGIN,[pipe.port2]);
+    });
+    return validatedReaderData(raw);
+  }finally{pipe.port1.close();}
+}
 export async function queryReader(token,signal){
   if(typeof token!=='string'||!/^[\w-]{43}$/.test(token))throw Error('link');
   // Never take a URL or a command from a report. Only a paired local reader can be queried.
@@ -37,10 +52,16 @@ export async function queryReader(token,signal){
     credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'
   });
   if(res.status===401)throw Error('link');
-  const raw=await boundedText(res,MAX_REPORT_BYTES),data=JSON.parse(raw);
+  return validatedReaderData(await boundedText(res,MAX_REPORT_BYTES));
+}
+export function validatedReaderData(raw){
+  if(typeof raw!=='string'||raw.length>MAX_REPORT_BYTES)throw Error('format');
+  const data=JSON.parse(raw);
   if(!machines.includes(data?.device)||data.format!=='studio-teams/1'||!Array.isArray(data.reports)||!Array.isArray(data.issues))throw Error('format');
   const rows=data.reports.length?parseReport(raw):[];
-  return {rows,device:data.device,issues:data.issues.filter(code=>knownIssues.has(code))};
+  const peers=Array.isArray(data.peers)?data.peers.filter(p=>machines.includes(p?.device)&&p.device!==data.device&&
+    ['linked','new','waiting','old','offline','error'].includes(p?.state)).slice(0,2).map(({device,state})=>({device,state})):[];
+  return {rows,device:data.device,peers,issues:data.issues.filter(code=>knownIssues.has(code))};
 }
 
 // The refresh button has a narrower scope than an explicit import. Plans, skill lists,
@@ -81,7 +102,7 @@ export async function readSources(sources,signal){
     const {name}=source;
     try{
       const value=await pull(source,signal);
-      return {name,rows:observations(value.rows),device:value.device,issues:value.issues||[]};
+      return {name,rows:observations(value.rows),device:value.device,peers:value.peers||[],issues:value.issues||[]};
     }catch(e){return {name,error:reason(e),rows:[],issues:[]};}
   }));
 }
@@ -89,8 +110,8 @@ export function mergeReadings(state,results,now=Date.now()){
   let next=state,changed=0;
   const work=new Set(),quota=new Set(),received=new Set(),updates=new Set();
   const sources=results.map(source=>{
-    const {name,rows,issues,device,error}=source;
-    const record={name,issues,device,error,changed:0,received:0,current:0};
+    const {name,rows,issues,device,error,peers}=source;
+    const record={name,issues,device,error,peers,changed:0,received:0,current:0};
     if(error)return record;
     // An invalid source cannot roll back successful reads from other sources.
     let candidate=next;

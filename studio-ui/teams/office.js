@@ -2,7 +2,7 @@ import {TEAM,TEAMS,MACHINES,codexDevices,STATUS,MAX_REPORT_BYTES,blank,applyRepo
 import {createVault} from './vault.js?v=29refresh1';
 import {esc as h,opt,btn,ibtn,icon,portrait} from './ui.js?v=29refresh1';
 
-import {boundedText,linkToken,queryReader,observations,readSources,mergeReadings,coverage,dueForRefresh} from './refresh.js?v=29refresh1';
+import {boundedText,linkToken,queryReader,observations,readSources,mergeReadings,coverage,dueForRefresh,readTab,READER_ORIGIN,openReader} from './refresh.js?v=29refresh2';
 
 const now=()=>new Date().toISOString();
 const round=n=>Number(n.toFixed(2));
@@ -13,7 +13,7 @@ const resetDate=(value,en)=>new Intl.DateTimeFormat(en?'en-GB':'zh-HK',{year:'nu
 export async function mount(el,scoped,view,hooks){
   const root=el.attachShadow({mode:'open'});
   const sheet=document.createElement('link');
-  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=29refresh1',import.meta.url);
+  sheet.rel='stylesheet';sheet.href=new URL('office.css?v=29refresh2',import.meta.url);
   const loaded=new Promise((yes,no)=>{sheet.onload=yes;sheet.onerror=no;});
   root.append(sheet);
   const [vault]=await Promise.all([createVault(scoped),loaded]);
@@ -40,6 +40,8 @@ class Office {
     root.append(shell);const $=this.$;
     this.dialog=$('modal');
     this.paired=false;this.selected=[];this.inboxEpoch=0;
+    this.readerTab=new URL(location.href).searchParams.get('office')==='reader'?window.opener:null;
+    this.tabReady=!!this.readerTab;
     try{this.paired=vault.hasLink();}catch{this.warning=true;}
     this.signal=hooks.signal;
     this.signal.addEventListener('abort',()=>this.destroy(),{once:true});
@@ -69,6 +71,19 @@ class Office {
     on(this.dialog,'close',()=>{
       if(this.dialog.open)return;
       $('content').replaceChildren();$('alert').hidden=true;this.activeView=null;this.pending=null;this.backup=null;
+    });
+    on(window,'message',e=>{
+      if(e.origin!==READER_ORIGIN||!this.readerTab||e.source!==this.readerTab)return;
+      if(e.data?.type==='studio-reader/disconnected'){
+        this.tabReady=false;this.readerTab=null;this.connectionEpoch=(this.connectionEpoch||0)+1;
+        this.lastCheck=null;this.paintCheck();
+        if(this.dialog.open&&this.activeView?.kind==='connect')this.dataPanel();
+        this.toast(this.tr('本機分頁已中斷。','The reader tab disconnected.'));
+      }else if(e.data?.type==='studio-reader/ready'){
+        this.tabReady=true;this.lastAttempt=0;
+        if(this.dialog.open&&this.activeView?.kind==='connect')this.dialog.close();
+        this.updateAll().catch(err=>this.error(err));
+      }
     });
     on(window,'storage',e=>{
       if(e.key===vault.pairSlot||e.key===null){this.paired=!!e.newValue;this.connectionEpoch=(this.connectionEpoch||0)+1;}
@@ -111,7 +126,7 @@ class Office {
   autoRead(returning=false){
     if(this.closed)return;
     const visible=!document.hidden&&this.root.host.isConnected&&this.root.host.getClientRects().length>0;
-    const blocked=this.warning||this.following||this.refreshing||this.saving||this.busy||(this.dialog.open&&!this.activeView);
+    const blocked=this.warning||this.following||this.refreshing||this.saving||this.busy||(this.dialog.open&&(!this.activeView||this.activeView.kind==='connect'));
     if(dueForRefresh({visible,blocked,last:this.lastAttempt,returning})){
       this.updateAll(null,true).catch(e=>this.error(e));
     }else if(visible&&!blocked&&this.lastAttempt&&!this.readTimer){
@@ -325,6 +340,7 @@ class Office {
   }
   async updateAll(newLink=null,automatic=false){
     if(this.closed||this.warning||this.refreshing||this.saving||this.following)return;
+    if(this.readerTab?.closed){this.readerTab=null;this.tabReady=false;}
     const tr=this.tr,epoch=this.connectionEpoch;
     const wasFocused=this.root.activeElement===this.$('updateAll');
     this.lastAttempt=Date.now();this.scheduleRead();this.automatic=automatic;this.refreshing=true;this.inboxEpoch++;this.readingInbox=false;this.paintCheck();
@@ -333,7 +349,8 @@ class Office {
     let linked=false;
     try{
       const sources=[{name:'inbox',ms:6500,read:s=>this.getInbox(s)}];
-      if(this.paired||newLink)sources.push({name:'reader',ms:11000,read:async s=>{
+      if(this.tabReady&&!newLink)sources.push({name:'reader',ms:11000,read:s=>readTab(this.readerTab,s)});
+      else if(this.paired||newLink)sources.push({name:'reader',ms:newLink?35000:11000,read:async s=>{
         const token=newLink||await this.vault.getLink().catch(()=>null);
         return queryReader(token,s);
       }});
@@ -348,22 +365,23 @@ class Office {
       this.selected.forEach((entry,i)=>sources.push({name:'file'+(i+1),read:()=>this.selectedRows(entry)}));
       const results=await readSources(sources,this.signal);
       if(this.closed||this.signal.aborted||epoch!==this.connectionEpoch||this.warning)return;
+      if(automatic&&(document.hidden||!this.root.host.getClientRects().length))return;
       const inbox=results.find(x=>x.name==='inbox'),local=results.find(x=>x.name==='reader');
       this.inboxError=!!inbox.error;
       if(!inbox.error)this.incoming=inbox.rows.length?inbox.rows:null;
       if(newLink&&local&&!local.error){
         await this.vault.setLink(newLink);
-        this.paired=true;linked=true;
+        this.paired=true;this.tabReady=false;this.readerTab=null;linked=true;
       }
-      if(this.closed||this.warning)return;
+      if(this.closed||this.warning||this.following)return;
       const {next,changed,result}=mergeReadings(this.state,results);
       if(changed)await this.save(next);
       if(this.closed)return;
       this.lastCheck={...result,automatic};
-      if(linked&&this.dialog.open)this.dialog.close();
+      if(linked&&this.dialog.open&&this.activeView?.kind==='connect')this.dialog.close();
       if(newLink&&!linked){
         this.toast(local?.error==='link'?tr('配對檔唔吻合。請用這部電腦嘅 Studio-Link.json。','The pairing file does not match this computer.'):
-          tr('連唔到讀取器。請先開啟讀取器，並允許瀏覽器連接本機。','The reader is unavailable. Start the reader and allow local access.'));
+          tr('未能直接配對，請檢查本機權限或揀「開啟本機分頁」。','Check local access or choose Open reader tab.'));
       }
       // Preserve the current project and scroll position when the set of options changes.
       const select=this.$('projectFilter');
@@ -390,7 +408,13 @@ class Office {
     const feeds=check.sources.map(item=>{
       const issue=x=>({codex:'Codex',cursor:'Cursor Cloud',cursorUsage:tr('Cursor 用量','Cursor usage'),files:tr('回報檔','Report file')})[x]||TEAM[x]?.short||x;
       const text=item.error?(errors[item.error]||tr('未能連接','Unavailable')):!item.received?tr('未有資料','No data'):!item.changed?tr('未有新回報','No newer reports'):!item.current?tr('舊有或待核紀錄','Past or unconfirmed data'):tr('已讀取','Updated');
-      return '<div class="sourceRow"><span>'+h(sourceTitle(item))+'</span><small>'+h(text)+(item.issues?.length?' · '+tr('未讀取 ','Missing ')+h(item.issues.map(issue).join('、')):'')+'</small></div>';
+      const peerHint={
+        linked:tr('已連接','Connected'),new:tr('等候首次連接','Not connected yet'),
+        waiting:tr('等候回覆','Waiting for response'),old:tr('回報已過時','Report expired'),
+        offline:tr('未能同步','Sync unavailable'),error:tr('請核對配對','Check pairing')
+      };
+      const machines=(item.peers||[]).map(p=>'<div class="sourceRow"><span>OneDrive · '+h(p.device)+'</span><small>'+h(peerHint[p.state])+'</small></div>').join('');
+      return '<div class="sourceRow"><span>'+h(sourceTitle(item))+'</span><small>'+h(text)+(item.issues?.length?' · '+tr('未讀取 ','Missing ')+h(item.issues.map(issue).join('、')):'')+'</small></div>'+machines;
     }).join('');
     const coverageNow=coverage(this.state);
     const count=coverageNow.filter(x=>x.known).length,quotas=coverageNow.filter(x=>x.used).length;
@@ -403,7 +427,7 @@ class Office {
     const headline=tr('已確認 '+count+' 組狀態 · '+quotas+' 組有用量資料','Activity confirmed for '+count+' · Usage for '+quotas);
     this.modal(tr('更新詳情','Refresh details'),'<strong>'+h(headline)+'</strong><p class="hint">'+tr('檢查時間 ','Checked ')+this.when(check.checked)+' HKT · '+tr('全部項目','All projects')+'<br>'+tr('開住辦公室時每分鐘自動檢查，離開或登出就會暫停。','Automatic checks run every minute while this office is visible and signed in.')+'</p><div class="resultList">'+rows+'</div>'+
       '<p class="hint">'+tr('每組左邊係用量同讀取時間，右邊係工作狀態同回報時間。Dot 交畀其他工具執行嘅用量跟執行端計。','Usage and activity each show their own observation time. Delegated Dot usage belongs to its runner.')+'</p>'+
-      '<h3>'+tr('資料來源','Sources')+'</h3><div>'+feeds+(!this.paired?'<div class="sourceRow"><span>'+tr('本機讀取器','Local reader')+'</span><small>'+tr('未配對','Not paired')+'</small></div>':'')+'</div>'+
+      '<h3>'+tr('資料來源','Sources')+'</h3><div>'+feeds+(!this.paired&&!this.tabReady&&!check.sources.some(s=>s.name==='reader')?'<div class="sourceRow"><span>'+tr('本機讀取器','Local reader')+'</span><small>'+tr('未配對','Not paired')+'</small></div>':'')+'</div>'+
       '<p class="hint">'+tr('未收到新回報會保留上次紀錄。電腦狀態有效 3 分鐘，用量 30 分鐘後標為上次讀數。','Prior readings are retained. Device activity ages out after 3 minutes, usage after 30 minutes.')+'</p>'+
       '<div class="actions">'+btn('data',tr('回報與連接','Reports & data'),'data','quiet')+btn('close',tr('完成','Done'),'check','primary')+'</div>',{kind:'results'});
   }
@@ -624,10 +648,12 @@ class Office {
     const tr=this.tr;
     return '<section class="panel connectPanel"><h3>'+tr('自動更新','Automatic refresh')+'</h3>'+
       '<p>'+tr('進入辦公室同每分鐘自動查加密回報、已選檔案同配對電腦。要即時讀取 Codex，先喺同一部電腦開啟 Studio 讀取器。','The office checks the encrypted feed, linked files and paired computer on open and once a minute while visible. Start the Studio reader on this computer for live Codex usage and activity.')+'</p>'+
-      '<div class="sourceRow"><span>'+tr('本機讀取器','Local reader')+'</span><small>'+(this.paired?tr('已配對','Paired'):tr('未配對','Not paired'))+'</small></div>'+
+      '<div class="sourceRow"><span>'+tr('本機讀取器','Local reader')+'</span><small>'+(this.tabReady?tr('已連接本機分頁','Reader tab linked'):this.paired?tr('已配對','Paired'):tr('未配對','Not paired'))+'</small></div>'+
       '<div class="actions">'+btn('pair',this.paired?tr('重新配對','Pair again'):tr('連接這部電腦','Connect this computer'),'screen','quiet')+
-        (this.paired?btn('unpair',tr('解除配對','Forget reader'),'close','link'):'')+'</div>'+
+        (this.paired||this.tabReady?btn('unpair',tr('解除配對','Forget reader'),'close','link'):'')+'</div>'+
       '<small>'+tr('第一次揀讀取器產生嘅 Studio-Link.json。配對檔只限這部機使用，請勿轉發。關閉讀取器就會停止即時讀取。','Select the reader’s Studio-Link.json once. Keep this file private. Closing the reader stops live checks.')+'</small>'+
+      (this.tabReady?'<small>'+tr('保持本機分頁開啟，辦公室就會每分鐘更新。','Keep the reader tab open for automatic updates.')+'</small>':
+       '<div class="actions">'+btn('linkTab',tr('開啟本機分頁','Open reader tab'),'screen','quiet')+'</div><small>'+tr('如果瀏覽器連唔到讀取器，可以喺本機分頁選取配對檔。連接後請保留該分頁。','If a direct connection fails, pair inside a reader tab and leave it open.')+'</small>')+
       (window.showOpenFilePicker?'<div class="sourceRow"><span>'+tr('指定回報','Selected reports')+'</span><small>'+this.selected.length+tr(' 份',' files')+'</small></div>'+
         '<div class="actions">'+btn('selectReports',this.selected.length?tr('重新選擇','Choose again'):tr('連接多份回報','Link report files'),'data','quiet')+
         (this.selected.length?btn('clearSelected',tr('移除連接','Disconnect'),'close','link'):'')+'</div>'+
@@ -642,7 +668,7 @@ class Office {
       (this.watching?'<section class="panel"><p>'+tr('已連接本機回報。關閉此頁或登出即停止。','Reading the local file until close or sign-out.')+'</p>'+btn('unwatch',tr('停止讀取','Disconnect'),'close','quiet')+'</section>':
         window.showOpenFilePicker?'<section class="panel"><h3>'+tr('電腦上嘅 Codex','Local Codex')+'</h3><p>'+tr('啟動 Mac 或 Windows 讀取器後，揀佢產生的 JSON。此頁在前台時每 20 秒檢查檔案有冇更新。','Start the Mac or Windows reader, then select its JSON. This tab checks for file changes every 20 seconds while visible.')+'</p>'+btn('watch',tr('連接本機檔案','Watch local file'),'data','quiet')+'</section>':'')+
       '<h3>'+tr('跨裝置回報','Move reports')+'</h3><p class="hint">'+tr('用同一個 Studio 帳戶喺另一部裝置貼上加密回報。只合併較新嘅裝置狀態、人手、額度、計劃同技能。','Paste an encrypted report in another browser signed in to the same Studio. Only newer device, roster, quota, plan and skill records merge.')+'</p><div class="actions">'+btn('shareReports',tr('產生加密回報','Prepare encrypted report'),'lock','quiet')+'</div><form data-form="paste"><label>'+tr('貼上加密回報或 JSON','Paste encrypted report or JSON')+'<textarea name="json" rows="3" maxlength="750000" required placeholder=\'{"format":"studio-teams/1","reports":[…]}\'></textarea></label><button type="submit" class="quiet">'+tr('預覽匯入','Preview import')+'</button></form>'+
-      '<h3>'+tr('私人備份','Private backup')+'</h3><p class="hint">'+tr('用同一個 Studio 登入先可以還原。在其他裝置匯入時會先問你是否取代本機資料。','Restore with the same Studio access. You will be asked before local data is replaced.')+'</p><div class="actions">'+btn('backup',tr('匯出加密備份','Encrypted backup'),'download','quiet')+btn('restore',tr('還原備份','Restore'),'upload','quiet')+'</div>');
+      '<h3>'+tr('私人備份','Private backup')+'</h3><p class="hint">'+tr('用同一個 Studio 登入先可以還原。在其他裝置匯入時會先問你是否取代本機資料。','Restore with the same Studio access. You will be asked before local data is replaced.')+'</p><div class="actions">'+btn('backup',tr('匯出加密備份','Encrypted backup'),'download','quiet')+btn('restore',tr('還原備份','Restore'),'upload','quiet')+'</div>',{kind:'connect'});
     this.paintInbox();
   }
 
@@ -682,7 +708,7 @@ class Office {
   }
   async readLive(){
     const handle=this.watching;
-    if(!handle||this.closed||this.busy||this.refreshing||(this.dialog.open&&!this.activeView)||document.hidden)return;
+    if(!handle||this.closed||this.busy||this.refreshing||(this.dialog.open&&(!this.activeView||this.activeView.kind==='connect'))||document.hidden)return;
     this.busy=true;
     try{
       const file=await handle.getFile();
@@ -737,7 +763,13 @@ class Office {
       case 'refreshAll':return this.updateAll();
       case 'results':return this.resultsPanel();
       case 'pair':$('pairFile').click();return;
-      case 'unpair':await this.vault.setLink(null);this.paired=false;this.lastCheck=null;this.paintCheck();this.dataPanel();return;
+      case 'linkTab':{
+        if(this.readerTab&&!this.readerTab.closed){this.readerTab.focus();return;}
+        this.readerTab=openReader();this.tabReady=false;
+        if(!this.readerTab)this.toast(tr('請允許開啟讀取器分頁。','Allow the reader tab to open.'));
+        return;
+      }
+      case 'unpair':await this.vault.setLink(null);this.tabReady=false;this.readerTab=null;this.paired=false;this.lastCheck=null;this.paintCheck();this.dataPanel();return;
       case 'selectReports':return this.selectReports();
       case 'clearSelected':this.selected=[];this.lastCheck=null;this.paintCheck();this.dataPanel();return;
       case 'full':if(document.fullscreenElement)await document.exitFullscreen();else await $('scene').requestFullscreen();return;
@@ -784,6 +816,6 @@ class Office {
   destroy(){
     this.visibility?.disconnect();clearTimeout(this.readTimer);this.closed=true;this.unwatch();clearInterval(this.clock);clearTimeout(this.toastClock);
     this.stage?.destroy();this.dialog.close();this.root.replaceChildren();
-    this.selected=[];this.lastCheck=null;this.incoming=null;this.state=null;this.pending=null;this.backup=null;
+    this.readerTab=null;this.tabReady=false;this.selected=[];this.lastCheck=null;this.incoming=null;this.state=null;this.pending=null;this.backup=null;
   }
 }
