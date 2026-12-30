@@ -240,7 +240,7 @@ function addAlignment(doc,content){
 function enableG01(doc,load){
  const nav=doc.querySelector('footer nav'),b=doc.createElement('button');
  const style=doc.createElement('style');
- style.textContent='#openG01{font-weight:650;color:#fff;background:#175b51;padding:0 10px;min-height:30px;border-radius:4px}#openG01:disabled{opacity:.7}#openG01:hover{background:#14453e}footer nav{gap:14px}@media(max-width:640px){footer nav,footer{gap:8px}#openG01{padding:0 8px}}@media(max-width:390px){footer nav,footer{gap:6px}#openG01{padding:0 5px}#depthMeter .ramp{width:20px}#depthMeter{gap:3px}}';
+ style.textContent='body{grid-template-columns:minmax(0,1fr)}footer{min-width:0}@media(max-width:359px){footer{padding-inline:6px}footer nav{font-size:12px}}#openG01{font-weight:650;color:#fff;background:#175b51;padding:0 10px;min-height:30px;border-radius:4px}#openG01:disabled{opacity:.7}#openG01:hover{background:#14453e}footer nav{gap:14px}@media(max-width:640px){footer nav,footer{gap:8px}#openG01{padding:0 8px}}@media(max-width:390px){footer nav,footer{gap:6px}#openG01{padding:0 5px}#depthMeter .ramp{width:20px}#depthMeter{gap:3px}}';
  doc.head.append(style);b.id='openG01';b.type='button';b.textContent='灰模';b.setAttribute('aria-haspopup','dialog');b.title='阿嵐 G01 立體灰模';nav.prepend(b);
  b.onclick=async()=>{
   if(b.disabled||doc.getElementById('g01Modal'))return;

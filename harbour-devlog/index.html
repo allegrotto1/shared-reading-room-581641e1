@@ -30,7 +30,7 @@ let g01Entry=null;
 if(parentKey){
  const cancel=new AbortController(),timer=setTimeout(()=>cancel.abort(),7500);
  try{
-  const module=await import('../studio-ui/character/player.js?v=cd5e568b9fa6883db0');
+  const module=await import('../studio-ui/character/player.js?v=c66af5bce3389c128d');
   const account=await crypto.subtle.importKey('raw',decode(parentKey),'HKDF',false,['deriveKey']);
   const wrap=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('HK Research Studio / project access / 2026'),info:enc.encode('character-studio/device/v1')},account,{name:'AES-GCM',length:256},false,['decrypt']);
   g01Entry=await module.openG01Log(wrap,base.pathname,cancel.signal);
