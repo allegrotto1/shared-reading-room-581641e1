@@ -17,7 +17,7 @@ export async function mount(el,view,{signal,logout}){
   const root=el.attachShadow({mode:'open'});
   const sheet=document.createElement('link');
   sheet.rel='stylesheet';
-  sheet.href=new URL('office.css?v=29show1',import.meta.url);
+  sheet.href=new URL('office.css?v=30lounge1',import.meta.url);
   const ready=new Promise((resolve,reject)=>{sheet.onload=resolve;sheet.onerror=reject;});
   root.append(sheet);
   await ready;
@@ -48,9 +48,20 @@ export async function mount(el,view,{signal,logout}){
   $('labels').innerHTML=teams.concat(machines).join('');
   let stage=null,selection='',flat=false;
 
-  function controls(){
+  let activity={working:0,chatting:0,walking:0};
+  function updateTitle(counts=activity){
+    activity=counts;
+    const {working,chatting,walking}=counts;
+    const away=chatting+walking;
+    const lounge=tr('休息室','Lounge');
     const selected=TEAM[selection]?.name||(MACHINES[selection]?'Codex · '+MACHINES[selection]:selection==='wing'?'Codex':'');
-    $('viewTitle').textContent=selected||tr('全員工作中','Everyone at work');
+    const overview=away?tr(`${working} 人工作 · ${away} 人小休`,`${working} working · ${away} on break`):tr('全員工作中','Everyone at work');
+    const inLounge=chatting>1?tr(` · ${chatting} 人吹水中`,` · ${chatting} chatting`):'';
+    $('viewTitle').textContent=selection==='lounge'?lounge+inLounge:selected||overview;
+  }
+
+  function controls(){
+    updateTitle();
     $('caption').textContent=tr('模擬動畫','Simulation');
     for(const b of root.querySelectorAll('#roster button')){
       b.setAttribute('aria-pressed',String(b.dataset.id===selection));
@@ -59,7 +70,8 @@ export async function mount(el,view,{signal,logout}){
     const pause=ibtn('pause',stage?.paused?tr('播放動畫','Play animation'):tr('暫停動畫','Pause animation'),stage?.paused?'play':'pause');
     const full=document.fullscreenEnabled?ibtn('full',document.fullscreenElement?tr('離開全螢幕','Exit full screen'):tr('全螢幕','Full screen'),'expand'):'';
     const wing=selection?btn('home',tr('全景','Overview'),'','wideView'):btn('wing','Codex','','wideView');
-    const tools=stage?wing+pause+ibtn('rotate',tr('旋轉視角','Rotate'),'rotate')+
+    const lounge=selection?'':btn('lounge',tr('休息室','Lounge'),'','wideView');
+    const tools=stage?wing+lounge+pause+ibtn('rotate',tr('旋轉視角','Rotate'),'rotate')+
       ibtn('minus',tr('縮小','Zoom out'),'minus')+ibtn('plus',tr('放大','Zoom in'),'plus')+
       ibtn('home',tr('重設視角','Reset view'),'reset')+full:'';
     target.innerHTML=stage?`<small>${tr('拖動旋轉 · 撳房間拉近','Drag to rotate · Select a room to zoom in')}</small><div class="tools">${tools}</div>`:'';
@@ -87,7 +99,7 @@ export async function mount(el,view,{signal,logout}){
         TEAMS.map(t=>`<div data-team="${t.id}">${portrait(t)}<b>${esc(t.short)}</b><small>${working}</small></div>`).join('')+
         `<div class="lounge">${tr('休息室','Lounge')}</div>`;
     }
-    stage?.sync(cast,'',view.night,true);
+    stage?.sync(cast,'',view.night);
     controls();
   }
 
@@ -115,6 +127,7 @@ export async function mount(el,view,{signal,logout}){
     if(!button)return;
     const {do:action,id}=button.dataset;
     if(action==='logout'){logout();return;}
+    if(action==='lounge'){focusRoom('lounge');return;}
     if(action==='details'||action==='station'){focusRoom(id);return;}
     if(action==='full'){
       try{if(document.fullscreenElement)await document.exitFullscreen();else await scene.requestFullscreen();}
@@ -129,10 +142,10 @@ export async function mount(el,view,{signal,logout}){
   signal.addEventListener('abort',()=>{stage?.destroy();stage=null;root.replaceChildren();},{once:true});
   update(view);
   try{
-    const {Floor}=await import('./stage.js?v=29show1');
+    const {Floor}=await import('./stage.js?v=30lounge1');
     if(signal.aborted)return;
-    stage=new Floor(viewport,(id,worker,device)=>focusRoom(device||id));
-    stage.sync(cast,'',view.night,true);
+    stage=new Floor(viewport,(id,worker,device)=>focusRoom(device||id),updateTitle);
+    stage.sync(cast,'',view.night);
     viewport.querySelector('canvas').addEventListener('webglcontextlost',fallback,{once:true,signal});
     scene.dataset.ready='3d';
     controls();

@@ -104,11 +104,16 @@ header{margin:14px 0 20px;flex-wrap:wrap}
   [data-room] i{width:6px;height:6px}
   #metrics{padding:14px 14px 8px}
   #controls{padding:8px 5px 13px}
-  .tools .icon{min-height:36px;width:clamp(29px,9vw,38px)}
+  .tools .icon{min-height:36px;width:clamp(24px,calc((100vw - 156px) / 6),38px)}
   .wideView{font-size:.75rem;padding:4px 6px}
   #fallback{padding:22px 8px;gap:5px}
   #fallback>div{font-size:.75rem}
   #fallback .machineRow{font-size:.69rem}
+}
+@media(max-width:380px){
+  .tools .icon{width:clamp(24px,8.1vw,31px)}
+  .wideView{padding-inline:4px}
+  #controls{padding-inline:1px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 

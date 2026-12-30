@@ -231,7 +231,7 @@ function startStudioHome() {
     host.replaceChildren(slot);
     document.querySelector('#studioHome > .hero').hidden = true;
     slot.textContent = pick(['正在開啟團隊辦公室…', 'Opening the team office…']);
-    import('./studio-ui/teams/office.js?v=29show1')
+    import('./studio-ui/teams/office.js?v=30lounge1')
       .then(async module => {
         if (signal.aborted) return;
         const panel = await module.mount(slot, session.view, {
