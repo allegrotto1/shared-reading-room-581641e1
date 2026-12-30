@@ -1,6 +1,6 @@
 // All payloads come from this Pages project. Only a Studio login can open
 // previously paired artwork on this device. No third-party requests or analytics.
-const manifest={"version":2,"locked":true,"groups":{"core":["a82ea029cb418a389d6d46e7440854a4b0dfc119352a8304285849d9a7786f1c"],"plateFront":["c5e3ee59363cfe1905ea1f56699b4fc5568a4c1d901b6c6f87bde45a2051811b","0ab577a70252308091b71cd2b61f36b896136323f7e3a9ac5dad4a1844733abf"],"fabricFront":["6467c04ccccc281d9f0522481a5af1f98edc1520504b8197e6b10410a79e074f","4a123655d025c2c7b9122be79e67352a2e15a939dfb5fd88f7eea29e59840449"],"fieldFront":["345b21247dab790ece898bd37da12928e17abedb3e56832cb55cbf04582d01c5","03851a27d2cdb45b62fc9d7a53f49c9ad7e08f58a0311c6ed8691d7fdc5e0354"],"plateSide":["5f6e50ac7e4c61518a10a1f16f6bda1620352307c371449d79a8b1cfc3ff10be"],"fabricSide":["b1547c420a27c3c620f75c6057474d2b9d6def81abfbb4563ba5c5c49673db3a"],"fieldSide":["5fbc72e5778f1ce13386c0848ac560179316ecb008afdaefafa6722d9b1aa9dd"],"plateBack":["e3c5fa475dffab6af06069e87260a1ea851c99e9c71963b946ca8ac51ff44797","31007b46d9a16976f19186dcec10a6c9c20d76d21b3017341f30eedeb9df075b"],"fabricBack":["a8ac37438506ddb0907c0ff0c596b66d6597d5ec073d718c2bf581a76c45e7ad"],"fieldBack":["c279f3b24a04b745ef4b9354df4433d3d1ed093e084bbb629529b680ddfc2258","27391b493319a46a4798e8fa6b2d24826fa6a91b843abd684dbbce14b28fe834"],"proofs":["62689e2aab3fdb3249b1104e47c502a22d25e8b33dda639080b308efe3539710","b732e5bbb3caaa76cb3b629fc2fd8f0aa75d2daa45d95efa684399705394e639"],"lines":["41e615e1568da2b036154123b41a3e3a8aa567d569a77b80d23425795fa4044d"],"depth":["f7fed03b8adac75eccb2a52c8cb296380e56a525285344ee03df6bcb75e967e8","fb3471716d179cb1341867259c0c82e74a72a41d4d91942870e81d0e63110abc","b40e2e2150b512a168f34d777782b72af9713c0581edbc80ebd608cf1f3bd00d","29e34ea7fb86c773e7def27de284f178a201796de7a0afb7b69a5f82d212122c","511be6b5f26d3b2959970c1ddc72e91c8963475c6f2d7a6aa9c1b740803ae2b0","01c2b5ba7a2b2c1f45ee0361ddb1292fdfa946889d8acb9bf88c4fde725e90ee","f3c8281ec5fa42752d05e3646932133ba6ac918555c8bb855de6ece5f1d89393","8cb9f660007a7655036f12becd43d18c706acf9de8e08ea4c3c24b8d39db2038","31917c10a31b0cfb21b28f5aba2d279fce1b6b1fbd0ada8c04ac0d524de6858e","f68427d90a865f2599d162294532f0dce77b26a4b660257afbd22a0a13cba815","e9265a78a962ffcc5a9594b27255e2ead81f195c9b832d61957a99d29e7610c9","c8143f3dfb529ca219818c408e7d6ba0b3295eece4af32967a4cade07cc328e3"],"template":["e8e349514706db89d339160632bcc7d38fd77c3d7b22003b99934f3a3273d0b7"],"sculpt":["76ffc2859db32c1d387a9463becb66b2c5561b5afc76ab0f010a06c6ee7434c8"],"entryG01":["92edf58809fac4b892ab08b990ec3072f8d06ff219ec81df9106bd9594ba1f99"],"orthographicG02":["d33646fa54e749a4c5dc0e775c2dd29f6607b7324807f777c0ebea5fbc777023"]}};
+const manifest={"version":2,"locked":true,"groups":{"core":["32b2f0ef2bed5fdad46528970dff2177c9f988919f043fc0fed3b4e9916df729"],"plateFront":["c5e3ee59363cfe1905ea1f56699b4fc5568a4c1d901b6c6f87bde45a2051811b","0ab577a70252308091b71cd2b61f36b896136323f7e3a9ac5dad4a1844733abf"],"fabricFront":["6467c04ccccc281d9f0522481a5af1f98edc1520504b8197e6b10410a79e074f","4a123655d025c2c7b9122be79e67352a2e15a939dfb5fd88f7eea29e59840449"],"fieldFront":["0a5b4dffabe0a27428ba9840cfc831d9ab3b59e69567ce042ceef37cb89efc8f","3be5a7835eca232191074f915531b355fc8aa5b550b77cd1116145732c6c8b8f"],"plateSide":["5f6e50ac7e4c61518a10a1f16f6bda1620352307c371449d79a8b1cfc3ff10be"],"fabricSide":["b1547c420a27c3c620f75c6057474d2b9d6def81abfbb4563ba5c5c49673db3a"],"fieldSide":["0cd3d0ef32fccd2db066c038562ea85ce8d5435a61f636b94ef1ab7ef3c60e5e"],"plateBack":["e3c5fa475dffab6af06069e87260a1ea851c99e9c71963b946ca8ac51ff44797","31007b46d9a16976f19186dcec10a6c9c20d76d21b3017341f30eedeb9df075b"],"fabricBack":["a8ac37438506ddb0907c0ff0c596b66d6597d5ec073d718c2bf581a76c45e7ad"],"fieldBack":["22a7216693ebb953d0234034f11ae35ef13bb7f1d4c7588de271876113fd7ba9","f7922377fba6883fc4eb05e329a522f859e0bedf8663ea47623d413fa209920f"],"proofs":["62689e2aab3fdb3249b1104e47c502a22d25e8b33dda639080b308efe3539710","b732e5bbb3caaa76cb3b629fc2fd8f0aa75d2daa45d95efa684399705394e639"],"lines":["41e615e1568da2b036154123b41a3e3a8aa567d569a77b80d23425795fa4044d"],"depth":["f7fed03b8adac75eccb2a52c8cb296380e56a525285344ee03df6bcb75e967e8","fb3471716d179cb1341867259c0c82e74a72a41d4d91942870e81d0e63110abc","b40e2e2150b512a168f34d777782b72af9713c0581edbc80ebd608cf1f3bd00d","29e34ea7fb86c773e7def27de284f178a201796de7a0afb7b69a5f82d212122c","511be6b5f26d3b2959970c1ddc72e91c8963475c6f2d7a6aa9c1b740803ae2b0","01c2b5ba7a2b2c1f45ee0361ddb1292fdfa946889d8acb9bf88c4fde725e90ee","f3c8281ec5fa42752d05e3646932133ba6ac918555c8bb855de6ece5f1d89393","8cb9f660007a7655036f12becd43d18c706acf9de8e08ea4c3c24b8d39db2038","31917c10a31b0cfb21b28f5aba2d279fce1b6b1fbd0ada8c04ac0d524de6858e","f68427d90a865f2599d162294532f0dce77b26a4b660257afbd22a0a13cba815","e9265a78a962ffcc5a9594b27255e2ead81f195c9b832d61957a99d29e7610c9","c8143f3dfb529ca219818c408e7d6ba0b3295eece4af32967a4cade07cc328e3"],"template":["e8e349514706db89d339160632bcc7d38fd77c3d7b22003b99934f3a3273d0b7"],"sculpt":["76ffc2859db32c1d387a9463becb66b2c5561b5afc76ab0f010a06c6ee7434c8"],"entryG01":["92edf58809fac4b892ab08b990ec3072f8d06ff219ec81df9106bd9594ba1f99"],"orthographicG02":["d33646fa54e749a4c5dc0e775c2dd29f6607b7324807f777c0ebea5fbc777023"],"orthographicG03":["93cd2191b000bda62b665dfaca58167f90b61c908c46d326a75808213aecb8aa"]}};
 const enc=new TextEncoder(),dec=new TextDecoder();
 const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const encode=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -150,13 +150,22 @@ async function makeFrame(host,lib,back,signal){
     const doc=view.contentDocument;
     try{
      doc.getElementById('rsBack').onclick=back;
-     enableG02(doc,async()=>{await lib.load('orthographicG02');return {html:await lib.text('G02.html')}});
+     enableG03(doc,async()=>{await lib.load('orthographicG03');return {html:await lib.text('G03.html')}});
      addDownloads(doc,lib);
      addAlignment(doc,async()=>{await lib.load('template');return {html:await lib.text('T01.html')}});
      const l=doc.querySelector('footer a');l.href='#';l.removeAttribute('target');
      l.onclick=e=>{e.preventDefault();showNotes(view,lib).catch(()=>view.contentWindow.alert('未能開啟校對紀錄，請檢查網絡再試。'))};
      if(doc.querySelectorAll('#board figure').length===0)throw Error('frame');
-     if(new URL(location.href).searchParams.get('tool')==='d03')doc.defaultView.openD03();
+     {
+      const id=new URL(location.href).searchParams.get('tool');
+      if(id==='d04'||id==='d03'){
+       doc.defaultView.openD04();
+       if(id==='d03'){
+        const toggle=doc.getElementById('d04Prev');
+        if(toggle&&!toggle.checked)toggle.click();
+       }
+      }
+     }
      resolve()
     }catch(err){reject(err)}
    };
@@ -243,29 +252,29 @@ function addAlignment(doc,content){
  if(new URL(location.href).searchParams.get('tool')==='t01')button.click();
 }
 
-function enableG02(doc,load){
+function enableG03(doc,load){
  const nav=doc.querySelector('footer nav'),b=doc.createElement('button');
  const style=doc.createElement('style');
- style.textContent='body{grid-template-columns:minmax(0,1fr)}footer{min-width:0}@media(max-width:359px){footer{padding-inline:6px}footer nav{font-size:12px}}#openG02{font-weight:650;color:#fff;background:#175b51;padding:0 10px;min-height:30px;border-radius:4px}#openG02:disabled{opacity:.7}#openG02:hover{background:#14453e}footer nav{gap:14px}@media(max-width:640px){footer nav,footer{gap:8px}#openG02{padding:0 8px}}@media(max-width:390px){footer nav,footer{gap:6px}#openG02{padding:0 5px}#depthMeter .ramp{width:20px}#depthMeter{gap:3px}}';
- doc.head.append(style);b.id='openG02';b.type='button';b.textContent='灰模';b.setAttribute('aria-haspopup','dialog');b.title='阿嵐 G02 三視灰模校對';nav.prepend(b);
+ style.textContent='body{grid-template-columns:minmax(0,1fr)}footer{min-width:0}@media(max-width:359px){footer{padding-inline:6px}footer nav{font-size:12px}}#openG03{font-weight:650;color:#fff;background:#175b51;padding:0 10px;min-height:30px;border-radius:4px}#openG03:disabled{opacity:.7}#openG03:hover{background:#14453e}footer nav{gap:14px}@media(max-width:640px){footer nav,footer{gap:8px}#openG03{padding:0 8px}}@media(max-width:390px){footer nav,footer{gap:6px}#openG03{padding:0 5px}#depthMeter .ramp{width:20px}#depthMeter{gap:3px}}';
+ doc.head.append(style);b.id='openG03';b.type='button';b.textContent='灰模';b.setAttribute('aria-haspopup','dialog');b.title='阿嵐 G03 三視灰模校對';nav.prepend(b);
  b.onclick=async()=>{
-  if(b.disabled||doc.getElementById('g02Modal'))return;
+  if(b.disabled||doc.getElementById('g03Modal'))return;
   b.disabled=true;b.textContent='開啟中';
   try{
    const src=await load();if(!doc.defaultView)return;
    const d=doc.createElement('dialog'),f=doc.createElement('iframe');
-   d.id='g02Modal';d.setAttribute('aria-label','G02 三視灰模校對');
+   d.id='g03Modal';d.setAttribute('aria-label','G03 三視灰模校對');
    d.style.cssText='position:fixed;inset:0;margin:0;max-width:none;max-height:none;width:100%;height:100%;height:100dvh;padding:0;border:0;background:#f3f3ee;overflow:hidden';
-   f.style.cssText='border:0;width:100%;height:100%;display:block';f.title='阿嵐 G02 三視灰模校對';
+   f.style.cssText='border:0;width:100%;height:100%;display:block';f.title='阿嵐 G03 三視灰模校對';
    if(src.html)f.srcdoc=src.html;else f.src=src.path;
-   const close=e=>{if(e.source===f.contentWindow&&e.data==='close-ahlam-g02')d.close()};
+   const close=e=>{if(e.source===f.contentWindow&&e.data==='close-ahlam-g03')d.close()};
    doc.defaultView.addEventListener('message',close);
    d.addEventListener('close',()=>{doc.defaultView?.removeEventListener('message',close);d.remove();b.focus({preventScroll:true})},{once:true});
    d.append(f);doc.body.append(d);d.showModal();
-  }catch{doc.getElementById('g02Modal')?.remove();doc.defaultView?.alert('未能開啟灰模，請檢查連線再試。')}
+  }catch{doc.getElementById('g03Modal')?.remove();doc.defaultView?.alert('未能開啟灰模，請檢查連線再試。')}
   finally{b.disabled=false;b.textContent='灰模'}
  };
- if(['g01','g02'].includes(new URL(location.href).searchParams.get('tool')))b.click();
+ if(['g01','g02','g03'].includes(new URL(location.href).searchParams.get('tool')))b.click();
 }
 
 export async function openG01Log(wrap,basePath,signal){
