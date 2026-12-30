@@ -271,12 +271,260 @@
       ctx.fillRect(0,0,1536,1024);
     }
   }
+  // The entry projection shares the scene clock. Only the public title is
+  // rasterised for its point cloud. Field geometry comes from the two wrappers.
+  function entryProjection() {
+    const panel = document.getElementById('accessPanel');
+    const form = document.getElementById('studioAccessForm');
+    const title = document.getElementById('accessTitle');
+    const fields = [...form.querySelectorAll('.mail-field,.password-field')];
+    const canvas = document.createElement('canvas');
+    canvas.id = 'realmMatrix';
+    canvas.setAttribute('aria-hidden','true');
+    canvas.hidden = true;
+    const g = canvas.getContext('2d');
+    if (!g || fields.length!==2 || !g.roundRect || !CSS.supports("color", "color-mix(in srgb, black 50%, white)")) return null;
+    panel.append(canvas);
+    const highContrast = matchMedia('(forced-colors: active)');
+    let active=false, dirty=true, boxes, titleBox, points, ink, edge, hot;
+    const pad=16;
+    const observer=new ResizeObserver(()=>{ dirty=true; });
+    for (const el of [panel,title,...fields]) observer.observe(el);
+    document.fonts?.addEventListener('loadingdone',()=>{ dirty=true; });
+    window.addEventListener('resize',()=>{ dirty=true; },{passive:true});
+
+    function release() {
+      if (!active) return;
+      active=false;
+      panel.removeAttribute('data-projecting');
+      panel.style.removeProperty('--beam');
+      panel.style.removeProperty('--charge');
+      canvas.hidden=true;
+      canvas.width=canvas.height=1;
+      points=null;
+    }
+    // Stop before editing starts, including a password manager filling a field.
+    for (const event of ['focusin','input','submit','pointerdown']) form.addEventListener(event,release);
+    highContrast.addEventListener('change',release);
+    function start() {
+      release();
+      if (highContrast.matches || form.hidden || form.matches(':focus-within') ||
+          form.querySelector('input:not(:placeholder-shown),input[aria-invalid="true"]')) return;
+      dirty=active=true;
+      ink=day?'#0d7079':'#75dbff';
+      edge=day?'#157574':'#94ffef';
+      hot=day?'#095761':'#f2ffff';
+    }
+
+    function typeCloud() {
+      const text=title.textContent, style=getComputedStyle(title);
+      const plate=document.createElement('canvas');
+      plate.width=Math.ceil(titleBox.w);
+      plate.height=Math.ceil(titleBox.h);
+      const pen=plate.getContext('2d');
+      if (!pen) return [];
+      pen.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+      pen.textBaseline='middle';
+      const size=parseFloat(style.fontSize), pitch=size+parseFloat(style.letterSpacing);
+      for (let j=0;j<text.length;j++) pen.fillText(text[j],j*pitch,titleBox.h/2);
+      const {width:w,height:h}=plate;
+      let alpha;
+      try { alpha=pen.getImageData(0,0,w,h).data; } catch { return []; }
+      const dots=[];
+      for (let y=1;y<h;y+=2) for(let x=1;x<w;x+=2) {
+        const a=alpha[(y*w+x)*4+3];
+        if(a>45) dots.push({x,y,a:a/255,u:x/w,z:random(),phase:random()*tau});
+      }
+      return dots;
+    }
+
+    function layout() {
+      const bounds=panel.getBoundingClientRect();
+      const body=document.body.getBoundingClientRect();
+      const left=bounds.left-pad, top=bounds.top-pad;
+      function measure(el) {
+        const r=el.getBoundingClientRect();
+        return {x:r.left-left,y:r.top-top,w:r.width,h:r.height};
+      }
+      boxes=fields.map(measure);
+      if (!boxes[1].w) { release(); return; }
+      titleBox=measure(title);
+      const width=Math.ceil(bounds.width+2*pad);
+      const height=Math.ceil(boxes[1].y+boxes[1].h+pad);
+      const ratio=Math.min(2,window.devicePixelRatio || 1);
+      canvas.width=Math.ceil(width*ratio);
+      canvas.height=Math.ceil(height*ratio);
+      canvas.style.cssText='left:'+(left-body.left)+'px;top:'+(top-body.top)+'px;width:'+width+'px;height:'+height+'px';
+      g.setTransform(ratio,0,0,ratio,0,0);
+      points=typeCloud();
+      dirty=false;
+      canvas.hidden=false;
+      panel.setAttribute('data-projecting','');
+    }
+    function beam(x,y,r,h,opacity) {
+      g.globalAlpha=opacity*(day ? .7 : 1);
+      g.drawImage(halo,x-r,y-h,2*r,2*h);
+    }
+    function stroke(colour,opacity,width) {
+      g.globalAlpha=opacity;
+      g.strokeStyle=colour;
+      g.lineWidth=width;
+      g.stroke();
+    }
+    function segment(x,y,a,b) { g.moveTo(x,y); g.lineTo(a,b); }
+    function rim(w,h,r) {
+      g.beginPath();
+      g.roundRect(0,0,w,h,r);
+    }
+
+    function lettering(t,strength) {
+      const {x,y,w,h}=titleBox;
+      const front=smooth(t,.18,2.46)*1.36-.18;
+      const settle=smooth(t,2.05,3.68);
+      const build=1-settle;
+      g.save();
+      g.translate(x,y);
+      // Oblique rays collapse onto the actual ink, with successive glyphs
+      // acquiring their strokes in order. The live HTML is always readable.
+      g.beginPath();
+      for(let i=0;i<points.length;i+=5){
+        const d=points[i];
+        const k=Math.max(0,1-Math.abs(d.u-front)*4.6);
+        const rise=(.14+k)*build*(.22+.78*d.z);
+        segment(d.x,d.y,d.x+9*rise,d.y+26*rise);
+      }
+      stroke(ink,.42*strength,.6);
+      g.fillStyle=hot;
+      for(const d of points) {
+        const travel=1-smooth(front-d.u,-.35,.12);
+        const spread=(travel*.88+.12)*build;
+        const k=.5+.5*Math.sin(d.phase+t*4);
+        const dx=spread*(d.z*32-9+8*k),dy=spread*(d.z*29-6-6*k);
+        g.globalAlpha=strength*(.15+.7*k)*(.27+.73*d.a)*(.4+.6*build);
+        g.fillRect(d.x+dx,d.y+dy,1.3,1.3);
+      }
+      if(front>0 && front<1) {
+        const f=front*w, s=strength*Math.sin(Math.PI*front);
+        beam(f,h*.5,27,h*.85,s*.68);
+        beam(f,h*.47,1.6,h,s);
+        beam(f,h*.82,43,1.6,s);
+      }
+      g.restore();
+    }
+
+    function field({x,y,w,h},t) {
+      const power=smooth(t,0,.85)*(1-smooth(t,2.78,3.76));
+      if(power<=0) return;
+      const front=smooth(t,.02,1.97);
+      const solid=smooth(t,1.95,3.66);
+      const depth=1-smooth(t,1.68,3.3);
+      const r=Math.min(h*.22,9);
+      const dx=9*depth,dy=-8*depth;
+      const cols=Math.round(w/14), rows=5;
+      const head=(front*1.15-.05)*w;
+      const tail=(solid*1.18-.12)*w;
+      g.save();
+      g.translate(x,y);
+      // A narrow rear plane and its connecting ribs give each well depth.
+      g.beginPath();
+      g.rect(tail-4,-pad,Math.max(0,head-tail+5),h+pad*2);
+      g.clip();
+      for(let i=1;i<=3;i++) {
+        g.beginPath();
+        g.roundRect(dx*i/3,dy*i/3,w,h,r);
+        stroke(ink,power*depth*(i===3 ? .58 : .24),.85);
+      }
+      g.beginPath();
+      for(let col=1;col<cols;col++){
+        const u=w*col/cols;
+        segment(u,0,u+dx,dy);
+        segment(u,h,u+dx,h+dy);
+      }
+      for(let row=1;row<rows;row++){
+        const v=h*row/rows;
+        segment(0,v,dx,v+dy);
+        segment(w,v,w+dx,v+dy);
+      }
+      stroke(ink,.43*power*depth,.78);
+      g.save();
+      rim(w,h,r);g.clip();
+      // Keep the placeholder side quiet. The light field grows denser to the right.
+      const shade=g.createLinearGradient(0,0,w,0);
+      shade.addColorStop(0,ink+'35');
+      shade.addColorStop(.22,ink+'09');
+      shade.addColorStop(.54,ink+'1c');
+      shade.addColorStop(.83,edge+'75');
+      shade.addColorStop(1,ink+'30');
+      g.globalAlpha=power*.55;
+      g.fillStyle=shade;
+      g.fillRect(0,0,w,h);
+      g.beginPath();
+      for(let col=0;col<=cols;col++){
+        const u=col*w/cols;
+        segment(u,0,u,h);
+      }
+      for(let row=1;row<rows;row++)segment(0,h*row/rows,w,h*row/rows);
+      stroke(ink,power*(day ? .26 : .3),.6);
+      // Luminous wave lines follow the same horizontal rhythm as the pond.
+      for(let j=0;j<8;j++) {
+        g.beginPath();
+        for(let k=0;k<=66;k++){
+          const u=k/66;
+          const v=h*(.54+.08*Math.sin(u*10-t*2.3)+.17*Math.sin(u*15-t*2+j*.21)+.023*(j-4));
+          g.lineTo(u*w,v);
+        }
+        stroke(shade,power*(day ? .88 : 1),.86);
+      }
+      for(let i=1;i<cols;i++)for(let j=1;j<rows;j++){
+        const k=.5+.5*Math.cos(i*47+j*23+t*3);
+        if (k<.76)continue;
+        g.fillStyle=hot;
+        g.globalAlpha=power*k*(i<cols*.48 ? .32 : .78);
+        g.fillRect(i*w/cols-.9,j*h/rows-.9,1.8,1.8);
+      }
+      g.restore();
+      rim(w,h,r);
+      stroke(edge,.24*power,3.5);
+      stroke(edge,.91*power,1.1);
+      g.restore();
+      const xf=t<1.95?head:tail;
+      if(xf<0||xf>w)return;
+      const a=Math.sin(Math.PI*xf/w)*power;
+      beam(x+xf,y+h*.5,24,h,a*.54);
+      beam(x+xf,y+h*.5,2,h*.92,a);
+      for (const v of [y,y+h]) {
+        beam(x+xf,v,55,2.6,a);
+        beam(x+xf,v,10,10,a);
+      }
+    }
+
+    function draw(t) {
+      if(!active) return;
+      if(form.querySelector('input:not(:placeholder-shown)')) { release(); return; }
+      if(dirty) layout();
+      if(!active) return;
+      if(t>=4.64) { release(); return; }
+      const strength=smooth(t,.06,.58)*(1-smooth(t,2.65,4.45));
+      panel.style.setProperty('--charge',strength.toFixed(3));
+      panel.style.setProperty('--beam',(136*smooth(t,.18,2.46)-18).toFixed(2)+'%');
+      g.clearRect(0,0,canvas.width,canvas.height);
+      g.globalCompositeOperation=day?'source-over':'lighter';
+      lettering(t,strength);
+      field(boxes[0],t-.47);
+      field(boxes[1],t-.83);
+    }
+    return {start,draw,release};
+  }
+  const matrix=entryProjection();
+
   function launch() {
+    matrix?.release();
     projection=null;
     if (!reduce.matches && root.hasAttribute('data-entry') && source.naturalWidth) {
       contours ||= trace();
       projection=model();
       started=time;
+      matrix?.start();
       layer.dataset.intro='projection';
     }
     paint();
@@ -287,9 +535,11 @@
     if (!root.hasAttribute('data-entry') || reduce.matches) return;
     if (projection && time-started<duration) {
       project(time-started);
+      matrix?.draw(time-started);
       return;
     }
     projection = null;
+    matrix?.release();
     if (layer.dataset.intro!=='complete') layer.dataset.intro='complete';
     const t = time - (started || 0);
     const age = time-pulse;
@@ -392,7 +642,7 @@
       target = hover = 0;
       root.removeAttribute('data-over-ring');
     }
-    if (!enabled) { projection = null; ctx.clearRect(0,0,1536,1024); }
+    if (!enabled) { matrix?.release(); projection = null; ctx.clearRect(0,0,1536,1024); }
   }
   function onRing(event) {
     if (!frame || event.target.closest('a,button,input,form,label')) return false;

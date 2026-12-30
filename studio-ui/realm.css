@@ -294,17 +294,53 @@ html[data-entry][data-theme="light"] {
 @media (prefers-reduced-motion:no-preference) {
   [data-entry] .realm-view img { animation:realm-fallback 1.5s step-end }
   [data-entry][data-scene-ready] .realm-view img { animation:none }
-  [data-entry] .access-intro, [data-entry] .access-form { animation:realm-arrival .65s var(--studio-transition) backwards }
-  [data-entry] .realm-english::before { transform-origin:left; animation:realm-trace 1.2s var(--studio-transition) backwards }
   [data-entry][data-animating] .starlight i { animation-name:realm-spark; animation-duration:4.7s; animation-timing-function:ease-in-out; animation-iteration-count:infinite }
   [data-entry] input { transition:border-color .2s,box-shadow .2s }
   [data-entry] .access-submit::after { transition:transform .35s var(--studio-transition) }
   [data-entry] .access-submit:hover::after { transform:translateX(.28rem) }
 }
 @keyframes realm-fallback { from { opacity:0 } to { opacity:1 } }
-@keyframes realm-trace { from {transform:scaleX(0)} to {transform:scaleX(1)} }
-@keyframes realm-arrival { from { opacity:.3; transform:translateY(10px) } to { opacity:1; transform:none } }
+
 @keyframes realm-spark { 0%,100% {opacity:.15} 48% {opacity:1} }
+/* Light on the real type and frames. No text is copied from either input. */
+#realmMatrix {
+  position:absolute; pointer-events:none; z-index:2; user-select:none;
+  mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 6px),transparent);
+}
+[data-projecting] {
+  --ray:#92e9ff; --spark:#f4ffff; --mist:#6dc9ff;
+  --haze:color-mix(in srgb,var(--mist) calc(var(--charge,0) * 64%),transparent);
+}
+[data-theme="light"] [data-projecting] {
+  --ray:#146876; --spark:#164847; --mist:#52babc;
+}
+[data-projecting] .realm-english { --rest:var(--muted) }
+[data-projecting] .access-form label { --rest:var(--label) }
+[data-projecting] :is(#accessTitle,.realm-english,.access-form label) {
+  --lit:color-mix(in srgb,var(--ray) calc(var(--charge,0) * 100%),var(--rest,var(--ink)));
+  color:var(--lit);
+  text-shadow:0 0 .21em var(--haze);
+}
+@supports (background-clip:text) or (-webkit-background-clip:text) {
+  [data-entry] [data-projecting] :is(#accessTitle,.realm-english,.access-form label) {
+    --accent:color-mix(in srgb,var(--spark) calc(var(--charge,0) * 100%),var(--lit));
+    background-image:linear-gradient(100deg,transparent calc(var(--beam) - 14%),var(--accent) var(--beam),transparent calc(var(--beam) + 14%)),
+      repeating-linear-gradient(0deg,var(--lit) 0 2px,var(--accent) 2px 3px);
+    background-clip:text; -webkit-background-clip:text;
+    color:transparent;
+  }
+}
+[data-entry] [data-projecting] .access-form input::placeholder,
+[data-entry] [data-projecting] :is(.field-symbol,#studioPasswordToggle) {
+  color:color-mix(in srgb,var(--ray) calc(var(--charge,0) * 70%),var(--muted));
+}
+[data-entry] [data-projecting] .access-form input:placeholder-shown:not(:focus) {
+  box-shadow:0 0 14px -6px var(--haze),inset 0 0 18px -9px var(--haze);
+}
+@media (prefers-reduced-motion:reduce),(forced-colors:active) {
+  #realmMatrix { display:none }
+}
+
 @media (forced-colors:active) {
   .wordmark .monogram { background:CanvasText !important; forced-color-adjust:none }
   [data-entry] .access-submit { border:1px solid ButtonText; box-shadow:none }
