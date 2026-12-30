@@ -1,0 +1,306 @@
+/* Six CJK glyphs from Xuanhe Shoujin Display. See shoujin/ARPHICPL.TXT. */
+@font-face {
+  font-family:"Realm Xuanhe";
+  src:url(./shoujin/realm.woff2) format("woff2");
+  font-weight:600;
+  font-display:swap;
+  unicode-range:U+5883,U+7814,U+4E92,U+52D5,U+65B9,U+6848;
+}
+/* Shared signature. Keep the two languages together in either interface language. */
+.wordmark .monogram {
+  display:block; width:2.5rem; height:2.5rem;
+  background:#f08260;
+  -webkit-mask:url(./realm-mark.svg) center/contain no-repeat;
+  mask:url(./realm-mark.svg) center/contain no-repeat;
+}
+[data-theme="light"] .wordmark .monogram { background:#af3d28 }
+.realm-name { display:grid; gap:.24em; line-height:1.1 }
+.realm-name b { font-weight:625; letter-spacing:-.03em }
+.realm-name small { font-size:.72em; font-weight:550; letter-spacing:.32em }
+#accessTitle { font-size:1.3rem }
+html:not([data-entry]) #studioHome > .hero { display:none }
+@media (max-width:720px) {
+  .wordmark .monogram { width:2.125rem; height:2.125rem }
+}
+
+/* The entry screen is independent of the signed-in workspace palette. */
+html[data-entry] {
+  --paper:#081a27; --ink:#fcf5e8; --label:#f2f3ed; --muted:#bfced4;
+  --key:#91eddf; --line:#567783; --field:#0b2331;
+  --fail:#ffc0ae; --cta-ink:#06232a; --shade:#051523ba;
+  --cta:linear-gradient(105deg,#b0f2df,#84e6d9 53%,#84d9e9);
+  --inset:clamp(2rem,5.1vw,7rem);
+  --foot:clamp(1rem,3.5svh,3.5rem);
+  --field-height:3.65rem;
+  background:var(--paper); scroll-padding:1rem;
+}
+html[data-entry][data-theme="light"] {
+  --paper:#f5efe6; --ink:#1b2829; --label:#233334; --muted:#4a5a59;
+  --key:#18675f; --line:#859694; --field:#fffcf6de; --shade:#f5efe6c9;
+  --fail:#9e2814; --cta-ink:#fff; --cta:linear-gradient(110deg,#164d4e,#216964);
+}
+[data-entry] body {
+  position:relative; isolation:isolate; display:flex; flex-direction:column;
+  min-height:100vh; min-height:100svh; overflow-x:clip;
+  color:var(--ink); background:var(--paper);
+}
+[data-entry] .masthead { position:static; padding:clamp(1.5rem,4.5svh,4rem) 0 0 }
+[data-entry] .bar {
+  display:flex; align-items:center; justify-content:space-between;
+  background:none; border:none; backdrop-filter:none;
+  width:auto; min-height:0; margin:0 var(--inset); padding:0;
+}
+[data-entry] .studio-nav, [data-entry] .site-footer strong { display:none }
+[data-entry] .realm-name small { display:none }
+[data-entry] .realm-name b { font:500 1em/1.1 Georgia,"Times New Roman",serif; letter-spacing:-.035em }
+[data-entry] .wordmark { line-height:1; gap:.7rem; font-size:clamp(1.55rem,2vw,2.125rem) }
+[data-entry] .wordmark .monogram { width:1.75em; height:1.75em }
+[data-entry] .utilities { color:var(--ink); gap:.75rem }
+[data-entry] .languages { gap:0; padding:2px }
+[data-entry] .utilities :is(.languages,.theme-switch) {
+  border:1px solid var(--line); border-radius:2rem;
+  background:var(--shade); backdrop-filter:blur(12px);
+}
+[data-entry] .utilities button {
+  color:var(--label); min-height:2.5rem; min-width:2.75rem; border-radius:2rem;
+  font-size:.9375rem; padding:0 .95rem; font-weight:520;
+}
+[data-entry] .utilities button:hover { background-color:color-mix(in srgb,var(--key) 16%,transparent); color:var(--ink) }
+[data-entry] .utilities button[aria-pressed="true"] { background:color-mix(in srgb,var(--key) 20%,transparent); color:var(--ink) }
+[data-entry] .utilities .theme-switch { width:2.875rem; height:2.875rem; color:var(--ink); padding:0 }
+[data-entry] .utilities .theme-switch:hover { background:var(--field) }
+[data-entry] .theme-switch svg { width:1.3rem; height:1.3rem }
+[data-entry] :is(a, button, input):focus-visible { outline:2px solid var(--key); outline-offset:4px }
+[data-entry] .utilities button:focus-visible { outline-color:var(--key) }
+
+/* Place the centre of the portal over the right-hand side of the viewport. */
+[data-entry] #studioHome { flex:1; display:grid; align-items:center; width:100%; padding:3rem 0 }
+[data-entry] .hero {
+  position:absolute; inset:0; z-index:-1; pointer-events:none; min-height:0;
+  background:var(--paper); border:0; border-radius:0;
+}
+[data-entry] .hero { container-type:size }
+.realm-view {
+  position:absolute; z-index:-2; aspect-ratio:3/2;
+  left:71.5%; top:0; transform:translateX(-50%);
+  width: min(107vw,150vh); width:min(107cqw,150cqh);
+  mask-image:linear-gradient(90deg,transparent,#000 18%,#000 89%,transparent);
+}
+[data-entry] .realm-view :is(img,canvas) {
+  display:block; position:absolute; z-index:auto; inset:0; width:100%; height:100%;
+}
+[data-theme="dark"] .realm-day, [data-theme="light"] .realm-night { visibility:hidden }
+[data-entry] .hero::before {
+  opacity:1;
+  background:linear-gradient(90deg,var(--paper) 28%,transparent 50%),
+             linear-gradient(0deg,var(--shade),transparent 14%);
+}
+[data-entry][data-theme="light"] .starlight { display:none }
+@media (min-aspect-ratio:9/5) {
+  .realm-view { width:max(66cqw,150cqh) }
+}
+@media (min-width:700px) and (max-aspect-ratio:8/5) {
+  .realm-view { top:50%; transform:translate(-50%,-50%) }
+  [data-entry] .hero::before {
+    background:linear-gradient(90deg,var(--paper) 30%,transparent 51%),
+               linear-gradient(0deg,var(--paper),transparent 20%,transparent 80%,var(--paper));
+  }
+}
+.starlight { position:absolute; inset:0; color:#bdebff }
+.starlight i {
+  position:absolute; width:2px; height:2px; border-radius:50%;
+  background:currentColor; opacity:.7; box-shadow:0 0 7px 1px #66dfff99;
+}
+.starlight i:nth-child(1) { left:43%; top:21% }
+.starlight i:nth-child(2) { left:88%; top:23%; animation-delay:-2.1s }
+.starlight i:nth-child(3) { left:60%; top:8%; animation-delay:-3.5s }
+.starlight i:nth-child(4) { left:94%; top:34%; animation-delay:-1.2s }
+.starlight i:nth-child(5) { left:39%; top:33%; animation-delay:-2.8s }
+.starlight i:nth-child(6) { left:49%; top:13%; animation-delay:-.6s }
+.starlight i:nth-child(3n+1)::before, .starlight i:nth-child(3n+1)::after {
+  content:""; position:absolute; inset:-5px 0; border-radius:50%; background:currentColor;
+  transform:scaleX(.45);
+}
+.starlight i:nth-child(3n+1)::after { transform:rotate(90deg) scaleX(.45) }
+
+/* The form remains real text and native, password-manager-friendly controls. */
+[data-entry] .access-panel {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:2rem;
+  margin:0 0 0 clamp(4rem,10.2vw,16rem); width:clamp(21rem,31vw,28.5rem);
+  background:none; padding:0; border:0;
+}
+[data-entry] #accessTitle {
+  font:600 clamp(3.15rem,4.65vw,4.25rem)/1.15 "Realm Xuanhe","PingFang TC","Microsoft JhengHei",sans-serif;
+  letter-spacing:.055em; white-space:nowrap; color:var(--ink);
+  text-shadow:0 0 .55em #4ac4bc30;
+}
+[data-entry] .access-intro::after {
+  content:""; display:block; width:100%; height:4px; margin-top:.875rem;
+  background:linear-gradient(90deg,var(--key),transparent) left center/100% 1px no-repeat;
+}
+[data-entry] #entryMessage { font-size:1rem; margin-top:1.1rem; color:var(--fail); font-weight:500 }
+[data-entry] .access-form { grid-area:auto; gap:.625rem }
+[data-entry] .access-form label { font-weight:610; color:var(--label); font-size:1.0625rem; letter-spacing:.02em }
+[data-entry] .access-form label[for="studioPassword"] { margin-top:.875rem }
+[data-entry] .access-form-controls { display:grid; gap:2rem; grid-template-columns:minmax(0,1fr) }
+.mail-field,.password-field { position:relative }
+.field-symbol {
+  position:absolute; top:50%; transform:translateY(-50%); left:1.125rem;
+  color:var(--muted); pointer-events:none;
+}
+[data-entry] .access-form input {
+  background:var(--field); border:1px solid var(--line); border-radius:.55rem; color:var(--ink);
+  min-height:var(--field-height); padding:.6rem 1rem .6rem 3.25rem; font-size:1.0625rem;
+}
+[data-entry] .access-form #studioPassword { padding-right:3.25rem }
+[data-entry] .access-form input::placeholder { color:var(--muted); opacity:1 }
+[data-entry] .access-form input:focus {
+  outline:none; border-color:var(--key); box-shadow:0 0 0 3px color-mix(in srgb,var(--key) 15%,transparent);
+}
+[data-entry] .access-form input[aria-invalid="true"] { border-color:var(--fail) }
+[data-entry] .access-form :focus-within > .field-symbol { color:var(--key) }
+[data-entry] #studioPasswordToggle { color:var(--muted); width:3.25rem }
+[data-entry] #studioPasswordToggle:hover { color:var(--ink) }
+[data-entry] .access-submit {
+  width:100%; gap:1rem; min-height:var(--field-height); border:0; border-radius:.55rem;
+  color:var(--cta-ink); background:var(--cta); font-weight:720; font-size:1.125rem;
+  box-shadow:inset 0 1px 0 #ffffff50,0 8px 32px #37bcac19;
+}
+[data-entry]:lang(zh) .access-submit { letter-spacing:.1em }
+[data-entry] .access-submit::after {
+  content:""; width:1.25rem; height:1.25rem; background:currentColor;
+  clip-path:polygon(0 46%,84% 46%,51% 13%,57% 7%,100% 50%,57% 93%,51% 87%,84% 54%,0 54%);
+}
+[data-entry] .access-submit:disabled::after { display:none }
+[data-entry] .access-submit:active { transform:translateY(1px) }
+[data-entry] .access-actions { position:absolute; bottom:var(--foot); left:var(--inset) }
+[data-entry] .site-footer {
+  margin:0 var(--inset); align-self:end; border:none; padding:0 0 var(--foot); width:auto;
+}
+[data-entry] :is(.access-actions,.site-footer) a {
+  display:inline-flex; gap:.45rem; align-items:center; min-height:2.75rem; padding:0;
+  border:none; background:none; color:var(--muted); font-weight:540; text-decoration:none; font-size:.9375rem;
+}
+[data-entry] .site-footer a { color:var(--ink); padding-left:.35rem; text-shadow:0 0 4px var(--paper) }
+[data-entry] :is(.access-actions,.site-footer) a:hover { text-decoration:underline }
+
+@media (max-width:1050px) {
+  [data-entry] .access-panel { margin-left:5vw }
+}
+@media (min-width:700px) and (max-width:900px) and (min-aspect-ratio:11/10) {
+  [data-entry] .access-panel { margin-left:4.5vw; width:42vw }
+  [data-entry] #accessTitle { font-size:6.3vw }
+  [data-entry] .hero::before { 
+    background:linear-gradient(90deg,var(--paper) 33%,transparent 54%),
+               linear-gradient(0deg,var(--paper),transparent 25%,transparent 75%,var(--paper));
+  }
+}
+@media (max-width:699px), (max-aspect-ratio:11/10) {
+  html[data-entry] {
+    --inset:clamp(1rem,5.35vw,3.5rem); --foot:.75rem;
+    --sky:clamp(17rem,min(47svh,100svh - 27rem),42rem); --field-height:3.375rem;
+  }
+  [data-entry] .masthead { padding-top:max(1rem,env(safe-area-inset-top)) }
+  [data-entry] .wordmark { font-size:clamp(1.125rem,5.12vw,1.5rem); gap:.4rem }
+  [data-entry] .wordmark .monogram { width:1.8em; height:1.8em }
+  [data-entry] .utilities { gap:.325rem }
+  [data-entry] .utilities button { padding:0 .55rem; font-size:.875rem; min-height:2.625rem }
+  [data-entry] .hero { height:var(--sky) }
+  .realm-view {
+    top:3.55rem; left:50%; transform:translateX(-50%);
+    width:calc((var(--sky) - 3.55rem)*1.5);
+  }
+  [data-entry] .hero::before {
+    background:linear-gradient(180deg,var(--paper) 3.55rem,transparent calc(3.55rem + 4%),transparent 83%,var(--paper) 99%);
+  }
+  .starlight i:first-child { left:16%; top:42% }
+  .starlight i:nth-child(3) { left:25%; top:26% }
+  .starlight i:nth-child(5) { left:10%; top:32% }
+  [data-entry] #studioHome { display:block; flex:none; padding:0; margin-top:calc(var(--sky) - 4.3rem) }
+  [data-entry] .access-panel { margin:0 auto; width:min(26rem,100% - 2 * var(--inset)); gap:1.5rem }
+  [data-entry] #accessTitle { font-size:clamp(2.7rem,13.15vw,3.9rem) }
+  [data-entry] .access-form { gap:.45rem }
+  [data-entry] .access-form label[for="studioPassword"] { margin-top:.7rem }
+  [data-entry] .access-form-controls { gap:1.5rem }
+  [data-entry] .site-footer { margin-top:auto; padding-top:.85rem }
+  [data-entry] .site-footer a { color:var(--muted) }
+}
+@media (max-width:370px) {
+  [data-entry] .wordmark { font-size:1rem; gap:.2rem }
+  [data-entry] .utilities button { padding:0 .25rem }
+  [data-entry] .wordmark .monogram { width:1.75em; height:1.75em }
+  [data-entry] .utilities .theme-switch { border:0; width:2.75rem; background:none }
+}
+@media (max-height:730px) {
+  html[data-entry] { --foot:.625rem; --field-height:3rem }
+  [data-entry] #studioHome { padding-block:1.25rem }
+  [data-entry] .access-panel { gap:1rem }
+  [data-entry] .access-intro::after { margin-top:.625rem }
+  [data-entry] .access-form { gap:.3rem }
+  [data-entry] .access-form-controls { gap:1.25rem }
+  [data-entry] .site-footer { padding-top:.8rem }
+}
+@media (max-width:699px) and (max-height:730px), (max-aspect-ratio:11/10) and (max-height:730px) {
+  html[data-entry] { --sky:max(13rem, min(43svh,100svh - 25rem)) }
+  [data-entry] #studioHome { padding:0 }
+}
+@media (min-width:700px) and (max-height:560px) {
+  [data-entry] .masthead { padding-top:.75rem }
+  [data-entry] .wordmark { font-size:1rem }
+  [data-entry] #studioHome { padding-block:.75rem }
+  [data-entry] .access-panel { gap:.8rem }
+  [data-entry] .access-intro::after { display:none }
+  [data-entry] .access-form-controls { gap:.8rem }
+  [data-entry] .access-form label[for="studioPassword"] { margin-top:.25rem }
+  [data-entry] .realm-view { top:3rem; transform:translateX(-50%); width: min(94cqw,137cqh) }
+  [data-entry] .hero::before {
+    background:linear-gradient(90deg,var(--paper) 31%,transparent 55%),
+      linear-gradient(180deg,var(--paper) 3rem,transparent 4.8rem,transparent 81%,var(--paper));
+  }
+}
+@media (min-width:700px) and (min-aspect-ratio:11/10) and (max-width:1300px) and (min-height:561px) {
+  .realm-view { width:min(96cqw,136cqh); top:52%; transform:translate(-50%,-50%) }
+  [data-entry] .hero::before {
+    background:linear-gradient(90deg,var(--paper) 30%,transparent 52%),
+       linear-gradient(0deg,var(--paper),transparent 18%,transparent 83%,var(--paper));
+  }
+}
+@media (max-width:370px) and (max-height:600px) {
+  [data-entry] .access-intro::after { display:none }
+  [data-entry] .access-panel { gap:.85rem }
+  [data-entry] .access-form-controls { gap:.875rem }
+  [data-entry] .access-form label[for="studioPassword"] { margin-top:.25rem }
+}
+[data-entry][data-over-ring] #studioHome { cursor:pointer }
+#realmReplay, #realmMotion, #realmMotion .play, #realmMotion[data-paused] .pause { display:none }
+[data-entry] :is(#realmMotion,#realmReplay) {
+  display:grid; place-items:center; width:2.75rem; height:2.75rem;
+  padding:0; margin-right:0; border:1px solid #b1b9c75c; border-radius:50%;
+  background:var(--shade); color:inherit;
+}
+[data-entry] .site-footer { color:var(--ink); gap:.6rem }
+[data-entry] :is(#realmMotion,#realmReplay):hover { background:#71839655 }
+#realmMotion[data-paused] .play { display:block }
+@media (max-width:699px), (max-aspect-ratio:11/10) {
+  [data-entry] .site-footer { color:var(--ink) }
+  [data-entry] :is(#realmMotion,#realmReplay) { background:none }
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-entry] .realm-view img { animation:realm-fallback 1.5s step-end }
+  [data-entry][data-scene-ready] .realm-view img { animation:none }
+  [data-entry] .access-intro, [data-entry] .access-form { animation:realm-arrival .65s var(--studio-transition) backwards }
+  [data-entry] .access-intro::after { transform-origin:left; animation:realm-trace 1.2s var(--studio-transition) backwards }
+  [data-entry][data-animating] .starlight i { animation-name:realm-spark; animation-duration:4.7s; animation-timing-function:ease-in-out; animation-iteration-count:infinite }
+  [data-entry] input { transition:border-color .2s,box-shadow .2s }
+  [data-entry] .access-submit::after { transition:transform .35s var(--studio-transition) }
+  [data-entry] .access-submit:hover::after { transform:translateX(.28rem) }
+}
+@keyframes realm-fallback { from { opacity:0 } to { opacity:1 } }
+@keyframes realm-trace { from {transform:scaleX(0)} to {transform:scaleX(1)} }
+@keyframes realm-arrival { from { opacity:.3; transform:translateY(10px) } to { opacity:1; transform:none } }
+@keyframes realm-spark { 0%,100% {opacity:.15} 48% {opacity:1} }
+@media (forced-colors:active) {
+  .wordmark .monogram { background:CanvasText !important; forced-color-adjust:none }
+  [data-entry] .access-submit { border:1px solid ButtonText; box-shadow:none }
+  [data-entry] .access-form input:focus { outline:2px solid Highlight }
+}
