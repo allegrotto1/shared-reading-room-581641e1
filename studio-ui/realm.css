@@ -6,15 +6,16 @@
   font-display:swap;
   unicode-range:U+5883,U+7814,U+4E92,U+52D5,U+65B9,U+6848;
 }
-/* Shared signature. Keep the two languages together in either interface language. */
+/* Keep the English name beside the double arch at every width. */
+.wordmark { flex-flow:row nowrap }
 .wordmark .monogram {
   display:block; width:2.5rem; height:2.5rem;
-  background:#f08260;
-  -webkit-mask:url(./realm-mark.svg) center/contain no-repeat;
-  mask:url(./realm-mark.svg) center/contain no-repeat;
+  background:#c2cfe9;
+  -webkit-mask:url(./realm-mark.svg?v=portal-1) center/contain no-repeat;
+  mask:url(./realm-mark.svg?v=portal-1) center/contain no-repeat;
 }
-[data-theme="light"] .wordmark .monogram { background:#af3d28 }
-.realm-name { display:grid; gap:.24em; line-height:1.1 }
+[data-theme="light"] .wordmark .monogram { background:#394c6a }
+.realm-name { display:grid; white-space:nowrap; gap:.24em; line-height:1.1 }
 .realm-name b { font-weight:625; letter-spacing:-.03em }
 .realm-name small { font-size:.72em; font-weight:550; letter-spacing:.32em }
 #accessTitle { font-size:1.3rem }
@@ -52,7 +53,7 @@ html[data-entry][data-theme="light"] {
 }
 [data-entry] .studio-nav, [data-entry] .site-footer strong { display:none }
 [data-entry] .realm-name small { display:none }
-[data-entry] .realm-name b { font:500 1em/1.1 Georgia,"Times New Roman",serif; letter-spacing:-.035em }
+[data-entry] .realm-name b { font:500 1em/1.1 Georgia,"Times New Roman",serif; letter-spacing:-.03em }
 [data-entry] .wordmark { line-height:1; gap:.7rem; font-size:clamp(1.55rem,2vw,2.125rem) }
 [data-entry] .wordmark .monogram { width:1.75em; height:1.75em }
 [data-entry] .utilities { color:var(--ink); gap:.75rem }
@@ -228,8 +229,8 @@ html[data-entry][data-theme="light"] {
   [data-entry] .site-footer a { color:var(--muted) }
 }
 @media (max-width:370px) {
-  [data-entry] .wordmark { font-size:1rem; gap:.2rem }
-  [data-entry] .utilities button { padding:0 .25rem }
+  [data-entry] .wordmark { font-size:1rem; gap:.35rem }
+  [data-entry] .utilities button { padding:0 .25rem; min-width:2.25rem }
   [data-entry] .wordmark .monogram { width:1.75em; height:1.75em }
   [data-entry] .utilities .theme-switch { border:0; width:2.75rem; background:none }
 }
