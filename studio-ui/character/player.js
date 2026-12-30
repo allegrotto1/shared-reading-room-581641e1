@@ -1,0 +1,211 @@
+// All payloads come from this Pages project. Only a Studio login can open
+// previously paired artwork on this device. No third-party requests or analytics.
+const manifest={"version":2,"locked":true,"groups":{"core":["c5546d2efce2f5e07e56df56d0d93d93f9085d6519cf0a8b021fdeabdee8d5a3"],"plateFront":["c5e3ee59363cfe1905ea1f56699b4fc5568a4c1d901b6c6f87bde45a2051811b","0ab577a70252308091b71cd2b61f36b896136323f7e3a9ac5dad4a1844733abf"],"fabricFront":["6467c04ccccc281d9f0522481a5af1f98edc1520504b8197e6b10410a79e074f","4a123655d025c2c7b9122be79e67352a2e15a939dfb5fd88f7eea29e59840449"],"fieldFront":["ce5a6e944c149ce03b6f5aa7344901124c01594992fc1ad530be16671c2cd232"],"plateSide":["5f6e50ac7e4c61518a10a1f16f6bda1620352307c371449d79a8b1cfc3ff10be"],"fabricSide":["b1547c420a27c3c620f75c6057474d2b9d6def81abfbb4563ba5c5c49673db3a"],"fieldSide":["ec361730e8f58b1a23debd4630c0947dd9cd0d6ce820efe9e3abd714f5f2890a"],"plateBack":["e3c5fa475dffab6af06069e87260a1ea851c99e9c71963b946ca8ac51ff44797","31007b46d9a16976f19186dcec10a6c9c20d76d21b3017341f30eedeb9df075b"],"fabricBack":["a8ac37438506ddb0907c0ff0c596b66d6597d5ec073d718c2bf581a76c45e7ad"],"fieldBack":["1572d072ddc6580ca1a222ec799d4f9991b148f5bea4c987a837bb74c6f12a22"],"proofs":["62689e2aab3fdb3249b1104e47c502a22d25e8b33dda639080b308efe3539710","b732e5bbb3caaa76cb3b629fc2fd8f0aa75d2daa45d95efa684399705394e639"],"lines":["41e615e1568da2b036154123b41a3e3a8aa567d569a77b80d23425795fa4044d"],"depth":["f7fed03b8adac75eccb2a52c8cb296380e56a525285344ee03df6bcb75e967e8","fb3471716d179cb1341867259c0c82e74a72a41d4d91942870e81d0e63110abc","b40e2e2150b512a168f34d777782b72af9713c0581edbc80ebd608cf1f3bd00d","29e34ea7fb86c773e7def27de284f178a201796de7a0afb7b69a5f82d212122c","511be6b5f26d3b2959970c1ddc72e91c8963475c6f2d7a6aa9c1b740803ae2b0","01c2b5ba7a2b2c1f45ee0361ddb1292fdfa946889d8acb9bf88c4fde725e90ee","f3c8281ec5fa42752d05e3646932133ba6ac918555c8bb855de6ece5f1d89393","8cb9f660007a7655036f12becd43d18c706acf9de8e08ea4c3c24b8d39db2038","31917c10a31b0cfb21b28f5aba2d279fce1b6b1fbd0ada8c04ac0d524de6858e","f68427d90a865f2599d162294532f0dce77b26a4b660257afbd22a0a13cba815","e9265a78a962ffcc5a9594b27255e2ead81f195c9b832d61957a99d29e7610c9","c8143f3dfb529ca219818c408e7d6ba0b3295eece4af32967a4cade07cc328e3"]}};
+const enc=new TextEncoder(),dec=new TextDecoder();
+const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const encode=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const toKey=(raw,usage)=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,usage);
+const base='Studio/BodyProof/';
+const slot='character-studio:v2:'+location.pathname.replace(/index\.html$/,'');
+const label=enc.encode('Research Studio / character / device 1');
+function node(tag,text){const el=document.createElement(tag);if(text)el.textContent=text;return el}
+async function recover(wrap){
+ try{
+  const rec=JSON.parse(localStorage.getItem(slot));
+  if(!rec)return null;
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(rec.n),additionalData:label},wrap,bytes(rec.v)));
+ }catch{return null}
+}
+async function pair(wrap,raw){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:label},wrap,raw);
+ try{localStorage.setItem(slot,JSON.stringify({n:encode(iv),v:encode(cipher)}));return true}catch{return false}
+}
+function library(key,signal){
+ const pending=new Map(),assets=new Map(),urls=new Map(),created=[];
+ const urlFor=blob=>{const url=URL.createObjectURL(blob);created.push(url);return url};
+ const release=()=>{created.forEach(u=>URL.revokeObjectURL(u));assets.clear();pending.clear();urls.clear()};
+ const part=async (name,id,i)=>{
+  const r=await fetch(new URL('./data/'+id+'.bin',import.meta.url),{signal,mode:'same-origin',credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!r.ok)throw Error('network')
+  const data=new Uint8Array(await r.arrayBuffer())
+  const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('')
+  if(sha!==id)throw Error('incomplete');
+  if(!key)return data;
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:enc.encode('research-studio/character/v2/'+name+'/'+i)},key,data.subarray(12));
+ };
+ async function readGroup(group){
+  const ids=manifest.groups[group],chunks=[];
+  for(let i=0;i<ids.length;i+=3)chunks.push(...await Promise.all(ids.slice(i,i+3).map((id,j)=>part(group,id,i+j))));
+  const stream=new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'));
+  const data=new Uint8Array(await new Response(stream).arrayBuffer()), split=data.indexOf(10);
+  if(split<=0||split>65536)throw Error('invalid');
+  const index=JSON.parse(dec.decode(data.subarray(0,split)));
+  const blob=new Blob([data.subarray(split+1)]);
+  for(const [path,[offset,len]] of Object.entries(index)){
+   if(offset<0||offset+len>blob.size)throw Error('invalid');
+   const type=({html:'text/html',js:'text/javascript',png:'image/png',css:'text/css',svg:'image/svg+xml',zip:'application/zip',json:'application/json'})[path.split('.').at(-1)];
+   assets.set(path,blob.slice(offset,offset+len,type));
+  }
+ }
+ function load(group){
+  if(!pending.has(group))pending.set(group,readGroup(group).catch(err=>{pending.delete(group);throw err}));
+  return pending.get(group)
+ }
+ const file=async path=>{
+  path=path.replace(/^\.\//,'');
+  if(!assets.has(path)){
+   const view=path.match(/Front|Side|Back/)?.[0];
+   const group=path.endsWith('Depth16.zip')?'depth':path.endsWith('Lines.zip')?'lines':
+    path.includes('/wear/')?'fabric'+view:path.includes('/FieldData/')&&view?'field'+view:
+    path.includes('/Studio-')?'plate'+view:/Overview\.png|Underwear-Line\.png|ThreeViews\.svg/.test(path)?'proofs':'core';
+   await load(group);
+  }
+  if(!assets.has(path))throw Error('Unknown studio resource')
+  return assets.get(path);
+ };
+ const link=async path=>{
+  if(!urls.has(path))urls.set(path,urlFor(await file(path)))
+  return urls.get(path)
+ }
+ return {load,file,link,release,urlFor,text:async path=>(await file(path)).text()};
+}
+function download(doc,blob,name){
+ const a=doc.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+ doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000)
+}
+async function downloadArchive(lib,anchor,path){
+ if(anchor.hasAttribute('aria-busy'))return;
+ const text=anchor.textContent,doc=anchor.ownerDocument;
+ anchor.setAttribute('aria-busy','true');anchor.textContent='準備中…';
+ try{
+  if(path.endsWith('.zip')){download(doc,await lib.file(path),path.split('/').at(-1));return}
+  const plan=JSON.parse(await lib.text('offline.json')), buffers=[];
+  const total=plan.reduce((v,line)=>v+(line[2]||0),0);let count=0;
+  for(const [prefix,key,n] of plan){
+   buffers.push(bytes(prefix));
+   if(!key)continue;
+   const file=await lib.file(key);
+   if(file.size!==n)throw Error('version');
+   buffers.push(file);count+=file.size;anchor.textContent=Math.round(100*count/total)+'%';
+  }
+  download(doc,new Blob(buffers,{type:'application/zip'}),'Character-Studio-D02.zip');
+ }catch{doc.defaultView.alert('下載未完成，請檢查網絡再試。')}
+ finally{anchor.textContent=text;anchor.removeAttribute('aria-busy')}
+}
+function addDownloads(doc,lib){
+ for(const a of doc.querySelectorAll('a[download],a[href$=".zip"],#studioZip')){
+  const filename=a.id==='studioZip'?'offline.json':base+a.getAttribute('href').split('/').at(-1);
+  a.href='#';a.removeAttribute('download');a.onclick=e=>{e.preventDefault();downloadArchive(lib,a,filename)}
+ }
+}
+async function showNotes(frame,lib){
+ const doc=frame.contentDocument;
+ if(doc.getElementById('studio-notes'))return;
+ const dialog=doc.createElement('dialog');dialog.id='studio-notes';dialog.style.cssText='width:100%;height:100%;max-width:100%;max-height:100%;padding:0;border:0;background:#fffefa;display:flex;flex-direction:column;overflow:hidden';
+ const btn=doc.createElement('button');btn.textContent='‹　返回人物設定工作室';btn.style.cssText='text-align:left;padding:12px 16px;font-size:15px;border-bottom:1px solid #ddd;color:#105d54';
+ const notes=doc.createElement('iframe');notes.title='校對紀錄';notes.style.cssText='flex:1;width:100%;min-height:0;border:0';
+ btn.onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
+ const html=await lib.text(base+'notes.html'), src=await lib.link(base+'Underwear-Line.png'),overview=await lib.link(base+'Linework/Overview.png');
+ notes.onload=()=>{
+   const inner=notes.contentDocument;
+   addDownloads(inner,lib);
+   for(const l of inner.querySelectorAll('a[href*="index.html#"]'))l.onclick=e=>{e.preventDefault();dialog.close();frame.contentWindow.showProofPreset(l.hash)};
+ };
+ notes.srcdoc=html.replace('<script src="../../offline.js"></script>','').replaceAll('./Underwear-Line.png',src).replaceAll('./Linework/Overview.png',overview);
+ dialog.append(btn,notes);doc.body.append(dialog);dialog.showModal()
+}
+async function makeFrame(host,lib,back,signal){
+ const view=node('iframe');view.title='人物設定工作室';view.setAttribute('allow','fullscreen');
+ view.style.cssText='display:block;width:100%;height:100%;border:none;background:#fffefa';
+ let html=await lib.text('index.html');
+ const painted=await lib.text(base+'drawings.js');let plates=painted;
+ for(const v of ['Front','Side','Back']){
+  const f=base+'Studio-'+v+'.png';
+  plates=plates.replaceAll('./'+f,await lib.link(f));
+ }
+ const assetUrl=t=>lib.urlFor(new Blob([t],{type:'text/javascript'}));
+ const bridge='const studioFiles=parent.document.getElementById("characterFrame").studioFiles;';
+ const field=(await lib.text(base+'FieldData/studio.js')).replace("src.src='./Studio/BodyProof/FieldData/'+id+'.js'","").replace('document.head.append(src)',"studioFiles.link('Studio/BodyProof/FieldData/'+id+'.js').then(u=>{src.src=u;document.head.append(src)},src.onerror)");
+ const proof=(await lib.text(base+'proof.js'))
+  .replace("texture.setAttribute('href',texture.dataset.fabric);","studioFiles.link(texture.dataset.fabric).then(u=>{if(texture.isConnected){texture.setAttribute('href',u);texture.setAttributeNS('http://www.w3.org/1999/xlink','href',u);}}).catch(()=>{const msg=get('zNotice');msg.textContent='衣物未載入，請重新連線再試。';msg.hidden=false;});")
+  .replace('function address(){','window.showProofPreset=address;function address(preset){')
+  .replace('const hash=location.hash.toLowerCase()', "const hash=(typeof preset==='string'?preset:location.hash).toLowerCase()");
+ if(!proof.includes('window.showProofPreset')||!proof.includes('studioFiles.link')||!field.includes('studioFiles.link'))throw Error('unexpected revision');
+ const scripts={'drawings.js':assetUrl(bridge+'\n'+plates),'FieldData/studio.js':assetUrl(field),'proof.js':assetUrl(proof)};
+ for(const f of ['garments.js','wardrobe.js','FieldData/codec.js','proof.css'])scripts[f]=await lib.link(base+f);
+ for(const [name,url] of Object.entries(scripts))html=html.replace('./'+base+name+'"',url+'"');
+ html=html.replace('<script src="./offline.js"></script>','')
+ .replace('<h1>人物設定工作室</h1>','<h1><button type="button" aria-label="返回 Research Studio" id="rsBack" style="font:inherit;color:inherit;line-height:1.25;padding:0" title="返回 Research Studio">‹ 人物設定工作室</button></h1>')
+ .replace('</head>','<style>@media(max-width:385px){.identity span{display:none}}.identity h1{white-space:nowrap}a[aria-busy]{opacity:.7}</style></head>');
+ if(signal.aborted)return;
+ host.studioFiles={link:lib.link};
+ await new Promise((resolve,reject)=>{
+   view.onload=()=>{
+    const doc=view.contentDocument;
+    try{
+     doc.getElementById('rsBack').onclick=back;
+     addDownloads(doc,lib);
+     const l=doc.querySelector('footer a');l.href='#';l.removeAttribute('target');
+     l.onclick=e=>{e.preventDefault();showNotes(view,lib).catch(()=>view.contentWindow.alert('未能開啟校對紀錄，請檢查網絡再試。'))};
+     if(doc.querySelectorAll('#board figure').length===0)throw Error('frame');
+     resolve()
+    }catch(err){reject(err)}
+   };
+   view.srcdoc=html;host.replaceChildren(view)
+ })
+}
+export function mount({host,back,initial,english,scoped,signal}){
+ let lib,wrap;
+ const t=(zh,en)=>english?en:zh;
+ const sheet=node('section');sheet.style.cssText='display:flex;flex-direction:column;align-items:flex-start;justify-content:center;max-width:30rem;min-height:80%;margin:0 auto;padding:32px 24px;font:16px/1.6 -apple-system,system-ui,sans-serif;color:#163d37;overflow-wrap:anywhere';
+ const title=node('h1',t('人物設定工作室','Character Studio'));title.style.cssText='font:600 26px/1.4 "Songti TC",serif;margin:18px 0 14px';
+ const home=node('button','‹  Research Studio');home.type='button';home.style.cssText='color:inherit;border:none;background:none;padding:8px 0;font-size:15px;cursor:pointer';home.onclick=back;
+ const status=node('div');status.setAttribute('role','status');status.textContent=t('正在讀取三視圖…','Opening the three views…');
+ const entry=node('form');entry.hidden=true;entry.style.width='100%';
+ const input=node('input');input.type='text';input.setAttribute('aria-label',t('配對碼','Pairing code'));input.placeholder=t('貼上配對碼或配對連結','Paste pairing code or link');input.autocomplete='off';input.autocapitalize='off';input.spellcheck=false;
+ input.style.cssText='width:100%;padding:10px 12px;margin:18px 0 10px;font:inherit;border:1px solid #afc3bc;border-radius:5px;background:white;color:#163d37;box-sizing:border-box';
+ const submit=node('button',t('配對並開啟','Pair and open'));submit.type='submit';submit.style.cssText='padding:10px 16px;border:0;border-radius:5px;background:#164b43;color:white;font:inherit;cursor:pointer';
+ entry.append(input,submit);
+ const retry=node('button',t('再試一次','Retry'));retry.type='button';retry.style.cssText=submit.style.cssText+';margin-top:16px';retry.hidden=true;
+ sheet.append(home,title,status,entry,retry);host.replaceChildren(sheet);
+ const needPair=wrong=>{
+  status.textContent=wrong?t('配對碼未能開啟畫稿，請用今次嘅配對碼。','Check the pairing code and try again.'):t('首次使用，請掃描工作室嘅私人 QR Code，或者貼上配對碼。之後同一瀏覽器登入 Studio 就可以直接開啟。','On first use, scan your private QR code or paste the pairing code. Next time, just sign into Studio in this browser.');
+  entry.hidden=false
+ };
+ async function go(value=''){
+  retry.hidden=entry.hidden=true;host.replaceChildren(sheet);
+  status.textContent=t('正在讀取三視圖…','Opening the three views…');
+  let raw=null;
+  try{
+   if(manifest.locked){
+    if(!wrap)wrap=await toKey(bytes(await scoped()),['encrypt','decrypt']);
+    if(value){
+     const code=value.trim().split('#pair=').at(-1);
+     if(!/^[A-Za-z0-9_-]{43}$/.test(code))return needPair(true);
+     raw=bytes(code);
+    }else raw=await recover(wrap);
+    if(!raw)return needPair(false);
+   }
+   const key=raw?await toKey(raw,['decrypt']):null;
+   lib?.release();lib=library(key,signal);
+   try {await lib.load('core')}catch(err){
+    if(err.name==='OperationError')return needPair(true);
+    throw err;
+   }
+   if(value&&wrap&&raw)await pair(wrap,raw);
+   raw?.fill(0);value='';
+   if(signal.aborted)return;
+   await Promise.all(['Front','Side','Back'].map(view=>lib.load('plate'+view)));
+   await makeFrame(host,lib,back,signal);
+  }catch(err){
+   if(signal.aborted)return;
+   host.replaceChildren(sheet);
+   status.textContent=t('未能載入畫稿，請檢查網絡再試。','Could not load the artwork. Check your connection and retry.');
+   retry.onclick=()=>go(value);retry.hidden=false;
+  }
+ }
+ entry.onsubmit=e=>{e.preventDefault();const v=input.value.trim();input.value='';if(v)go(v)};
+ go(initial);initial='';
+ return {close(){lib?.release();delete host.studioFiles;host.remove()}}
+}

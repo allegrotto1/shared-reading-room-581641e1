@@ -149,14 +149,47 @@ function startStudioHome() {
     url.searchParams.set('library','art');
     return url.href;
   }
-  // The private studio checks its own account. Never forward the catalogue session.
-  const characterURL = 'https://character-studio-d01.chunsangip969.chatgpt.site/';
+  const characterURL = new URL('?library=character', base).href;
+  let pairing = '', characterSession;
+  if (new URL(location.href).searchParams.get('library') === 'character') {
+    const f = urlParams();
+    if (f.has('pair')) {
+      pairing = f.get('pair');
+      f.delete('pair');
+      const clean = new URL(location.href);
+      clean.hash = f.toString();
+      history.replaceState(null, '', clean);
+    }
+  }
   function characterItem() {
-    return { group:'design', characterStudio:true, newTab:true,
+    return { group:'design', characterStudio:true,
       title:['人物設定工作室','Character Studio'], kind:['美術與設計','Art & design'],
-      meta:['全身三視','Three views'],
-      description:['對照正面、側面同背面，逐件開關衣物，切換手繪上色、線稿同深度圖。首次開啟請登入 ChatGPT。','Review front, side and back views. Toggle garments and switch between colour, linework and depth. Sign in with ChatGPT on first use.'],
+      meta:['D02 · 全身三視','D02 · Three views'],
+      description:['逐件試穿五件衣物，在正、側、背三面對照手繪、線稿和深度圖。','Try five garments separately. Compare colour, linework and depth from the front, side and back.'],
       action:['開啟工作室','Open studio'], url:characterURL };
+  }
+  function closeCharacter() {
+    characterSession?.close();
+    characterSession = null;
+    document.getElementById('characterFrame')?.remove();
+  }
+  async function openCharacter(auth, token, signal) {
+    closeCharacter();
+    const host = tag('dialog');
+    host.id = 'characterFrame';
+    host.setAttribute('aria-label', pick(['人物設定工作室','Character Studio']));
+    host.style.cssText = 'display:block;inset:0;max-width:none;max-height:none;width:100%;height:100%;height:100dvh;padding:0;margin:0;border:none;border-radius:0;background:#fffcf5;color:#173d36;overflow:auto';
+    document.body.append(host);
+    host.showModal();
+    const back = () => location.assign(new URL('?collection=design',base).href);
+    host.addEventListener('cancel', e => {e.preventDefault(); back();});
+    host.textContent = pick(['正在開啟人物設定工作室…','Opening Character Studio…']);
+    const module = await import('./studio-ui/character/player.js?v=8e356af71bd58d08a6');
+    if (signal.aborted || token !== generation || auth !== access) return;
+    const firstPair = pairing; pairing = '';
+    characterSession = module.mount({host,back,initial:firstPair,english:locale()===1,
+      scoped:()=>auth.scoped('character-studio/device/v1'),signal});
+    document.title = pick(['人物設定工作室','Character Studio']) + ' · Research Studio';
   }
   // Generic sewing patterns only. The private drawings stay on the protected origin.
   const characterCover = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
@@ -576,7 +609,7 @@ function startStudioHome() {
     $('resultCount').textContent = english ? matches.length + ' projects' : '顯示 ' + matches.length + ' 個項目';
   }
   function resetAccess() {
-    closeArt(); closeTeamOffice();
+    closeCharacter(); closeArt(); closeTeamOffice();
     nearScreen?.disconnect();
     shotTasks.clear();
     access = null; items = []; local = []; category = 'all'; storageNote = null; covers = {}; coverTask = null;
@@ -709,6 +742,7 @@ function startStudioHome() {
     document.body.append(panel); panel.showModal(); select(project.section); content.append(frame);
   }
   async function route({ email, password } = {}) {
+    closeCharacter();
     const token = ++generation;
     activeRequest?.abort();
     activeRequest = new AbortController();
@@ -747,7 +781,8 @@ function startStudioHome() {
         history.replaceState(null, '', target);
       }
       if (view === 'projects' && query.get('library') === 'character' && !query.has('project')) {
-        location.replace(characterURL);
+        try { await openCharacter(auth, token, signal); }
+        catch (error) {closeCharacter(); throw error;}
         return;
       }
       if (view === 'projects' && query.get('library') === 'art' && !query.has('project')) {
@@ -908,7 +943,7 @@ function startStudioHome() {
     history.replaceState(null, '', base);
     location.reload();
   });
-  window.addEventListener('pagehide', () => { closeArt(); closeTeamOffice(); accessForm.reset(); showPassword(false); });
+  window.addEventListener('pagehide', () => { closeCharacter(); closeArt(); closeTeamOffice(); accessForm.reset(); showPassword(false); });
   $('retry').addEventListener('click', route);
   $('query').addEventListener('input', render);
   $('studioProjects').addEventListener('click', async event => {
