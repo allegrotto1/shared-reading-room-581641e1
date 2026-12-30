@@ -4,11 +4,12 @@
 const dir=new URL('./',location.href),base=new URL('../',dir),session='studio-session:'+base.pathname,slot='studio-project:'+dir.pathname,flag=new URLSearchParams(location.hash.slice(1)).get('play'),enc=new TextEncoder();
 const read=id=>{try{return sessionStorage.getItem(id)}catch{return null}},parentKey=read(session),token=flag||(!parentKey&&!read(session+':locked')&&read(slot));
 const decode=v=>Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-if(!token&&!parentKey){location.replace(new URL('?project=harbour-devlog',base));return}
+if(!token&&!parentKey){location.replace(new URL('?project=harbour-devlog'+(location.hash==='#read/G01'||location.search.includes('chapter=G01')?'&chapter=G01':''),base));return}
 const key=token?await crypto.subtle.importKey('raw',decode(token),'AES-GCM',false,['decrypt']):await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('HK Research Studio / project access / 2026'),info:enc.encode('shared-reading-room-581641e1/harbour-devlog/v1')},await crypto.subtle.importKey('raw',decode(parentKey),'HKDF',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
 async function open(fn,name){let res=await fetch(new URL(fn,dir),{referrerPolicy:'no-referrer'});if(!res.ok)throw Error('download');let b=new Uint8Array(await res.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:enc.encode('harbour-devlog/v1/'+name)},key,b.slice(12))}
 function stream(b,algo){return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream(algo)))}
 const {assets,html,footer,extras}=await stream(await open('407b4da4073934c628b17173.bin','reader'),'gzip').json();
+const wantsG01=new URL(location.href).searchParams.get('chapter')==='G01'||location.hash==='#read/G01';
 if(flag){history.replaceState(null,'',location.pathname+(new URLSearchParams(location.hash.slice(1)).get('scene')==='study/city'?'#study/city':''));try{sessionStorage.setItem(slot,token)}catch{}}
 const archive=Object.entries(assets);Object.assign(assets,extras);const types={zip:'application/zip',md:'text/markdown;charset=utf-8',webp:'image/webp',jpg:'image/jpeg',png:'image/png',wav:'audio/wav',mp4:'video/mp4',pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',csv:'text/csv',json:'application/json'};
 const cache=new Map(),queue=new Map();
@@ -25,7 +26,34 @@ function hydrate(){
   el.dataset.started='yes';if(el.dataset.poster)blob(el.dataset.poster).then(s=>{el.poster=s}).catch(()=>{});
   blob(el.dataset.file).then(src=>{if(el.isConnected)el.src=src}).catch(()=>{if(!el.isConnected)return;el.alt='未能載入，請重新整理';el.insertAdjacentText('afterend','未能載入，請重新整理')});
  }}
-document.open();document.write(html);document.close();
+let g01Entry=null;
+if(parentKey){
+ const cancel=new AbortController(),timer=setTimeout(()=>cancel.abort(),7500);
+ try{
+  const module=await import('../studio-ui/character/player.js?v=cd5e568b9fa6883db0');
+  const account=await crypto.subtle.importKey('raw',decode(parentKey),'HKDF',false,['deriveKey']);
+  const wrap=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('HK Research Studio / project access / 2026'),info:enc.encode('character-studio/device/v1')},account,{name:'AES-GCM',length:256},false,['decrypt']);
+  g01Entry=await module.openG01Log(wrap,base.pathname,cancel.signal);
+ }catch{}finally{clearTimeout(timer)}
+}
+if(!g01Entry){
+ const title='人物設定工作室 · G01',lead='這篇工作誌沿用人物設定工作室的裝置配對。請先在同一瀏覽器登入 Studio，開啟人物設定工作室完成配對，再回來重新載入。';
+ g01Entry={chapter:{no:'G01',section:'人物研究',title,lead,b:[]},log:{v:'G01',date:'2026.12.30',title,why:lead,change:'',test:'',limit:'',src:'',group:'人物實驗室',proof:'',folder:'',key:''}};
+}
+const insert=JSON.stringify(g01Entry).replaceAll('<','\\u003c').replaceAll('>','\\u003e');
+const pre=';(()=>{const item='+insert+';if(!DB.ledger.some(l=>l.v==="G01"))DB.ledger.push(item.log);if(!DB.chapters.some(c=>c.no==="G01"))DB.chapters.unshift(item.chapter)})();\n';
+const article=html.replace('const WBIndex=(()=>{',()=>pre+'const WBIndex=(()=>{');
+if(wantsG01)history.replaceState(null,'',location.pathname+'#read/G01');
+document.open();if(wantsG01&&location.hash!=='#read/G01')history.replaceState(null,'',location.pathname+'#read/G01');document.write(article);document.close();
+function linkG01(){
+ const page=document.querySelector('article.prose');
+ if(!page||page.querySelector('[data-g01]'))return;
+ if(!/^#(?:read|log)\/G01$/.test(location.hash)&&!document.querySelector('.wb-menu a[aria-current][href="#read/G01"]'))return;
+ const a=document.createElement('a');a.href=new URL('?library=character&tool=g01',base).href;
+ a.dataset.g01='1';a.textContent='在人物設定工作室查看 G01 灰模 →';a.style.cssText='display:inline-block;margin:12px 0;padding:8px 0;font-weight:600';page.append(a);
+}
+addEventListener('hashchange',()=>requestAnimationFrame(linkG01));requestAnimationFrame(linkG01);
+
 new MutationObserver(hydrate).observe(document.body,{subtree:true,childList:true});hydrate();
 const b=document.getElementById('offline'),baseText=b.textContent;
 b.onclick=async()=>{let parts=[],entries=archive;b.disabled=true;try{

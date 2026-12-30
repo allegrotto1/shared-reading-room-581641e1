@@ -184,7 +184,7 @@ function startStudioHome() {
     const back = () => location.assign(new URL('?collection=design',base).href);
     host.addEventListener('cancel', e => {e.preventDefault(); back();});
     host.textContent = pick(['正在開啟人物設定工作室…','Opening Character Studio…']);
-    const module = await import('./studio-ui/character/player.js?v=e9193c8748803ab17e');
+    const module = await import('./studio-ui/character/player.js?v=cd5e568b9fa6883db0');
     if (signal.aborted || token !== generation || auth !== access) return;
     const firstPair = pairing; pairing = '';
     characterSession = module.mount({host,back,initial:firstPair,english:locale()===1,
@@ -803,7 +803,10 @@ function startStudioHome() {
       const direct = Object.hasOwn(auth.catalogue.entries, query.get('project')) ? auth.catalogue.entries[query.get('project')] : null;
       if (direct) {
         if (direct.desk) { await openLiveView(direct,auth,token,signal); return; }
-        const url = await destination(direct, auth, query);
+        let url = await destination(direct, auth, query);
+        if(query.get('project')==='harbour-devlog' && query.get('chapter')==='G01'){
+          const u=new URL(url);u.searchParams.set('chapter','G01');url=u.href;
+        }
         if (token === generation) location.replace(url); return;
       }
       if (view !== 'projects') { await openReader(auth, token, signal); return; }
