@@ -1,6 +1,6 @@
 // All payloads come from this Pages project. Only a Studio login can open
 // previously paired artwork on this device. No third-party requests or analytics.
-const manifest={"version":2,"locked":true,"groups":{"core":["c5546d2efce2f5e07e56df56d0d93d93f9085d6519cf0a8b021fdeabdee8d5a3"],"plateFront":["c5e3ee59363cfe1905ea1f56699b4fc5568a4c1d901b6c6f87bde45a2051811b","0ab577a70252308091b71cd2b61f36b896136323f7e3a9ac5dad4a1844733abf"],"fabricFront":["6467c04ccccc281d9f0522481a5af1f98edc1520504b8197e6b10410a79e074f","4a123655d025c2c7b9122be79e67352a2e15a939dfb5fd88f7eea29e59840449"],"fieldFront":["ce5a6e944c149ce03b6f5aa7344901124c01594992fc1ad530be16671c2cd232"],"plateSide":["5f6e50ac7e4c61518a10a1f16f6bda1620352307c371449d79a8b1cfc3ff10be"],"fabricSide":["b1547c420a27c3c620f75c6057474d2b9d6def81abfbb4563ba5c5c49673db3a"],"fieldSide":["ec361730e8f58b1a23debd4630c0947dd9cd0d6ce820efe9e3abd714f5f2890a"],"plateBack":["e3c5fa475dffab6af06069e87260a1ea851c99e9c71963b946ca8ac51ff44797","31007b46d9a16976f19186dcec10a6c9c20d76d21b3017341f30eedeb9df075b"],"fabricBack":["a8ac37438506ddb0907c0ff0c596b66d6597d5ec073d718c2bf581a76c45e7ad"],"fieldBack":["1572d072ddc6580ca1a222ec799d4f9991b148f5bea4c987a837bb74c6f12a22"],"proofs":["62689e2aab3fdb3249b1104e47c502a22d25e8b33dda639080b308efe3539710","b732e5bbb3caaa76cb3b629fc2fd8f0aa75d2daa45d95efa684399705394e639"],"lines":["41e615e1568da2b036154123b41a3e3a8aa567d569a77b80d23425795fa4044d"],"depth":["f7fed03b8adac75eccb2a52c8cb296380e56a525285344ee03df6bcb75e967e8","fb3471716d179cb1341867259c0c82e74a72a41d4d91942870e81d0e63110abc","b40e2e2150b512a168f34d777782b72af9713c0581edbc80ebd608cf1f3bd00d","29e34ea7fb86c773e7def27de284f178a201796de7a0afb7b69a5f82d212122c","511be6b5f26d3b2959970c1ddc72e91c8963475c6f2d7a6aa9c1b740803ae2b0","01c2b5ba7a2b2c1f45ee0361ddb1292fdfa946889d8acb9bf88c4fde725e90ee","f3c8281ec5fa42752d05e3646932133ba6ac918555c8bb855de6ece5f1d89393","8cb9f660007a7655036f12becd43d18c706acf9de8e08ea4c3c24b8d39db2038","31917c10a31b0cfb21b28f5aba2d279fce1b6b1fbd0ada8c04ac0d524de6858e","f68427d90a865f2599d162294532f0dce77b26a4b660257afbd22a0a13cba815","e9265a78a962ffcc5a9594b27255e2ead81f195c9b832d61957a99d29e7610c9","c8143f3dfb529ca219818c408e7d6ba0b3295eece4af32967a4cade07cc328e3"],"template":["e8e349514706db89d339160632bcc7d38fd77c3d7b22003b99934f3a3273d0b7"],"sculpt":["76ffc2859db32c1d387a9463becb66b2c5561b5afc76ab0f010a06c6ee7434c8"],"entryG01":["92edf58809fac4b892ab08b990ec3072f8d06ff219ec81df9106bd9594ba1f99"],"orthographicG02":["d33646fa54e749a4c5dc0e775c2dd29f6607b7324807f777c0ebea5fbc777023"]}};
+const manifest={"version":2,"locked":true,"groups":{"core":["a82ea029cb418a389d6d46e7440854a4b0dfc119352a8304285849d9a7786f1c"],"plateFront":["c5e3ee59363cfe1905ea1f56699b4fc5568a4c1d901b6c6f87bde45a2051811b","0ab577a70252308091b71cd2b61f36b896136323f7e3a9ac5dad4a1844733abf"],"fabricFront":["6467c04ccccc281d9f0522481a5af1f98edc1520504b8197e6b10410a79e074f","4a123655d025c2c7b9122be79e67352a2e15a939dfb5fd88f7eea29e59840449"],"fieldFront":["345b21247dab790ece898bd37da12928e17abedb3e56832cb55cbf04582d01c5","03851a27d2cdb45b62fc9d7a53f49c9ad7e08f58a0311c6ed8691d7fdc5e0354"],"plateSide":["5f6e50ac7e4c61518a10a1f16f6bda1620352307c371449d79a8b1cfc3ff10be"],"fabricSide":["b1547c420a27c3c620f75c6057474d2b9d6def81abfbb4563ba5c5c49673db3a"],"fieldSide":["5fbc72e5778f1ce13386c0848ac560179316ecb008afdaefafa6722d9b1aa9dd"],"plateBack":["e3c5fa475dffab6af06069e87260a1ea851c99e9c71963b946ca8ac51ff44797","31007b46d9a16976f19186dcec10a6c9c20d76d21b3017341f30eedeb9df075b"],"fabricBack":["a8ac37438506ddb0907c0ff0c596b66d6597d5ec073d718c2bf581a76c45e7ad"],"fieldBack":["c279f3b24a04b745ef4b9354df4433d3d1ed093e084bbb629529b680ddfc2258","27391b493319a46a4798e8fa6b2d24826fa6a91b843abd684dbbce14b28fe834"],"proofs":["62689e2aab3fdb3249b1104e47c502a22d25e8b33dda639080b308efe3539710","b732e5bbb3caaa76cb3b629fc2fd8f0aa75d2daa45d95efa684399705394e639"],"lines":["41e615e1568da2b036154123b41a3e3a8aa567d569a77b80d23425795fa4044d"],"depth":["f7fed03b8adac75eccb2a52c8cb296380e56a525285344ee03df6bcb75e967e8","fb3471716d179cb1341867259c0c82e74a72a41d4d91942870e81d0e63110abc","b40e2e2150b512a168f34d777782b72af9713c0581edbc80ebd608cf1f3bd00d","29e34ea7fb86c773e7def27de284f178a201796de7a0afb7b69a5f82d212122c","511be6b5f26d3b2959970c1ddc72e91c8963475c6f2d7a6aa9c1b740803ae2b0","01c2b5ba7a2b2c1f45ee0361ddb1292fdfa946889d8acb9bf88c4fde725e90ee","f3c8281ec5fa42752d05e3646932133ba6ac918555c8bb855de6ece5f1d89393","8cb9f660007a7655036f12becd43d18c706acf9de8e08ea4c3c24b8d39db2038","31917c10a31b0cfb21b28f5aba2d279fce1b6b1fbd0ada8c04ac0d524de6858e","f68427d90a865f2599d162294532f0dce77b26a4b660257afbd22a0a13cba815","e9265a78a962ffcc5a9594b27255e2ead81f195c9b832d61957a99d29e7610c9","c8143f3dfb529ca219818c408e7d6ba0b3295eece4af32967a4cade07cc328e3"],"template":["e8e349514706db89d339160632bcc7d38fd77c3d7b22003b99934f3a3273d0b7"],"sculpt":["76ffc2859db32c1d387a9463becb66b2c5561b5afc76ab0f010a06c6ee7434c8"],"entryG01":["92edf58809fac4b892ab08b990ec3072f8d06ff219ec81df9106bd9594ba1f99"],"orthographicG02":["d33646fa54e749a4c5dc0e775c2dd29f6607b7324807f777c0ebea5fbc777023"]}};
 const enc=new TextEncoder(),dec=new TextDecoder();
 const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const encode=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -21,7 +21,8 @@ async function pair(wrap,raw){
  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:label},wrap,raw);
  try{localStorage.setItem(slot,JSON.stringify({n:encode(iv),v:encode(cipher)}));return true}catch{return false}
 }
-function library(key,signal){
+function library(key,signal,history=false){
+ const groups=history?{...manifest.groups,...{"core":["c5546d2efce2f5e07e56df56d0d93d93f9085d6519cf0a8b021fdeabdee8d5a3"],"fieldFront":["ce5a6e944c149ce03b6f5aa7344901124c01594992fc1ad530be16671c2cd232"],"fieldSide":["ec361730e8f58b1a23debd4630c0947dd9cd0d6ce820efe9e3abd714f5f2890a"],"fieldBack":["1572d072ddc6580ca1a222ec799d4f9991b148f5bea4c987a837bb74c6f12a22"]}}:manifest.groups;
  const pending=new Map(),assets=new Map(),urls=new Map(),created=[];
  const urlFor=blob=>{const url=URL.createObjectURL(blob);created.push(url);return url};
  const release=()=>{created.forEach(u=>URL.revokeObjectURL(u));assets.clear();pending.clear();urls.clear()};
@@ -35,7 +36,7 @@ function library(key,signal){
   return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:enc.encode('research-studio/character/v2/'+name+'/'+i)},key,data.subarray(12));
  };
  async function readGroup(group){
-  const ids=manifest.groups[group],chunks=[];
+  const ids=groups[group],chunks=[];
   for(let i=0;i<ids.length;i+=3)chunks.push(...await Promise.all(ids.slice(i,i+3).map((id,j)=>part(group,id,i+j))));
   const stream=new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'));
   const data=new Uint8Array(await new Response(stream).arrayBuffer()), split=data.indexOf(10);
@@ -68,7 +69,7 @@ function library(key,signal){
   if(!urls.has(path))urls.set(path,urlFor(await file(path)))
   return urls.get(path)
  }
- return {load,file,link,release,urlFor,text:async path=>(await file(path)).text()};
+ return {historical:()=>library(key,signal,true),load,file,link,release,urlFor,text:async path=>(await file(path)).text()};
 }
 function download(doc,blob,name){
  const a=doc.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
@@ -80,21 +81,25 @@ async function downloadArchive(lib,anchor,path){
  anchor.setAttribute('aria-busy','true');anchor.textContent='準備中…';
  try{
   if(path.endsWith('.zip')){download(doc,await lib.file(path),path.split('/').at(-1));return}
-  const plan=JSON.parse(await lib.text('offline.json')), buffers=[];
+  const archive=lib.historical();
+  try{
+  const plan=JSON.parse(await archive.text('offline.json')), buffers=[];
   const total=plan.reduce((v,line)=>v+(line[2]||0),0);let count=0;
   for(const [prefix,key,n] of plan){
    buffers.push(bytes(prefix));
    if(!key)continue;
-   const file=await lib.file(key);
+   const file=await archive.file(key);
    if(file.size!==n)throw Error('version');
    buffers.push(file);count+=file.size;anchor.textContent=Math.round(100*count/total)+'%';
   }
   download(doc,new Blob(buffers,{type:'application/zip'}),'Character-Studio-D02.zip');
+  }finally{archive.release()}
  }catch{doc.defaultView.alert('下載未完成，請檢查網絡再試。')}
  finally{anchor.textContent=text;anchor.removeAttribute('aria-busy')}
 }
 function addDownloads(doc,lib){
  for(const a of doc.querySelectorAll('a[download],a[href$=".zip"],#studioZip')){
+  if(a.id==='studioZip')a.textContent='D02 舊版工作室 ZIP';
   const filename=a.id==='studioZip'?'offline.json':base+a.getAttribute('href').split('/').at(-1);
   a.href='#';a.removeAttribute('download');a.onclick=e=>{e.preventDefault();downloadArchive(lib,a,filename)}
  }
@@ -151,6 +156,7 @@ async function makeFrame(host,lib,back,signal){
      const l=doc.querySelector('footer a');l.href='#';l.removeAttribute('target');
      l.onclick=e=>{e.preventDefault();showNotes(view,lib).catch(()=>view.contentWindow.alert('未能開啟校對紀錄，請檢查網絡再試。'))};
      if(doc.querySelectorAll('#board figure').length===0)throw Error('frame');
+     if(new URL(location.href).searchParams.get('tool')==='d03')doc.defaultView.openD03();
      resolve()
     }catch(err){reject(err)}
    };
