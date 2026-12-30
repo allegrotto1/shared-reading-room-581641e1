@@ -1029,7 +1029,7 @@ function startStudioHome() {
   .studio-nav:has(#studioArtTab:not([hidden])) button{padding-inline:.2rem;min-width:0;font-size:clamp(.7rem,3vw,.85rem)}
 }
 </style>
-  <link rel="stylesheet" href="./studio-ui/realm.css?v=portal-1">
+  <link rel="stylesheet" href="./studio-ui/realm.css?v=signature-2">
   <script defer src="./studio-ui/realm.js?v=1"></script>
 </head>
 <body>
@@ -1038,7 +1038,6 @@ function startStudioHome() {
     <div class="wrap bar">
       <a class="wordmark" href="./" data-home aria-label="境研互動方案 · Realm Solutions">
         <i class="monogram" aria-hidden="true"></i>
-        <span class="realm-name"><b lang="en">Realm Solutions</b><small lang="zh-Hant">境研互動方案</small></span>
       </a>
       <nav class="studio-nav" aria-label="Studio">
         <button type="button" data-studio-category="all" aria-pressed="true"><span lang="zh-Hant">總覽</span><span lang="en">Overview</span></button>
@@ -1072,7 +1071,8 @@ function startStudioHome() {
     </div>
     <section class="access-panel" id="accessPanel" aria-labelledby="accessTitle" tabindex="-1">
       <div class="access-intro">
-        <h1 id="accessTitle">境研互動方案</h1>
+        <h1 id="accessTitle" lang="zh-Hant">境研互動方案</h1>
+        <p class="realm-english" lang="en">Realm Solutions</p>
         <p id="entryMessage" role="status" hidden></p>
         <noscript><p>請啟用 JavaScript 以登入。 Enable JavaScript to sign in.</p></noscript>
       </div>
