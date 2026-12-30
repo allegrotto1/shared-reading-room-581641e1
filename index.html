@@ -149,6 +149,28 @@ function startStudioHome() {
     url.searchParams.set('library','art');
     return url.href;
   }
+  // The private studio checks its own account. Never forward the catalogue session.
+  const characterURL = 'https://character-studio-d01.chunsangip969.chatgpt.site/';
+  function characterItem() {
+    return { group:'design', characterStudio:true, newTab:true,
+      title:['人物設定工作室','Character Studio'], kind:['美術與設計','Art & design'],
+      meta:['全身三視','Three views'],
+      description:['對照正面、側面同背面，逐件開關衣物，切換手繪上色、線稿同深度圖。首次開啟請登入 ChatGPT。','Review front, side and back views. Toggle garments and switch between colour, linework and depth. Sign in with ChatGPT on first use.'],
+      action:['開啟工作室','Open studio'], url:characterURL };
+  }
+  // Generic sewing patterns only. The private drawings stay on the protected origin.
+  const characterCover = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">' +
+    '<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 20V0H20" stroke="#649086" fill="none" opacity=".4"/></pattern>' +
+    '<path id="dress" d="M-31 0L-18 -3Q0 29 18 -3L31 0Q27 25 43 38L33 78Q34 110 65 221Q0 239 -65 221Q-34 110 -33 78L-43 38Q-27 25 -31 0Z"/>' +
+    '<path id="seams" d="M-32 78Q0 84 32 78M-22 20Q-7 70 -21 141L-38 226M22 20Q7 70 21 141L38 226M-61 214Q0 229 61 214"/></defs>' +
+    '<rect width="640" height="360" fill="#153c3b"/><rect width="640" height="360" fill="url(#grid)"/>' +
+    '<g stroke="#aec5b2" stroke-width="1.3" stroke-dasharray="6 7" opacity=".7"><path d="M55 70H585M55 148H585M55 291H585M320 31V327M150 31V327M490 31V327"/></g>' +
+    '<g fill="none" stroke-width="2.5" stroke-linejoin="round" stroke="#c5dacc">' +
+    '<g transform="translate(150 70)"><use href="#dress"/><use href="#seams" stroke-width="1.5"/><path d="M0 15V81" stroke-dasharray="4 4"/></g>' +
+    '<g transform="translate(320 70)" stroke="#f4e5cb"><use href="#dress" fill="#a9c4db"/><use href="#seams" stroke="#38627a" stroke-width="1.6"/><path d="M-33 78Q0 84 33 78" stroke="#e9c28c" stroke-width="6"/></g>' +
+    '<g transform="translate(490 70)"><use href="#dress"/><path d="M-18 -3Q0 60 18 -3M0 28V230M-32 78Q0 84 32 78M-61 214Q0 229 61 214" stroke-width="1.6"/></g>' +
+    '<path d="M63 48H43V68M43 291V311H63M577 48H597V68M597 291V311H577" stroke="#eac391"/></g></svg>');
   function artItem() {
     return { group:'design', artLibrary:true, title:['美術庫','Art Library'],
       kind:['美術與設計','Art & design'], meta:['5,028 個參考','5,028 references'],
@@ -165,6 +187,7 @@ function startStudioHome() {
     artSession?.controller.abort(); artSession = null;
     $('studioArtRoom').replaceChildren(); $('studioArtRoom').hidden = true;
     $('studioArtTab').hidden = true;
+    $('studioCharacterTab').hidden = true;
   }
   async function openArt(auth) {
     if (artSession) { render(); return; }
@@ -327,7 +350,8 @@ function startStudioHome() {
     if (screenshot) wrap.dataset.frame = screenshot.focus;
     else delete wrap.dataset.frame;
     // Only browser-local projects lack a published page to capture.
-    if (project.artLibrary) wrap.dataset.artwork = 'art-library';
+    if (project.characterStudio) wrap.dataset.artwork = 'character-studio';
+    else if (project.artLibrary) wrap.dataset.artwork = 'art-library';
     else if (project.group === 'local' && !screenshot) wrap.dataset.artwork = 'city';
     else delete wrap.dataset.artwork;
     delete wrap.dataset.quality;
@@ -351,7 +375,8 @@ function startStudioHome() {
       img.src = 'data:image/webp;base64,' + bytes;
       wrap.dataset.quality = full ? 'full' : 'preview';
     } else {
-      img.src = new URL(wrap.dataset.artwork === 'art-library' ? './studio-ui/art/cover.webp?v=art1' : './studio-ui/thumbs/' + wrap.dataset.artwork + '.webp', base).href;
+      img.src = wrap.dataset.artwork === 'character-studio' ? characterCover :
+        new URL(wrap.dataset.artwork === 'art-library' ? './studio-ui/art/cover.webp?v=art1' : './studio-ui/thumbs/' + wrap.dataset.artwork + '.webp', base).href;
       wrap.dataset.quality = 'illustration';
     }
     if (!img.parentNode) wrap.prepend(img);
@@ -521,6 +546,7 @@ function startStudioHome() {
     const inArt = Boolean(access && artSession);
     $('accessPanel').hidden = inArt || (catalogueReady && !entryNote);
     $('studioArtTab').hidden = !inArt && !catalogueReady;
+    $('studioCharacterTab').hidden = !inArt && !catalogueReady;
     $('studioArtTab').setAttribute('aria-pressed',String(inArt));
     if (inArt) {
       document.title = pick(['美術庫','Art Library']) + " · Sam's Research Studio";
@@ -533,7 +559,7 @@ function startStudioHome() {
     syncTeamOffice(catalogueReady);
     if (!catalogueReady) return;
     $('collectionBackup').textContent = pick(access.catalogue.backup);
-    const all = [...items, artItem(), ...personalItems()];
+    const all = [...items, characterItem(), artItem(), ...personalItems()];
     renderFilters(all);
     const researchCount = all.filter(project => project.group === 'research').length;
     const playCount = all.filter(project => project.group === 'play').length;
@@ -720,6 +746,10 @@ function startStudioHome() {
         target.hash = fragment.toString();
         history.replaceState(null, '', target);
       }
+      if (view === 'projects' && query.get('library') === 'character' && !query.has('project')) {
+        location.replace(characterURL);
+        return;
+      }
       if (view === 'projects' && query.get('library') === 'art' && !query.has('project')) {
         await openArt(auth);
         if (fromAccessForm && token === generation) window.scrollTo({top:0,behavior:'instant'});
@@ -820,6 +850,9 @@ function startStudioHome() {
       window.scrollTo({top: 0});
     });
   }
+  $('studioCharacterTab').addEventListener('click', () => {
+    if (access) location.assign(characterURL);
+  });
   $('studioArtTab').addEventListener('click', () => {
     if (!access) return;
     if (artSession) { window.scrollTo({top:0}); return; }
@@ -941,11 +974,17 @@ function startStudioHome() {
   </script>
 <style>
 #studioArtRoom:focus,#teamOffice:focus{outline:none}
-@media (min-width:721px) and (max-width:920px){
+@media (min-width:721px) and (max-width:1040px){
   .bar:has(#studioArtTab:not([hidden])){grid-template-columns:1fr auto}
   .bar:has(#studioArtTab:not([hidden])) .studio-nav{grid-row:2;grid-column:1/-1;justify-content:center}
 }
-@media(max-width:410px){
+@media(max-width:720px){
+  .studio-nav:has(#studioCharacterTab:not([hidden])) button{min-width:0;min-height:44px;flex:1 1 auto;padding-inline:.2rem}
+}
+@media(max-width:359px){
+  #studioArtTab .artNavSuffix{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@media(max-width:450px){
   .studio-nav:has(#studioArtTab:not([hidden])){gap:.125rem}
   .studio-nav:has(#studioArtTab:not([hidden])) button{padding-inline:.2rem;min-width:0;font-size:clamp(.7rem,3vw,.85rem)}
 }
@@ -962,7 +1001,8 @@ function startStudioHome() {
       <nav class="studio-nav" aria-label="Studio">
         <button type="button" data-studio-category="all" aria-pressed="true"><span lang="zh-Hant">總覽</span><span lang="en">Overview</span></button>
         <button type="button" data-studio-category="research" aria-pressed="false"><span lang="zh-Hant">研究</span><span lang="en">Research</span></button>
-        <button type="button" id="studioArtTab" hidden aria-pressed="false"><span lang="zh-Hant">美術庫</span><span lang="en">Art Library</span></button>
+        <button type="button" id="studioArtTab" hidden aria-pressed="false"><span lang="zh-Hant">美術庫</span><span lang="en">Art<span class="artNavSuffix"> Library</span></span></button>
+        <button type="button" id="studioCharacterTab" hidden><span lang="zh-Hant">人物設定</span><span lang="en">Characters</span></button>
         <button type="button" data-studio-category="play" aria-pressed="false"><span lang="zh-Hant">遊戲</span><span lang="en">Games</span></button>
       </nav>
       <div class="utilities">
