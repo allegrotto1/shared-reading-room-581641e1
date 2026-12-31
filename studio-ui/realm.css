@@ -14,56 +14,62 @@ html:not([data-entry]) #studioHome > .hero { display:none }
   .wordmark .monogram { width:2.125rem; height:2.125rem }
 }
 
-/* The entry screen is independent of the signed-in workspace palette. */
+/* Entry only. The signed-in header and the catalogue have separate styles. */
+#entryExtras { display:none }
 html[data-entry] {
-  --paper:#081a27; --ink:#fcf5e8; --label:#f2f3ed; --muted:#bfced4;
-  --key:#91eddf; --line:#567783; --field:#0b2331;
-  --fail:#ffc0ae; --cta-ink:#06232a; --shade:#051523ba;
-  --cta:linear-gradient(105deg,#b0f2df,#84e6d9 53%,#84d9e9);
+  --paper:#081a27; --ink:#fcf5e8; --muted:#bccacc; --line:#67818a;
+  --key:#afe6d9; --shade:#051523ba; --fail:#ffc0ae;
+  --cta:#a9ded2; --cta-ink:#0a282c;
   --inset:clamp(2rem,5.1vw,7rem);
-  --foot:clamp(1rem,3.5svh,3.5rem);
-  --field-height:3.65rem;
   background:var(--paper); scroll-padding:1rem;
 }
 html[data-entry][data-theme="light"] {
-  --paper:#f5efe6; --ink:#1b2829; --label:#233334; --muted:#4a5a59;
-  --key:#18675f; --line:#859694; --field:#fffcf6de; --shade:#f5efe6c9;
-  --fail:#9e2814; --cta-ink:#fff; --cta:linear-gradient(110deg,#164d4e,#216964);
+  --paper:#f5efe6; --ink:#1b2829; --muted:#465b59; --line:#81928e;
+  --key:#18675f; --shade:#f5efe6c9; --fail:#9e2814;
+  --cta:#214e4d; --cta-ink:#fffdf3;
 }
 [data-entry] body {
   position:relative; isolation:isolate; display:flex; flex-direction:column;
   min-height:100vh; min-height:100svh; overflow-x:clip;
   color:var(--ink); background:var(--paper);
 }
-[data-entry] .masthead { position:static; padding:clamp(1.5rem,4.5svh,4rem) 0 0 }
+[data-entry] .masthead { position:relative; padding:clamp(1.25rem,4svh,3rem) 0 0 }
 [data-entry] .bar {
   display:flex; align-items:center; justify-content:space-between;
   background:none; border:none; backdrop-filter:none;
   width:auto; min-height:0; margin:0 var(--inset); padding:0;
 }
-[data-entry] .studio-nav, [data-entry] .site-footer strong { display:none }
-[data-entry] .wordmark { line-height:1; font-size:clamp(1.55rem,2vw,2.125rem) }
-[data-entry] .wordmark .monogram { width:1.75em; height:1.75em }
-[data-entry] .utilities { color:var(--ink); gap:.75rem }
-[data-entry] .languages { gap:0; padding:2px }
-[data-entry] .utilities :is(.languages,.theme-switch) {
-  border:1px solid var(--line); border-radius:2rem;
-  background:var(--shade); backdrop-filter:blur(12px);
+[data-entry] .studio-nav, [data-entry] .site-footer,
+[data-entry] .languages [aria-pressed="true"] { display:none }
+[data-entry] .wordmark .monogram { width:2.65rem; height:2.65rem }
+[data-entry] .utilities { gap:.3rem }
+[data-entry] .utilities :is(button,summary) {
+  display:grid; place-items:center; min-height:2.75rem; min-width:2.75rem; padding:0;
+  font-size:.9rem; font-weight:500; color:var(--ink); cursor:pointer; border-radius:.3rem;
 }
-[data-entry] .utilities button {
-  color:var(--label); min-height:2.5rem; min-width:2.75rem; border-radius:2rem;
-  font-size:.9375rem; padding:0 .95rem; font-weight:520;
+[data-entry] .utilities :is(button,summary):hover,
+[data-entry] #entryExtras a:hover { background:color-mix(in srgb,var(--key) 12%,transparent) }
+[data-entry] .theme-switch svg { width:1.25rem; height:1.25rem }
+[data-entry] :is(a,button,input,summary):focus-visible { outline:2px solid var(--key); outline-offset:3px }
+[data-entry] #entryExtras { display:block; position:relative }
+#entryExtras summary { list-style:none }
+#entryExtras summary::-webkit-details-marker { display:none }
+#entryExtras .entry-menu {
+  position:absolute; top:calc(100% + .375rem); right:0; padding:.375rem;
+  border-radius:.5rem; border:1px solid var(--line); color:var(--ink);
+  background:var(--paper); box-shadow:0 .5rem 1.75rem #081a271a;
 }
-[data-entry] .utilities button:hover { background-color:color-mix(in srgb,var(--key) 16%,transparent); color:var(--ink) }
-[data-entry] .utilities button[aria-pressed="true"] { background:color-mix(in srgb,var(--key) 20%,transparent); color:var(--ink) }
-[data-entry] .utilities .theme-switch { width:2.875rem; height:2.875rem; color:var(--ink); padding:0 }
-[data-entry] .utilities .theme-switch:hover { background:var(--field) }
-[data-entry] .theme-switch svg { width:1.3rem; height:1.3rem }
-[data-entry] :is(a, button, input):focus-visible { outline:2px solid var(--key); outline-offset:4px }
-[data-entry] .utilities button:focus-visible { outline-color:var(--key) }
+#entryExtras .entry-menu :is(a,button) {
+  display:flex; align-items:center; justify-content:flex-start; gap:.5rem;
+  min-height:2.75rem; width:100%; min-width:9rem; margin:0; padding:0 .875rem;
+  background:none; color:inherit; text-decoration:none; border:0; border-radius:.25rem;
+  font:450 .9375rem/1.3 var(--studio-font); white-space:nowrap;
+}
+#entryExtras .entry-menu button:hover { background:color-mix(in srgb,var(--key) 12%,transparent) }
+
 
 /* Place the centre of the portal over the right-hand side of the viewport. */
-[data-entry] #studioHome { flex:1; display:grid; align-items:center; width:100%; padding:3rem 0 }
+[data-entry] #studioHome { flex:1; display:grid; align-items:center; width:100%; padding:2rem 0 }
 [data-entry] .hero {
   position:absolute; inset:0; z-index:-1; pointer-events:none; min-height:0;
   background:var(--paper); border:0; border-radius:0;
@@ -71,8 +77,8 @@ html[data-entry][data-theme="light"] {
 [data-entry] .hero { container-type:size }
 .realm-view {
   position:absolute; z-index:-2; aspect-ratio:3/2;
-  left:71.5%; top:0; transform:translateX(-50%);
-  width: min(107vw,150vh); width:min(107cqw,150cqh);
+  left:71.5%; top:50%; transform:translate(-50%,-50%);
+  width:min(98vw,138vh); width:min(98cqw,138cqh);
   mask-image:linear-gradient(90deg,transparent,#000 18%,#000 89%,transparent),
              linear-gradient(180deg,transparent,#000 5.5%,#000 90%,transparent);
   mask-composite:intersect;
@@ -86,122 +92,74 @@ html[data-entry][data-theme="light"] {
   background:linear-gradient(90deg,var(--paper) 28%,transparent 50%),
              linear-gradient(0deg,var(--shade),transparent 14%);
 }
-[data-entry][data-theme="light"] .starlight { display:none }
 @media (min-aspect-ratio:9/5) {
-  .realm-view { width:max(66cqw,150cqh) }
+  .realm-view { width:min(89cqw,138cqh) }
 }
 @media (min-width:700px) and (max-aspect-ratio:8/5) {
-  .realm-view { top:50%; transform:translate(-50%,-50%) }
   [data-entry] .hero::before {
     background:linear-gradient(90deg,var(--paper) 30%,transparent 51%),
                linear-gradient(0deg,var(--paper),transparent 20%,transparent 80%,var(--paper));
   }
 }
-.starlight { position:absolute; inset:0; color:#bdebff }
-.starlight i {
-  position:absolute; width:2px; height:2px; border-radius:50%;
-  background:currentColor; opacity:.7; box-shadow:0 0 7px 1px #66dfff99;
-}
-.starlight i:nth-child(1) { left:43%; top:21% }
-.starlight i:nth-child(2) { left:88%; top:23%; animation-delay:-2.1s }
-.starlight i:nth-child(3) { left:60%; top:8%; animation-delay:-3.5s }
-.starlight i:nth-child(4) { left:94%; top:34%; animation-delay:-1.2s }
-.starlight i:nth-child(5) { left:39%; top:33%; animation-delay:-2.8s }
-.starlight i:nth-child(6) { left:49%; top:13%; animation-delay:-.6s }
-.starlight i:nth-child(3n+1)::before, .starlight i:nth-child(3n+1)::after {
-  content:""; position:absolute; inset:-5px 0; border-radius:50%; background:currentColor;
-  transform:scaleX(.45);
-}
-.starlight i:nth-child(3n+1)::after { transform:rotate(90deg) scaleX(.45) }
-
-/* The form remains real text and native, password-manager-friendly controls. */
+/* One visible label per field. Keep the label above filled or autofilled text. */
 [data-entry] .access-panel {
-  display:grid; grid-template-columns:minmax(0,1fr); gap:2rem;
-  margin:0 0 0 clamp(4rem,10.2vw,16rem); width:clamp(21rem,31vw,28.5rem);
-  background:none; padding:0; border:0;
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr); gap:2.6rem;
+  margin:0 0 3rem clamp(4rem,10.6vw,16rem); width:clamp(20rem,29.6vw,26rem);
+  background:none; padding:0; border:0; border-radius:0;
 }
 [data-entry] #accessTitle {
-  font:400 clamp(3.15rem,4.65vw,4.25rem)/1.15 "KingHwa_OldSong","Songti TC",serif;
+  font:400 clamp(2.9rem,4.25vw,3.75rem)/1.2 "KingHwa_OldSong","Songti TC",serif;
   letter-spacing:.092em; white-space:nowrap; color:var(--ink);
-  text-shadow:0 0 .55em #4ac4bc30;
 }
 [data-entry] .realm-english {
-  display:flex; align-items:center; gap:1.1em; margin-top:.5rem;
-  font:460 clamp(.75rem,1vw,.875rem)/1.25 var(--studio-font);
-  color:var(--muted); text-transform:uppercase; letter-spacing:.21em; white-space:nowrap;
+  display:block; margin-top:.58rem; padding-left:.17em;
+  font:440 clamp(.75rem,.9vw,.85rem)/1.25 var(--studio-font);
+  color:var(--muted); text-transform:uppercase; letter-spacing:.255em; white-space:nowrap;
 }
-[data-entry] .realm-english::before {
-  content:""; flex:1; height:1px;
-  background:linear-gradient(90deg,var(--key),color-mix(in srgb,var(--key) 24%,transparent));
+[data-entry] #entryMessage { font-size:1rem; margin-top:1rem; color:var(--fail); font-weight:500 }
+[data-entry] .access-form { grid-area:auto; gap:1.125rem }
+[data-entry] .access-form-controls { display:grid; gap:2.5rem; grid-template-columns:minmax(0,1fr) }
+[data-entry] :is(.mail-field,.password-field) { position:relative; padding-top:1.125rem }
+[data-entry] .access-form label {
+  position:absolute; left:0; bottom:.7rem; z-index:1; margin:0; line-height:1.45;
+  color:var(--muted); font-size:1rem; font-weight:430; transform-origin:left bottom;
+  transform:translateY(-2.16rem) scale(.82); pointer-events:none;
 }
-[data-entry] #entryMessage { font-size:1rem; margin-top:1.1rem; color:var(--fail); font-weight:500 }
-[data-entry] .access-form { grid-area:auto; gap:.625rem }
-[data-entry] .access-form label { font-weight:610; color:var(--label); font-size:1.0625rem; letter-spacing:.02em }
-[data-entry] .access-form label[for="studioPassword"] { margin-top:.875rem }
-[data-entry] .access-form-controls { display:grid; gap:2rem; grid-template-columns:minmax(0,1fr) }
-.mail-field,.password-field { position:relative }
-.field-symbol {
-  position:absolute; top:50%; transform:translateY(-50%); left:1.125rem;
-  color:var(--muted); pointer-events:none;
-}
+[data-entry] .access-form :has(> input:placeholder-shown):not(:focus-within) > label { transform:none }
+[data-entry] .access-form :focus-within > label { color:var(--key) }
 [data-entry] .access-form input {
-  background:var(--field); border:1px solid var(--line); border-radius:.55rem; color:var(--ink);
-  min-height:var(--field-height); padding:.6rem 1rem .6rem 3.25rem; font-size:1.0625rem;
+  background:transparent; border:none; border-radius:0; border-bottom:1px solid var(--line);
+  color:var(--ink); height:3.125rem; padding:.5rem 0; font-size:1.0625rem;
 }
-[data-entry] .access-form #studioPassword { padding-right:3.25rem }
-[data-entry] .access-form input::placeholder { color:var(--muted); opacity:1 }
-[data-entry] .access-form input:focus {
-  outline:none; border-color:var(--key); box-shadow:0 0 0 3px color-mix(in srgb,var(--key) 15%,transparent);
-}
+[data-entry] .access-form #studioPassword { padding-right:3rem }
+[data-entry] .access-form input::placeholder { opacity:0 }
+[data-entry] .access-form input:focus { outline:none; border-color:var(--key); box-shadow:0 1px var(--key) }
 [data-entry] .access-form input[aria-invalid="true"] { border-color:var(--fail) }
-[data-entry] .access-form :focus-within > .field-symbol { color:var(--key) }
-[data-entry] #studioPasswordToggle { color:var(--muted); width:3.25rem }
+[data-entry] #studioPasswordToggle { top:auto; height:3.125rem; color:var(--muted); margin-right:-.5rem }
 [data-entry] #studioPasswordToggle:hover { color:var(--ink) }
 [data-entry] .access-submit {
-  width:100%; gap:1rem; min-height:var(--field-height); border:0; border-radius:.55rem;
-  color:var(--cta-ink); background:var(--cta); font-weight:720; font-size:1.125rem;
-  box-shadow:inset 0 1px 0 #ffffff50,0 8px 32px #37bcac19;
+  width:100%; min-height:3.375rem; border:0; border-radius:.375rem;
+  color:var(--cta-ink); background:var(--cta); font-weight:560; font-size:1.0625rem;
 }
 [data-entry]:lang(zh) .access-submit { letter-spacing:.1em }
-[data-entry] .access-submit::after {
-  content:""; width:1.25rem; height:1.25rem; background:currentColor;
-  clip-path:polygon(0 46%,84% 46%,51% 13%,57% 7%,100% 50%,57% 93%,51% 87%,84% 54%,0 54%);
-}
-[data-entry] .access-submit:disabled::after { display:none }
-[data-entry] .access-submit:active { transform:translateY(1px) }
-[data-entry] .access-actions { position:absolute; bottom:var(--foot); left:var(--inset) }
-[data-entry] .site-footer {
-  margin:0 var(--inset); align-self:end; border:none; padding:0 0 var(--foot); width:auto;
-}
-[data-entry] :is(.access-actions,.site-footer) a {
-  display:inline-flex; gap:.45rem; align-items:center; min-height:2.75rem; padding:0;
-  border:none; background:none; color:var(--muted); font-weight:540; text-decoration:none; font-size:.9375rem;
-}
-[data-entry] .site-footer a { color:var(--ink); padding-left:.35rem; text-shadow:0 0 4px var(--paper) }
-[data-entry] :is(.access-actions,.site-footer) a:hover { text-decoration:underline }
-
+[data-entry] .access-actions:has(#retry[hidden]) { display:none }
 @media (max-width:1050px) {
-  [data-entry] .access-panel { margin-left:5vw }
+  [data-entry] .access-panel { margin-left:6vw }
 }
 @media (min-width:700px) and (max-width:900px) and (min-aspect-ratio:11/10) {
-  [data-entry] .access-panel { margin-left:4.5vw; width:42vw }
-  [data-entry] #accessTitle { font-size:6.3vw }
-  [data-entry] .hero::before { 
-    background:linear-gradient(90deg,var(--paper) 33%,transparent 54%),
-               linear-gradient(0deg,var(--paper),transparent 25%,transparent 75%,var(--paper));
-  }
+  [data-entry] .access-panel { width:39vw }
+  [data-entry] #accessTitle { font-size:5.8vw }
+  [data-entry] .hero::before { background:linear-gradient(90deg,var(--paper) 34%,transparent 55%) }
 }
 @media (max-width:699px), (max-aspect-ratio:11/10) {
   html[data-entry] {
-    --inset:clamp(1rem,5.35vw,3.5rem); --foot:.75rem;
-    --title-size:clamp(2.7rem,13.15vw,3.9rem); --field-height:3.375rem;
-    --sky:clamp(15.75rem,min(47svh,100svh - 25rem - var(--title-size)),42rem);
+    --inset:clamp(1.25rem,8vw,3.5rem);
+    --title-size:clamp(2.25rem,11.4vw,3.65rem);
+    --sky:clamp(13rem,min(49svh,100svh - 21.5rem - var(--title-size)),43rem);
   }
   [data-entry] .masthead { padding-top:max(1rem,env(safe-area-inset-top)) }
-  [data-entry] .wordmark { font-size:clamp(1.125rem,5.12vw,1.5rem) }
-  [data-entry] .wordmark .monogram { width:1.8em; height:1.8em }
-  [data-entry] .utilities { gap:.325rem }
-  [data-entry] .utilities button { padding:0 .55rem; font-size:.875rem; min-height:2.625rem }
+  [data-entry] .wordmark .monogram { width:2.1rem; height:2.1rem }
+  [data-entry] .utilities { gap:0; margin-right:-.65rem }
   [data-entry] .hero { height:var(--sky) }
   .realm-view {
     top:3.55rem; left:50%; transform:translateX(-50%);
@@ -210,46 +168,29 @@ html[data-entry][data-theme="light"] {
   [data-entry] .hero::before {
     background:linear-gradient(180deg,var(--paper) 3.55rem,transparent calc(3.55rem + 4%),transparent 83%,var(--paper) 99%);
   }
-  .starlight i:first-child { left:16%; top:42% }
-  .starlight i:nth-child(3) { left:25%; top:26% }
-  .starlight i:nth-child(5) { left:10%; top:32% }
-  [data-entry] #studioHome { display:block; flex:none; padding:0; margin-top:calc(var(--sky) - 4.3rem) }
-  [data-entry] .access-panel { margin:0 auto; width:min(26rem,100% - 2 * var(--inset)); gap:1.5rem }
-  [data-entry] #accessTitle { font-size:var(--title-size) }
-  [data-entry] .access-form { gap:.45rem }
-  [data-entry] .access-form label[for="studioPassword"] { margin-top:.7rem }
-  [data-entry] .access-form-controls { gap:1.5rem }
-  [data-entry] .site-footer { margin-top:auto; padding-top:.85rem }
-  [data-entry] .site-footer a { color:var(--muted) }
-}
-@media (max-width:370px) {
-  [data-entry] .wordmark { font-size:1rem }
-  [data-entry] .utilities button { padding:0 .25rem; min-width:2.25rem }
-  [data-entry] .wordmark .monogram { width:1.75em; height:1.75em }
-  [data-entry] .utilities .theme-switch { border:0; width:2.75rem; background:none }
+  [data-entry] #studioHome { display:block; flex:none; padding:0 0 1.5rem; margin-top:calc(var(--sky) - 3.75rem) }
+  [data-entry] .access-panel { margin:0 auto; width:min(25rem,100% - 2 * var(--inset)); gap:1.6rem }
+  [data-entry] #accessTitle { font-size:var(--title-size); text-align:center; --start:calc(50% - 3.275em) }
+  [data-entry] .realm-english { text-align:center; margin-top:.4rem; font-size:.72rem }
+  [data-entry] .access-form { gap:.75rem }
+  [data-entry] .access-form-controls { gap:2rem }
 }
 @media (max-height:730px) {
-  html[data-entry] { --foot:.625rem; --field-height:3rem }
-  [data-entry] #studioHome { padding-block:1.25rem }
+  html[data-entry] { --sky:max(12rem,min(46svh,100svh - 20rem)) }
   [data-entry] .access-panel { gap:1rem }
-  [data-entry] .realm-english { margin-top:.25rem }
+  [data-entry] .realm-english { margin-top:.2rem }
   [data-entry] .access-form { gap:.3rem }
-  [data-entry] .access-form-controls { gap:1.25rem }
-  [data-entry] .site-footer { padding-top:.8rem }
-}
-@media (max-width:699px) and (max-height:730px), (max-aspect-ratio:11/10) and (max-height:730px) {
-  html[data-entry] { --sky:max(12.25rem, min(43svh,100svh - 25.5rem)) }
-  [data-entry] #studioHome { padding:0 }
+  [data-entry] .access-form-controls { gap:1.45rem }
+  [data-entry] .access-submit { min-height:3rem }
 }
 @media (min-width:700px) and (max-height:560px) {
-  [data-entry] .masthead { padding-top:.75rem }
-  [data-entry] .wordmark { font-size:1rem }
-  [data-entry] #studioHome { padding-block:.75rem }
-  [data-entry] .access-panel { gap:.8rem }
+  [data-entry] .masthead { padding-top:.5rem }
+  [data-entry] #studioHome { padding-block:.5rem }
+  [data-entry] .wordmark .monogram { width:2rem; height:2rem }
+  [data-entry] .access-panel { margin-bottom:0; gap:.625rem }
   [data-entry] .realm-english { margin-top:.125rem }
-  [data-entry] .access-form-controls { gap:.8rem }
-  [data-entry] .access-form label[for="studioPassword"] { margin-top:.25rem }
-  [data-entry] .realm-view { top:3rem; transform:translateX(-50%); width: min(94cqw,137cqh) }
+  [data-entry] .access-form-controls { gap:1rem }
+  [data-entry] .realm-view { top:3rem; transform:translateX(-50%); width:min(94cqw,137cqh) }
   [data-entry] .hero::before {
     background:linear-gradient(90deg,var(--paper) 31%,transparent 55%),
       linear-gradient(180deg,var(--paper) 3rem,transparent 4.8rem,transparent 81%,var(--paper));
@@ -262,76 +203,54 @@ html[data-entry][data-theme="light"] {
        linear-gradient(0deg,var(--paper),transparent 18%,transparent 83%,var(--paper));
   }
 }
-@media (max-width:370px) and (max-height:600px) {
-  [data-entry] .realm-english { margin-top:.125rem }
-  html[data-entry] { --sky:max(12.25rem,100svh - 26.25rem) }
-  [data-entry] .access-panel { gap:.625rem }
-  [data-entry] .access-form-controls { gap:.875rem }
-  [data-entry] .access-form label[for="studioPassword"] { margin-top:.25rem }
-}
-[data-entry][data-over-ring] #studioHome { cursor:pointer }
-#realmReplay, #realmMotion, #realmMotion .play, #realmMotion[data-paused] .pause { display:none }
-[data-entry] :is(#realmMotion,#realmReplay) {
-  display:grid; place-items:center; width:2.75rem; height:2.75rem;
-  padding:0; margin-right:0; border:1px solid #b1b9c75c; border-radius:50%;
-  background:var(--shade); color:inherit;
-}
-[data-entry] .site-footer { color:var(--ink); gap:.6rem }
-[data-entry] :is(#realmMotion,#realmReplay):hover { background:#71839655 }
-#realmMotion[data-paused] .play { display:block }
-@media (max-width:699px), (max-aspect-ratio:11/10) {
-  [data-entry] .site-footer { color:var(--ink) }
-  [data-entry] :is(#realmMotion,#realmReplay) { background:none }
-}
-@media (prefers-reduced-motion:no-preference) {
-  [data-entry] .realm-view img { animation:realm-fallback 1.5s step-end }
-  [data-entry][data-scene-ready] .realm-view img { animation:none }
-  [data-entry][data-animating] .starlight i { animation-name:realm-spark; animation-duration:4.7s; animation-timing-function:ease-in-out; animation-iteration-count:infinite }
-  [data-entry] input { transition:border-color .2s,box-shadow .2s }
-  [data-entry] .access-submit::after { transition:transform .35s var(--studio-transition) }
-  [data-entry] .access-submit:hover::after { transform:translateX(.28rem) }
-}
-@keyframes realm-fallback { from { opacity:0 } to { opacity:1 } }
 
-@keyframes realm-spark { 0%,100% {opacity:.15} 48% {opacity:1} }
-/* The first paint is empty even while the deferred canvas code is loading.
-   If the script fails, the native page comes back on its own. */
+/* The picture and the native controls are revealed once. No idle animation. */
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
-  html[data-entry]:not([data-scene-ready]) .access-panel:not(:focus-within) :is(.access-intro,.access-form) {
+  [data-entry]:not([data-scene-ready]) :is(.realm-view,.access-panel:not(:focus-within)) {
     animation:realm-fallback 1.5s step-end;
   }
-  [data-entry] [data-projecting] [data-sweep] {
-    --cut:linear-gradient(to right,#000 calc(var(--reveal,0px) - 4px),transparent var(--reveal,0px));
-    -webkit-mask-image:var(--cut);
-    mask-image:var(--cut);
+  [data-entry] [data-projecting]:is(.access-panel,.realm-view) {
+    --beam:0%; --tint:#a0f0ff;
   }
-  [data-projecting] .access-submit[data-sweep] { clip-path:inset(0 max(0px,100% - var(--reveal,0px)) 0 0) }
+  [data-entry][data-theme="light"] [data-projecting] { --tint:#79b5a7 }
+  [data-entry] .realm-view[data-projecting] img,
+  [data-entry] .access-panel[data-projecting] {
+    --cut:linear-gradient(#000 calc(var(--beam) - 22px),transparent var(--beam));
+    -webkit-mask-image:var(--cut); mask-image:var(--cut);
+  }
+  [data-entry] .realm-view[data-projecting] canvas {
+    --cut:linear-gradient(transparent calc(var(--beam) - 18px),#000 var(--beam),transparent calc(var(--beam) + 14%));
+    -webkit-mask-image:var(--cut); mask-image:var(--cut);
+  }
+  [data-entry] [data-projecting]::after {
+    content:""; position:absolute; left:0; width:100%; top:calc(var(--beam) - 8px); height:1px;
+    background:linear-gradient(90deg,transparent,var(--tint),transparent);
+    filter:drop-shadow(0 0 4px var(--tint)); pointer-events:none;
+  }
+  [data-entry] .realm-view[data-projecting]::after { left:24%; width:52%; opacity:.58 }
+  [data-entry] .access-panel[data-projecting]::after { top:calc(var(--beam) - 15px) }
+  [data-entry] .access-form label { transition:transform .14s ease-out }
 }
-#realmMatrix {
-  position:absolute; pointer-events:none; z-index:2; user-select:none;
-  mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 6px),transparent);
-}
-@media (prefers-reduced-motion:reduce),(forced-colors:active) {
-  #realmMatrix { display:none }
-}
-
+@keyframes realm-fallback { from { opacity:0 } to { opacity:1 } }
+#realmLight { visibility:hidden }
+[data-projecting] #realmLight { visibility:visible }
 @media (forced-colors:active) {
   .wordmark .monogram { background:CanvasText !important; forced-color-adjust:none }
-  [data-entry] .access-submit { border:1px solid ButtonText; box-shadow:none }
+  [data-entry] .access-submit { border:1px solid ButtonText }
   [data-entry] .access-form input:focus { outline:2px solid Highlight }
 }
 
+
 /* Jinghua Old Song v2.002, typeset with the original typeface by 特里王.
    The artwork is a sheet of complete phrases, 7em wide, 1.2em per line.
-   Keep all native names, hints and input text. Never hide anything until
-   the same sheet used for the particles has decoded successfully. */
+   Keep native text visible until the sheet decodes. */
 [data-entry] :is(#accessTitle,.access-form label,#entryMessage,.languages button,.access-submit,.access-actions,.skip) {
   font-family:"Studio Geist","KingHwa_OldSong","Songti TC","Noto Serif TC",serif;
 }
 [data-entry]:lang(zh) .access-form label { font-size:1.125rem; letter-spacing:.045em; font-weight:400 }
 [data-entry]:lang(zh) .access-submit { font-size:1.25rem; font-weight:400 }
 [data-entry] [data-reading-language="zh-Hant"] { font-size:1rem; font-weight:400 }
-[data-entry] .access-actions .pdf .reading { font-size:1rem; margin-right:.14em }
+[data-entry] .entry-menu .pdf .reading { font-size:1rem; margin-right:.14em }
 @media screen and (forced-colors:none) {
   @supports (mask-image:linear-gradient(black,white)) and (-webkit-text-fill-color:transparent) and selector(:has(*)) {
     [data-entry][data-song] :is(#accessTitle,[data-reading-language="zh-Hant"],.access-form label span[lang="zh-Hant"],.reading,.skip span[lang="zh-Hant"]),
@@ -342,24 +261,17 @@ html[data-entry][data-theme="light"] {
     [data-entry][data-song] [data-reading-language="zh-Hant"] { --row:-1.2em; --start:calc(50% - 1.02em); --line-width:2.04em }
     [data-entry][data-song] label[for="studioEmail"] { --row:-2.4em; --line-width:4.17em }
     [data-entry][data-song] label[for="studioPassword"] { --row:-3.6em; --line-width:2.06em }
-    [data-entry][data-song] .mail-field { --row:-4.8em; --line-width:6.18em }
-    [data-entry][data-song] .password-field { --row:-6em; --line-width:4.11em }
-    [data-entry][data-song] .access-submit { --row:-7.2em; --line-width:5.44em; --start:calc(50% - 2.72em - 1.125rem) }
+    [data-entry][data-song] .access-submit { --row:-7.2em; --line-width:2.11em; --start:calc(50% - 1.055em) }
     [data-entry][data-song] .access-submit:disabled { --row:-8.4em; --line-width:4.16em; --start:calc(50% - 2.08em) }
     [data-entry][data-song] .reading { --row:-9.6em; --line-width:2.03em }
     [data-entry][data-song] .skip { --row:-10.8em; --line-width:6.16em }
     [data-entry][data-song] :is(#accessTitle,[data-reading-language="zh-Hant"],.access-form label span[lang="zh-Hant"],.reading,.skip span[lang="zh-Hant"])::before,
-    [data-entry][data-song]:lang(zh) .access-submit::before,
-    [data-entry][data-song]:lang(zh) :is(.mail-field,.password-field):has(input:placeholder-shown)::after {
+    [data-entry][data-song]:lang(zh) .access-submit::before {
       content:""; pointer-events:none; position:absolute;
       top:50%; transform:translateY(-50%); left:var(--start,0px); width:var(--line-width); height:1.2em;
       background-color:currentColor;
       -webkit-mask:var(--song-art) 0 var(--row) / 7em 12em no-repeat;
       mask:var(--song-art) 0 var(--row) / 7em 12em no-repeat;
-    }
-    [data-entry][data-song]:lang(zh) .access-form input::placeholder { opacity:0 }
-    [data-entry][data-song]:lang(zh) :is(.mail-field,.password-field)::after {
-      --start:calc(3.25rem + 1px); font-size:1.0625rem; color:var(--muted);
     }
   }
 }
