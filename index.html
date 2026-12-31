@@ -85,7 +85,7 @@ const studioAccess = (() => {
 
   </script>
   <link rel="icon" type="image/png" href="./studio-ui/realm-icon.png?v=portal-1">
-  <link rel="preload" as="font" href="./studio-ui/shoujin/realm.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="./studio-ui/realm-jinghua.svg" type="image/svg+xml" crossorigin>
   <link rel="apple-touch-icon" href="./studio-ui/realm-icon.png?v=portal-1">
   <link rel="stylesheet" href="./studio-ui/tokens.css">
   <link rel="stylesheet" href="./studio-ui/home.css?v=email-login-1">
@@ -1029,8 +1029,8 @@ function startStudioHome() {
   .studio-nav:has(#studioArtTab:not([hidden])) button{padding-inline:.2rem;min-width:0;font-size:clamp(.7rem,3vw,.85rem)}
 }
 </style>
-  <link rel="stylesheet" href="./studio-ui/realm.css?v=beam-4">
-  <script defer src="./studio-ui/realm.js?v=beam-4"></script>
+  <link rel="stylesheet" href="./studio-ui/realm.css?v=jinghua-5">
+  <script defer src="./studio-ui/realm.js?v=jinghua-5"></script>
 </head>
 <body>
   <a class="skip" href="#studioHome" id="skip"><span lang="zh-Hant">跳到主要內容</span><span lang="en">Skip to content</span></a>
@@ -1099,7 +1099,7 @@ function startStudioHome() {
         </form>
         <div class="access-actions">
           <button id="retry" class="text-button" type="button" hidden><span lang="zh-Hant">再試一次</span><span lang="en">Try again</span></button>
-          <a class="pdf" href="./pdf-reader/"><span lang="zh-Hant">閱讀 PDF</span><span lang="en">Read a PDF</span><span aria-hidden="true">↗</span></a>
+          <a class="pdf" href="./pdf-reader/"><span lang="zh-Hant"><span class="reading">閱讀</span> PDF</span><span lang="en">Read a PDF</span><span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </section>

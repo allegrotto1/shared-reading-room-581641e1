@@ -338,10 +338,16 @@
       plate.height=Math.ceil(titleBox.h);
       const pen=plate.getContext('2d');
       if (!pen) return [];
-      pen.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
-      pen.textBaseline='middle';
-      const size=parseFloat(style.fontSize), pitch=size+parseFloat(style.letterSpacing);
-      for (let j=0;j<text.length;j++) pen.fillText(text[j],j*pitch,titleBox.h/2);
+      const size=parseFloat(style.fontSize);
+      if(root.hasAttribute('data-song') && !highContrast.matches) {
+        // First row of the Jinghua sheet, centred exactly like the CSS mask.
+        pen.drawImage(letteringSheet,0,0,700,120,0,titleBox.h/2-size*.6,size*7,size*1.2);
+      } else {
+        pen.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+        pen.textBaseline='middle';
+        const pitch=size+parseFloat(style.letterSpacing);
+        for(let j=0;j<text.length;j++) pen.fillText(text[j],j*pitch,titleBox.h/2);
+      }
       const {width:w,height:h}=plate;
       let alpha;
       try { alpha=pen.getImageData(0,0,w,h).data; } catch { return []; }
@@ -553,7 +559,16 @@
 
     return {start,draw,release,invalidate(){dirty=true;}};
   }
+  // The masks and the light matrix share one typeset master. Static Chinese
+  // phrases remain accessible even when the artwork fails to load.
+  const letteringSheet=new Image();
+  letteringSheet.crossOrigin='anonymous';
+  letteringSheet.src=new URL('realm-jinghua.svg',document.currentScript.src);
   const matrix=entryProjection();
+  letteringSheet.decode().then(()=>{
+    root.setAttribute('data-song','');
+    matrix?.invalidate();
+  }).catch(()=>{});
 
   function launch() {
     matrix?.release();

@@ -1,11 +1,3 @@
-/* Six CJK glyphs from Xuanhe Shoujin Display. See shoujin/ARPHICPL.TXT. */
-@font-face {
-  font-family:"Realm Xuanhe";
-  src:url(./shoujin/realm.woff2) format("woff2");
-  font-weight:600;
-  font-display:swap;
-  unicode-range:U+5883,U+7814,U+4E92,U+52D5,U+65B9,U+6848;
-}
 /* The arch is the home link. Its accessible name stays on the anchor. */
 .wordmark { min-width:2.75rem; min-height:2.75rem }
 .wordmark .monogram {
@@ -129,8 +121,8 @@ html[data-entry][data-theme="light"] {
   background:none; padding:0; border:0;
 }
 [data-entry] #accessTitle {
-  font:600 clamp(3.15rem,4.65vw,4.25rem)/1.15 "Realm Xuanhe","PingFang TC","Microsoft JhengHei",sans-serif;
-  letter-spacing:.055em; white-space:nowrap; color:var(--ink);
+  font:400 clamp(3.15rem,4.65vw,4.25rem)/1.15 "KingHwa_OldSong","Songti TC",serif;
+  letter-spacing:.092em; white-space:nowrap; color:var(--ink);
   text-shadow:0 0 .55em #4ac4bc30;
 }
 [data-entry] .realm-english {
@@ -327,4 +319,47 @@ html[data-entry][data-theme="light"] {
   .wordmark .monogram { background:CanvasText !important; forced-color-adjust:none }
   [data-entry] .access-submit { border:1px solid ButtonText; box-shadow:none }
   [data-entry] .access-form input:focus { outline:2px solid Highlight }
+}
+
+/* Jinghua Old Song v2.002, typeset with the original typeface by 特里王.
+   The artwork is a sheet of complete phrases, 7em wide, 1.2em per line.
+   Keep all native names, hints and input text. Never hide anything until
+   the same sheet used for the particles has decoded successfully. */
+[data-entry] :is(#accessTitle,.access-form label,#entryMessage,.languages button,.access-submit,.access-actions,.skip) {
+  font-family:"Studio Geist","KingHwa_OldSong","Songti TC","Noto Serif TC",serif;
+}
+[data-entry]:lang(zh) .access-form label { font-size:1.125rem; letter-spacing:.045em; font-weight:400 }
+[data-entry]:lang(zh) .access-submit { font-size:1.25rem; font-weight:400 }
+[data-entry] [data-reading-language="zh-Hant"] { font-size:1rem; font-weight:400 }
+[data-entry] .access-actions .pdf .reading { font-size:1rem; margin-right:.14em }
+@media screen and (forced-colors:none) {
+  @supports (mask-image:linear-gradient(black,white)) and (-webkit-text-fill-color:transparent) and selector(:has(*)) {
+    [data-entry][data-song] :is(#accessTitle,[data-reading-language="zh-Hant"],.access-form label span[lang="zh-Hant"],.reading,.skip span[lang="zh-Hant"]),
+    [data-entry][data-song]:lang(zh) .access-submit {
+      position:relative; -webkit-text-fill-color:transparent; text-shadow:none;
+    }
+    [data-entry][data-song] #accessTitle { --row:0em; --line-width:6.55em }
+    [data-entry][data-song] [data-reading-language="zh-Hant"] { --row:-1.2em; --start:calc(50% - 1.02em); --line-width:2.04em }
+    [data-entry][data-song] label[for="studioEmail"] { --row:-2.4em; --line-width:4.17em }
+    [data-entry][data-song] label[for="studioPassword"] { --row:-3.6em; --line-width:2.06em }
+    [data-entry][data-song] .mail-field { --row:-4.8em; --line-width:6.18em }
+    [data-entry][data-song] .password-field { --row:-6em; --line-width:4.11em }
+    [data-entry][data-song] .access-submit { --row:-7.2em; --line-width:5.44em; --start:calc(50% - 2.72em - 1.125rem) }
+    [data-entry][data-song] .access-submit:disabled { --row:-8.4em; --line-width:4.16em; --start:calc(50% - 2.08em) }
+    [data-entry][data-song] .reading { --row:-9.6em; --line-width:2.03em }
+    [data-entry][data-song] .skip { --row:-10.8em; --line-width:6.16em }
+    [data-entry][data-song] :is(#accessTitle,[data-reading-language="zh-Hant"],.access-form label span[lang="zh-Hant"],.reading,.skip span[lang="zh-Hant"])::before,
+    [data-entry][data-song]:lang(zh) .access-submit::before,
+    [data-entry][data-song]:lang(zh) :is(.mail-field,.password-field):has(input:placeholder-shown)::after {
+      content:""; pointer-events:none; position:absolute;
+      top:50%; transform:translateY(-50%); left:var(--start,0px); width:var(--line-width); height:1.2em;
+      background-color:currentColor;
+      -webkit-mask:url(./realm-jinghua.svg) 0 var(--row) / 7em 12em no-repeat;
+      mask:url(./realm-jinghua.svg) 0 var(--row) / 7em 12em no-repeat;
+    }
+    [data-entry][data-song]:lang(zh) .access-form input::placeholder { opacity:0 }
+    [data-entry][data-song]:lang(zh) :is(.mail-field,.password-field)::after {
+      --start:calc(3.25rem + 1px); font-size:1.0625rem; color:var(--muted);
+    }
+  }
 }
