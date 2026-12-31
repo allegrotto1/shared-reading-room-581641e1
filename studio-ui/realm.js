@@ -283,13 +283,25 @@
     canvas.setAttribute('aria-hidden','true');
     canvas.hidden = true;
     const g = canvas.getContext('2d');
-    if (!g || fields.length!==2 || !g.roundRect || !CSS.supports("color", "color-mix(in srgb, black 50%, white)")) return null;
+    if (!g || fields.length!==2 || !g.roundRect ||
+        !(CSS.supports('mask-image','linear-gradient(black,transparent)') ||
+          CSS.supports('-webkit-mask-image','linear-gradient(black,transparent)'))) return null;
+    const parts=[
+      [title,.15,2.27,.29,'type'],
+      [panel.querySelector('.realm-english'),.39,2.58,.05],
+      [form.querySelector('label[for="studioEmail"]'),.76,2.62,.06],
+      [fields[0],.87,3.30,.41,'frame'],
+      [form.querySelector('label[for="studioPassword"]'),1.18,3.04,.06],
+      [fields[1],1.30,3.76,.41,'frame'],
+      [document.getElementById('studioAccessSubmit'),1.97,4.35,.31,'frame']
+    ].map(([el,begin,end,band,kind])=>({el,begin,end,band,kind}));
     panel.append(canvas);
     const highContrast = matchMedia('(forced-colors: active)');
-    let active=false, dirty=true, boxes, titleBox, points, ink, edge, hot;
+    let active=false, dirty=true, titleBox, points, ink, edge, hot;
     const pad=16;
     const observer=new ResizeObserver(()=>{ dirty=true; });
-    for (const el of [panel,title,...fields]) observer.observe(el);
+    observer.observe(panel);
+    for (const {el} of parts) observer.observe(el);
     document.fonts?.addEventListener('loadingdone',()=>{ dirty=true; });
     window.addEventListener('resize',()=>{ dirty=true; },{passive:true});
 
@@ -297,8 +309,10 @@
       if (!active) return;
       active=false;
       panel.removeAttribute('data-projecting');
-      panel.style.removeProperty('--beam');
-      panel.style.removeProperty('--charge');
+      for (const {el} of parts) {
+        el.removeAttribute('data-sweep');
+        el.style.removeProperty('--reveal');
+      }
       canvas.hidden=true;
       canvas.width=canvas.height=1;
       points=null;
@@ -311,6 +325,7 @@
       if (highContrast.matches || form.hidden || form.matches(':focus-within') ||
           form.querySelector('input:not(:placeholder-shown),input[aria-invalid="true"]')) return;
       dirty=active=true;
+      for (const {el} of parts) el.setAttribute('data-sweep','');
       ink=day?'#0d7079':'#75dbff';
       edge=day?'#157574':'#94ffef';
       hot=day?'#095761':'#f2ffff';
@@ -346,11 +361,20 @@
         const r=el.getBoundingClientRect();
         return {x:r.left-left,y:r.top-top,w:r.width,h:r.height};
       }
-      boxes=fields.map(measure);
-      if (!boxes[1].w) { release(); return; }
-      titleBox=measure(title);
+      for(const part of parts) {
+        part.box=measure(part.el);
+        if (part.el.tagName==='LABEL') {
+          // A label occupies the whole row, but its light finishes at the text.
+          const line=document.createRange();
+          line.selectNodeContents(part.el);
+          part.box.textEnd=line.getBoundingClientRect().right-left-part.box.x;
+        }
+      }
+      titleBox=parts[0].box;
+      const lastBox=parts.at(-1).box;
+      if(!lastBox.w) { release(); return; }
       const width=Math.ceil(bounds.width+2*pad);
-      const height=Math.ceil(boxes[1].y+boxes[1].h+pad);
+      const height=Math.ceil(lastBox.y+lastBox.h+pad);
       const ratio=Math.min(2,window.devicePixelRatio || 1);
       canvas.width=Math.ceil(width*ratio);
       canvas.height=Math.ceil(height*ratio);
@@ -377,57 +401,62 @@
       g.roundRect(0,0,w,h,r);
     }
 
-    function lettering(t,strength) {
-      const {x,y,w,h}=titleBox;
-      const front=smooth(t,.18,2.46)*1.36-.18;
-      const settle=smooth(t,2.05,3.68);
-      const build=1-settle;
+    // The spark and DOM mask use one coordinate in CSS pixels. The region to
+    // the left of the spark is the native page, the region to its right is air.
+    function scan(box,front,power) {
+      const {x,y,w,h}=box;
+      const end=box.textEnd ?? w;
+      const a=power*smooth(front,-8,8)*(1-smooth(front,end-3,end+8));
+      if(a<=0)return;
+      const u=x+front,v=y+h*.5;
+      beam(u,v,24,h*.88,a*.61);
+      beam(u,v,2.4,h*.87,a);
+      g.beginPath();
+      segment(u,v-h*.48,u,v+h*.48);
+      stroke(hot,a*.86,1.1);
+      for (const b of [y+1,y+h-1]) {
+        beam(u,b,31,2.2,a);
+        beam(u,b,8,8,a);
+      }
+    }
+
+    function lettering(t,tail,front,power) {
+      const {x,y,h}=titleBox;
       g.save();
       g.translate(x,y);
-      // Oblique rays collapse onto the actual ink, with successive glyphs
-      // acquiring their strokes in order. The live HTML is always readable.
       g.beginPath();
-      for(let i=0;i<points.length;i+=5){
-        const d=points[i];
-        const k=Math.max(0,1-Math.abs(d.u-front)*4.6);
-        const rise=(.14+k)*build*(.22+.78*d.z);
-        segment(d.x,d.y,d.x+9*rise,d.y+26*rise);
-      }
-      stroke(ink,.42*strength,.6);
-      g.fillStyle=hot;
+      g.rect(tail-1,-5,front-tail+1,h+12);
+      g.clip();
+      // Flecks condense into calligraphic strokes inside the moving band only.
       for(const d of points) {
-        const travel=1-smooth(front-d.u,-.35,.12);
-        const spread=(travel*.88+.12)*build;
-        const k=.5+.5*Math.sin(d.phase+t*4);
-        const dx=spread*(d.z*32-9+8*k),dy=spread*(d.z*29-6-6*k);
-        g.globalAlpha=strength*(.15+.7*k)*(.27+.73*d.a)*(.4+.6*build);
-        g.fillRect(d.x+dx,d.y+dy,1.3,1.3);
-      }
-      if(front>0 && front<1) {
-        const f=front*w, s=strength*Math.sin(Math.PI*front);
-        beam(f,h*.5,27,h*.85,s*.68);
-        beam(f,h*.47,1.6,h,s);
-        beam(f,h*.82,43,1.6,s);
+        if(d.x<tail-1||d.x>front)continue;
+        const z=(d.x-tail)/(front-tail);
+        const shimmer=.5+.5*Math.sin(d.phase+t*5);
+        const plume=z*(.38+.62*d.z);
+        const u=d.x+plume*(d.z*18-6+shimmer*5), v=d.y+plume*(d.z*22-9);
+        if(d.z>.78){
+          g.beginPath();
+          segment(d.x,d.y,u+1,v+plume*13);
+          stroke(ink,power*(1-z)*.63,.7);
+        }
+        g.fillStyle=hot;
+        g.globalAlpha=power*(.6+.4*shimmer)*(.36+.64*d.a)*(1-z*z);
+        g.fillRect(u,v,1.55,1.55);
       }
       g.restore();
     }
 
-    function field({x,y,w,h},t) {
-      const power=smooth(t,0,.85)*(1-smooth(t,2.78,3.76));
-      if(power<=0) return;
-      const front=smooth(t,.02,1.97);
-      const solid=smooth(t,1.95,3.66);
-      const depth=1-smooth(t,1.68,3.3);
+    function field({x,y,w,h},t,tail,head,power) {
+      const depth=1-smooth(tail/w,.82,1);
       const r=Math.min(h*.22,9);
       const dx=9*depth,dy=-8*depth;
       const cols=Math.round(w/14), rows=5;
-      const head=(front*1.15-.05)*w;
-      const tail=(solid*1.18-.12)*w;
+
       g.save();
       g.translate(x,y);
       // A narrow rear plane and its connecting ribs give each well depth.
       g.beginPath();
-      g.rect(tail-4,-pad,Math.max(0,head-tail+5),h+pad*2);
+      g.rect(tail-1,-pad,head-tail+1,h+pad*2);
       g.clip();
       for(let i=1;i<=3;i++) {
         g.beginPath();
@@ -487,14 +516,10 @@
       stroke(edge,.24*power,3.5);
       stroke(edge,.91*power,1.1);
       g.restore();
-      const xf=t<1.95?head:tail;
-      if(xf<0||xf>w)return;
-      const a=Math.sin(Math.PI*xf/w)*power;
-      beam(x+xf,y+h*.5,24,h,a*.54);
-      beam(x+xf,y+h*.5,2,h*.92,a);
-      for (const v of [y,y+h]) {
-        beam(x+xf,v,55,2.6,a);
-        beam(x+xf,v,10,10,a);
+      if(head<w) {
+        beam(x+head,y+h*.5,1.8,h*.83,power*.58);
+        beam(x+head,y,13,3,power*.85);
+        beam(x+head,y+h,13,3,power*.85);
       }
     }
 
@@ -503,17 +528,30 @@
       if(form.querySelector('input:not(:placeholder-shown)')) { release(); return; }
       if(dirty) layout();
       if(!active) return;
-      if(t>=4.64) { release(); return; }
-      const strength=smooth(t,.06,.58)*(1-smooth(t,2.65,4.45));
-      panel.style.setProperty('--charge',strength.toFixed(3));
-      panel.style.setProperty('--beam',(136*smooth(t,.18,2.46)-18).toFixed(2)+'%');
+      if(t>=parts.at(-1).end) { release(); return; }
       g.clearRect(0,0,canvas.width,canvas.height);
       g.globalCompositeOperation=day?'source-over':'lighter';
-      lettering(t,strength);
-      field(boxes[0],t-.47);
-      field(boxes[1],t-.83);
+      for(const {el,box,begin,end,band,kind} of parts) {
+        if(t<begin || !el.hasAttribute('data-sweep')) continue;
+        if(t>=end) {
+          el.removeAttribute('data-sweep');
+          el.style.removeProperty('--reveal');
+          continue;
+        }
+        const progress=smooth(t,begin,end);
+        const width=box.w;
+        const head=progress*(width*(1+band)+14);
+        const tail=head-width*band;
+        // Even the antialiased edge of the real element trails the light.
+        el.style.setProperty('--reveal',Math.max(0,tail-1).toFixed(2)+'px');
+        const power=smooth(head,0,26)*(1-smooth(tail,width-10,width+12));
+        if(kind==='type') lettering(t,tail,head,power);
+        if(kind==='frame') field(box,t,tail,head,power);
+        scan(box,tail,power);
+      }
     }
-    return {start,draw,release};
+
+    return {start,draw,release,invalidate(){dirty=true;}};
   }
   const matrix=entryProjection();
 
@@ -528,7 +566,7 @@
       layer.dataset.intro='projection';
     }
     paint();
-    root.setAttribute('data-scene-ready','');
+    if (source.complete || projection || reduce.matches) root.setAttribute('data-scene-ready','');
   }
   function paint() {
     ctx.clearRect(0,0,1536,1024);
@@ -624,6 +662,7 @@
     if (changed) scene();
     toggle.hidden = replay.hidden = !enabled;
     toggle.toggleAttribute('data-paused',paused);
+    matrix?.invalidate();
     const en = root.lang === 'en';
     const label = paused ? (en?'Play animation':'播放動畫') : (en?'Pause animation':'暫停動畫');
     toggle.setAttribute('aria-label',label);
@@ -666,6 +705,7 @@
   replay.addEventListener('click',()=>{ paused=false; sync(); launch(); });
   for (const img of document.querySelectorAll('.realm-view img')) {
     img.addEventListener('load',()=>{ if (img===source && !paused) launch(); });
+    img.addEventListener('error',()=>{ if (img===source) root.setAttribute('data-scene-ready',''); });
   }
   document.addEventListener('visibilitychange',sync);
   reduce.addEventListener('change',sync);

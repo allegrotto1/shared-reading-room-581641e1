@@ -302,40 +302,22 @@ html[data-entry][data-theme="light"] {
 @keyframes realm-fallback { from { opacity:0 } to { opacity:1 } }
 
 @keyframes realm-spark { 0%,100% {opacity:.15} 48% {opacity:1} }
-/* Light on the real type and frames. No text is copied from either input. */
+/* The first paint is empty even while the deferred canvas code is loading.
+   If the script fails, the native page comes back on its own. */
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  html[data-entry]:not([data-scene-ready]) .access-panel:not(:focus-within) :is(.access-intro,.access-form) {
+    animation:realm-fallback 1.5s step-end;
+  }
+  [data-entry] [data-projecting] [data-sweep] {
+    --cut:linear-gradient(to right,#000 calc(var(--reveal,0px) - 4px),transparent var(--reveal,0px));
+    -webkit-mask-image:var(--cut);
+    mask-image:var(--cut);
+  }
+  [data-projecting] .access-submit[data-sweep] { clip-path:inset(0 max(0px,100% - var(--reveal,0px)) 0 0) }
+}
 #realmMatrix {
   position:absolute; pointer-events:none; z-index:2; user-select:none;
   mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 6px),transparent);
-}
-[data-projecting] {
-  --ray:#92e9ff; --spark:#f4ffff; --mist:#6dc9ff;
-  --haze:color-mix(in srgb,var(--mist) calc(var(--charge,0) * 64%),transparent);
-}
-[data-theme="light"] [data-projecting] {
-  --ray:#146876; --spark:#164847; --mist:#52babc;
-}
-[data-projecting] .realm-english { --rest:var(--muted) }
-[data-projecting] .access-form label { --rest:var(--label) }
-[data-projecting] :is(#accessTitle,.realm-english,.access-form label) {
-  --lit:color-mix(in srgb,var(--ray) calc(var(--charge,0) * 100%),var(--rest,var(--ink)));
-  color:var(--lit);
-  text-shadow:0 0 .21em var(--haze);
-}
-@supports (background-clip:text) or (-webkit-background-clip:text) {
-  [data-entry] [data-projecting] :is(#accessTitle,.realm-english,.access-form label) {
-    --accent:color-mix(in srgb,var(--spark) calc(var(--charge,0) * 100%),var(--lit));
-    background-image:linear-gradient(100deg,transparent calc(var(--beam) - 14%),var(--accent) var(--beam),transparent calc(var(--beam) + 14%)),
-      repeating-linear-gradient(0deg,var(--lit) 0 2px,var(--accent) 2px 3px);
-    background-clip:text; -webkit-background-clip:text;
-    color:transparent;
-  }
-}
-[data-entry] [data-projecting] .access-form input::placeholder,
-[data-entry] [data-projecting] :is(.field-symbol,#studioPasswordToggle) {
-  color:color-mix(in srgb,var(--ray) calc(var(--charge,0) * 70%),var(--muted));
-}
-[data-entry] [data-projecting] .access-form input:placeholder-shown:not(:focus) {
-  box-shadow:0 0 14px -6px var(--haze),inset 0 0 18px -9px var(--haze);
 }
 @media (prefers-reduced-motion:reduce),(forced-colors:active) {
   #realmMatrix { display:none }
