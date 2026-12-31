@@ -1,3 +1,5 @@
+@import "./kangxi.css";
+
 a[data-studio-project-home] {
   --project-studio-ink: var(--studio-foreground, #eff3f1);
   --project-studio-surface: var(--studio-surface, #191d21);
@@ -7,7 +9,7 @@ a[data-studio-project-home] {
   display: inline-flex;
   align-items: center;
   gap: .5rem;
-  font-family: var(--studio-font, system-ui, sans-serif);
+  font-family: "Studio Kangxi", var(--studio-font, system-ui, sans-serif);
   text-decoration: none;
 }
 
@@ -103,7 +105,7 @@ body[data-studio-project-entry="gate"] {
   color-scheme: dark;
   background: var(--studio-background, #111315);
   color: var(--studio-foreground, #eff3f1);
-  font-family: var(--studio-font, system-ui, sans-serif);
+  font-family: "Studio Kangxi", var(--studio-font, system-ui, sans-serif);
 }
 
 body[data-studio-project-entry="gate"] main {
@@ -117,7 +119,7 @@ body[data-studio-project-entry="gate"] main {
 
 body[data-studio-project-entry="gate"] h1 {
   color: var(--studio-foreground, #eff3f1);
-  font: 700 clamp(1.55rem, 5vw, 2.25rem)/1.25 var(--studio-font, system-ui, sans-serif);
+  font: 700 clamp(1.55rem, 5vw, 2.25rem)/1.25 "Studio Kangxi", var(--studio-font, system-ui, sans-serif);
   letter-spacing: -.025em;
   text-wrap: balance;
 }

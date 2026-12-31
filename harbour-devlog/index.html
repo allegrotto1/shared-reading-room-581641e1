@@ -1,4 +1,5 @@
-<!doctype html><html lang="zh-HK"><head><meta charset="utf-8"><title>Sam’s Research Studio</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><style>body{font:16px/1.7 system-ui;background:#103137;color:white;padding:6vw}a{color:#f4c898}</style></head><body><p id="status">正在開啟 Studio 項目…</p><a href="../">返回 Studio</a>
+<!doctype html><html lang="zh-HK"><head><meta charset="utf-8"><title>Sam’s Research Studio</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><style>body{font:16px/1.7 system-ui;background:#103137;color:white;padding:6vw}a{color:#f4c898}</style><script type="module" src="../studio-ui/kangxi-views.js"></script>
+</head><body><p id="status">正在開啟 Studio 項目…</p><a href="../">返回 Studio</a>
 <script>
 (async()=>{
 const dir=new URL('./',location.href),base=new URL('../',dir),session='studio-session:'+base.pathname,slot='studio-project:'+dir.pathname,flag=new URLSearchParams(location.hash.slice(1)).get('play'),enc=new TextEncoder();

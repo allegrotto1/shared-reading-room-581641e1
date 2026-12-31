@@ -11,8 +11,8 @@
   --accent: #2f5948;
   --accent-ink: #fff;
   --selected: #e2ebe1;
-  --serif: Georgia, "Noto Serif TC", "Songti TC", PMingLiU, serif;
-  --sans: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --serif: "Studio Kangxi", Georgia, "Noto Serif TC", "Songti TC", PMingLiU, serif;
+  --sans: "Studio Kangxi", system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
 }
 
 :root[data-studio-theme="dark"] {

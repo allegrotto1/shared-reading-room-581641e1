@@ -1,3 +1,5 @@
+@import "./kangxi.css";
+
 @font-face {
   font-family: "Studio Geist";
   src: url("./geist-latin-wght-normal.woff2") format("woff2");
@@ -9,7 +11,8 @@
 
 :root {
   color-scheme: dark;
-  --studio-font: "Studio Geist", "PingFang HK", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --studio-font: var(--studio-default-font);
+  --studio-default-font: "Studio Geist", "PingFang HK", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   --studio-background: #111315;
   --studio-surface: #191d21;
   --studio-foreground: #eff3f1;
@@ -36,3 +39,12 @@
   --studio-raised: #e5ebe2;
   --studio-art: #e1ebe7;
 }
+
+/* Landing page type is independent of all signed-in views and shadow roots. */
+:root:not([data-entry]), #characterFrame, .live-view {
+  --studio-font: "Studio Kangxi", var(--studio-default-font);
+}
+#characterFrame, .live-view { font-family:var(--studio-font) }
+#characterFrame > section { font-family:"Studio Kangxi",-apple-system,system-ui,sans-serif !important }
+#characterFrame > section > h1 { font-family:"Studio Kangxi","Songti TC",serif !important }
+#characterFrame > section :is(input,button) { font-family:inherit }

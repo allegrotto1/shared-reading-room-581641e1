@@ -1,3 +1,5 @@
+@import "./studio-ui/kangxi.css";
+
 /* Project presentation follows unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
 
 :root {
@@ -15,8 +17,8 @@
   --rr-control-border: #7b8378;
   --rr-warm: #faf0e1;
   --rr-caution: #88401e;
-  --rr-sans: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
-  --rr-serif: Georgia, "Noto Serif TC", "Songti TC", PMingLiU, serif;
+  --rr-sans: "Studio Kangxi", system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --rr-serif: "Studio Kangxi", Georgia, "Noto Serif TC", "Songti TC", PMingLiU, serif;
 }
 
 html[data-studio-theme="dark"] {

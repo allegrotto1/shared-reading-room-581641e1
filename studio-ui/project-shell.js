@@ -1,6 +1,8 @@
 (() => {
   const entry = document.currentScript;
-  if (!entry || window.top !== window) return;
+  if (!entry) return;
+  import(new URL('kangxi-views.js', entry.src).href).catch(() => {});
+  if (window.top !== window) return;
 
   const home = new URL("../", entry.src);
   const studioUrl = home.href;

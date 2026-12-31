@@ -3,7 +3,7 @@
   color-scheme: light;
   --ink:#243238; --muted:#58676e; --accent:#14554f; --paper:#f6f7f3;
   --panel:#fff; --line:#d9e1da; --wash:#eaf0ea; --dark:#103c38;
-  font:16px/1.55 system-ui,"Microsoft JhengHei","PingFang TC",sans-serif;
+  font:16px/1.55 "Studio Kangxi",system-ui,"Microsoft JhengHei","PingFang TC",sans-serif;
 }
 * { box-sizing:border-box; }
 body { background:var(--paper); color:var(--ink); margin:0; }
