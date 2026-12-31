@@ -354,8 +354,8 @@ html[data-entry][data-theme="light"] {
       content:""; pointer-events:none; position:absolute;
       top:50%; transform:translateY(-50%); left:var(--start,0px); width:var(--line-width); height:1.2em;
       background-color:currentColor;
-      -webkit-mask:url(./realm-jinghua.svg) 0 var(--row) / 7em 12em no-repeat;
-      mask:url(./realm-jinghua.svg) 0 var(--row) / 7em 12em no-repeat;
+      -webkit-mask:var(--song-art) 0 var(--row) / 7em 12em no-repeat;
+      mask:var(--song-art) 0 var(--row) / 7em 12em no-repeat;
     }
     [data-entry][data-song]:lang(zh) .access-form input::placeholder { opacity:0 }
     [data-entry][data-song]:lang(zh) :is(.mail-field,.password-field)::after {

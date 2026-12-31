@@ -562,13 +562,22 @@
   // The masks and the light matrix share one typeset master. Static Chinese
   // phrases remain accessible even when the artwork fails to load.
   const letteringSheet=new Image();
-  letteringSheet.crossOrigin='anonymous';
-  letteringSheet.src=new URL('realm-jinghua.svg',document.currentScript.src);
+  const sheetURL=new URL('realm-jinghua.svg',document.currentScript.src);
   const matrix=entryProjection();
-  letteringSheet.decode().then(()=>{
+  // Changing the reveal masks can trigger another CSS image request when the
+  // HTTP cache is unavailable. Keep one decoded, self-contained source for
+  // both the particles and the settled text, including on pause and replay.
+  async function prepareLettering() {
+    const response=await fetch(sheetURL);
+    if(!response.ok) return;
+    const art=await response.text();
+    letteringSheet.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art);
+    await letteringSheet.decode();
+    root.style.setProperty('--song-art','url("'+letteringSheet.src+'")');
     root.setAttribute('data-song','');
     matrix?.invalidate();
-  }).catch(()=>{});
+  }
+  prepareLettering().catch(()=>{}); // Native type stays visible on failure.
 
   function launch() {
     matrix?.release();
