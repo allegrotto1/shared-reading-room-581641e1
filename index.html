@@ -188,7 +188,7 @@ function startStudioHome() {
     const back = () => location.assign(new URL('?collection=design',base).href);
     host.addEventListener('cancel', e => {e.preventDefault(); back();});
     host.textContent = pick(['正在開啟人物設定工作室…','Opening Character Studio…']);
-    const module = await import('./studio-ui/character/player.js?v=0915daa120fc5e1e03');
+    const module = await import('./studio-ui/character/player.js?v=b6b48c72d008d5c047');
     if (signal.aborted || token !== generation || auth !== access) return;
     const firstPair = pairing; pairing = '';
     characterSession = module.mount({host,back,initial:firstPair,english:locale()===1,
