@@ -209,26 +209,20 @@ html[data-entry][data-theme="light"] {
   [data-entry]:not([data-scene-ready]) :is(.realm-view,.access-panel:not(:focus-within)) {
     animation:realm-fallback 1.5s step-end;
   }
-  [data-entry] [data-projecting]:is(.access-panel,.realm-view) {
+  [data-entry] [data-projecting].access-panel {
     --beam:0%; --tint:#a0f0ff;
   }
   [data-entry][data-theme="light"] [data-projecting] { --tint:#79b5a7 }
-  [data-entry] .realm-view[data-projecting] img,
   [data-entry] .access-panel[data-projecting] {
     --cut:linear-gradient(#000 calc(var(--beam) - 22px),transparent var(--beam));
     -webkit-mask-image:var(--cut); mask-image:var(--cut);
   }
-  [data-entry] .realm-view[data-projecting] canvas {
-    --cut:linear-gradient(transparent calc(var(--beam) - 18px),#000 var(--beam),transparent calc(var(--beam) + 14%));
-    -webkit-mask-image:var(--cut); mask-image:var(--cut);
-  }
-  [data-entry] [data-projecting]::after {
-    content:""; position:absolute; left:0; width:100%; top:calc(var(--beam) - 8px); height:1px;
+  [data-entry] #realmLight[data-effect="dither"] { image-rendering:pixelated }
+  [data-entry] .access-panel[data-projecting]::after {
+    content:""; position:absolute; left:0; width:100%; top:calc(var(--beam) - 15px); height:1px;
     background:linear-gradient(90deg,transparent,var(--tint),transparent);
     filter:drop-shadow(0 0 4px var(--tint)); pointer-events:none;
   }
-  [data-entry] .realm-view[data-projecting]::after { left:24%; width:52%; opacity:.58 }
-  [data-entry] .access-panel[data-projecting]::after { top:calc(var(--beam) - 15px) }
   [data-entry] .access-form label { transition:transform .14s ease-out }
 }
 @keyframes realm-fallback { from { opacity:0 } to { opacity:1 } }
