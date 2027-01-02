@@ -37,7 +37,7 @@
         const stream=new Blob([zip.slice(start,end)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
         const original=await new Response(stream).arrayBuffer();
         if (original.byteLength!==header.getUint32(pos+22,true)) return;
-        const face=new FontFace('Realm Typewriter',original,{unicodeRange:'U+0020-007E,U+00A0-00FF'});
+        const face=new FontFace('Realm Typewriter',original,{unicodeRange:'U+0020-007E,U+00A0-00FF,U+2019'});
         document.fonts.add(await face.load());
         root.setAttribute('data-typewriter','');
         return;
