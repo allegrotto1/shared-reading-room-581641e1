@@ -19,18 +19,35 @@
     !!form.querySelector('input:not(:placeholder-shown),input[aria-invalid="true"],button[type=submit]:disabled');
   const enabled = () => entry() && !still.matches && CSS.supports('mask-image','linear-gradient(black,transparent)');
 
-  // Native text stays available if the Jinghua lettering sheet cannot load.
-  const letteringSheet = new Image();
-  const sheetURL = new URL('realm-jinghua.svg',document.currentScript.src);
-  async function prepareLettering() {
-    const response = await fetch(sheetURL);
+  // Keep Fuzzimo's original ZIP intact, including its ReadMe. Decode the
+  // single font in memory, without repacking it or writing extracted files.
+  async function loadTypewriter(url) {
+    const response=await fetch(url);
     if (!response.ok) return;
-    letteringSheet.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(await response.text());
-    await letteringSheet.decode();
-    root.style.setProperty('--song-art','url("'+letteringSheet.src+'")');
-    root.setAttribute('data-song','');
+    const zip=await response.arrayBuffer();
+    const header=new DataView(zip);
+    const decoder=new TextDecoder();
+    for (let pos=0; pos+30<=zip.byteLength && header.getUint32(pos,true)===0x04034b50;) {
+      const nameLength=header.getUint16(pos+26,true);
+      const name=decoder.decode(new Uint8Array(zip,pos+30,nameLength));
+      const start=pos+30+nameLength+header.getUint16(pos+28,true);
+      const end=start+header.getUint32(pos+18,true);
+      if (end>zip.byteLength || (header.getUint16(pos+6,true)&9)) return;
+      if (name==='fzm-Old.Typewriter.ttf' && header.getUint16(pos+8,true)===8) {
+        const stream=new Blob([zip.slice(start,end)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        const original=await new Response(stream).arrayBuffer();
+        if (original.byteLength!==header.getUint32(pos+22,true)) return;
+        const face=new FontFace('Realm Typewriter',original,{unicodeRange:'U+0020-007E,U+00A0-00FF'});
+        document.fonts.add(await face.load());
+        root.setAttribute('data-typewriter','');
+        return;
+      }
+      pos=end;
+    }
   }
-  prepareLettering().catch(()=>{});
+  const archive=new URL('entry-type/fzm-Old.Typewriter.ttf.zip',document.currentScript.src);
+  loadTypewriter(archive).catch(()=>{}); // A missing font never blocks sign-in.
+
 
   // Only the local scene enters the canvas. The final frame is the untouched
   // full-resolution image. Both effects release all frame buffers on exit.

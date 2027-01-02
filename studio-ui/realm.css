@@ -108,13 +108,13 @@ html[data-entry][data-theme="light"] {
   background:none; padding:0; border:0; border-radius:0;
 }
 [data-entry] #accessTitle {
-  font:400 clamp(2.9rem,4.25vw,3.75rem)/1.2 "KingHwa_OldSong","Songti TC",serif;
-  letter-spacing:.092em; white-space:nowrap; color:var(--ink);
+  font:400 clamp(3.12rem,4.65vw,4.1rem)/1.2 var(--entry-type);
+  letter-spacing:.14em; white-space:nowrap; color:var(--ink);
 }
 [data-entry] .realm-english {
-  display:block; margin-top:.58rem; padding-left:.17em;
-  font:440 clamp(.75rem,.9vw,.85rem)/1.25 var(--studio-font);
-  color:var(--muted); text-transform:uppercase; letter-spacing:.255em; white-space:nowrap;
+  display:block; margin-top:.4rem; padding-left:.1em;
+  font:400 clamp(1.12rem,1.45vw,1.36rem)/1.28 var(--entry-type);
+  color:var(--muted); letter-spacing:.055em; white-space:nowrap;
 }
 [data-entry] #entryMessage { font-size:1rem; margin-top:1rem; color:var(--fail); font-weight:500 }
 [data-entry] .access-form { grid-area:auto; gap:1.125rem }
@@ -154,7 +154,7 @@ html[data-entry][data-theme="light"] {
 @media (max-width:699px), (max-aspect-ratio:11/10) {
   html[data-entry] {
     --inset:clamp(1.25rem,8vw,3.5rem);
-    --title-size:clamp(2.25rem,11.4vw,3.65rem);
+    --title-size:clamp(2.4rem,12.45vw,4rem);
     --sky:clamp(13rem,min(49svh,100svh - 21.5rem - var(--title-size)),43rem);
   }
   [data-entry] .masthead { padding-top:max(1rem,env(safe-area-inset-top)) }
@@ -170,8 +170,8 @@ html[data-entry][data-theme="light"] {
   }
   [data-entry] #studioHome { display:block; flex:none; padding:0 0 1.5rem; margin-top:calc(var(--sky) - 3.75rem) }
   [data-entry] .access-panel { margin:0 auto; width:min(25rem,100% - 2 * var(--inset)); gap:1.6rem }
-  [data-entry] #accessTitle { font-size:var(--title-size); text-align:center; --start:calc(50% - 3.275em) }
-  [data-entry] .realm-english { text-align:center; margin-top:.4rem; font-size:.72rem }
+  [data-entry] #accessTitle { font-size:var(--title-size); text-align:center; text-indent:.14em }
+  [data-entry] .realm-english { text-align:center; margin-top:.35rem; font-size:clamp(1rem,4.5vw,1.27rem) }
   [data-entry] .access-form { gap:.75rem }
   [data-entry] .access-form-controls { gap:2rem }
 }
@@ -235,37 +235,37 @@ html[data-entry][data-theme="light"] {
 }
 
 
-/* Jinghua Old Song v2.002, typeset with the original typeface by 特里王.
-   The artwork is a sheet of complete phrases, 7em wide, 1.2em per line.
-   Keep native text visible until the sheet decodes. */
-[data-entry] :is(#accessTitle,.access-form label,#entryMessage,.languages button,.access-submit,.access-actions,.skip) {
-  font-family:"Studio Geist","KingHwa_OldSong","Songti TC","Noto Serif TC",serif;
+/* QIJIC Combo by Lingdong Huang, renamed UI subset under SIL OFL 1.1.
+   The two faces are confined to entry. Keep the browser's native text and
+   leave all workspace font stacks, including the signed-in header, alone. */
+@font-face {
+  font-family:"Realm Woodblock";
+  src:url(./entry-type/woodblock.woff2) format("woff2");
+  font-weight:400;
+  font-display:swap;
+  unicode-range:U+3000-303F,U+3400-9FFF;
 }
-[data-entry]:lang(zh) .access-form label { font-size:1.125rem; letter-spacing:.045em; font-weight:400 }
-[data-entry]:lang(zh) .access-submit { font-size:1.25rem; font-weight:400 }
-[data-entry] [data-reading-language="zh-Hant"] { font-size:1rem; font-weight:400 }
-[data-entry] .entry-menu .pdf .reading { font-size:1rem; margin-right:.14em }
-@media screen and (forced-colors:none) {
-  @supports (mask-image:linear-gradient(black,white)) and (-webkit-text-fill-color:transparent) and selector(:has(*)) {
-    [data-entry][data-song] :is(#accessTitle,[data-reading-language="zh-Hant"],.access-form label span[lang="zh-Hant"],.reading,.skip span[lang="zh-Hant"]),
-    [data-entry][data-song]:lang(zh) .access-submit {
-      position:relative; -webkit-text-fill-color:transparent; text-shadow:none;
-    }
-    [data-entry][data-song] #accessTitle { --row:0em; --line-width:6.55em }
-    [data-entry][data-song] [data-reading-language="zh-Hant"] { --row:-1.2em; --start:calc(50% - 1.02em); --line-width:2.04em }
-    [data-entry][data-song] label[for="studioEmail"] { --row:-2.4em; --line-width:4.17em }
-    [data-entry][data-song] label[for="studioPassword"] { --row:-3.6em; --line-width:2.06em }
-    [data-entry][data-song] .access-submit { --row:-7.2em; --line-width:2.11em; --start:calc(50% - 1.055em) }
-    [data-entry][data-song] .access-submit:disabled { --row:-8.4em; --line-width:4.16em; --start:calc(50% - 2.08em) }
-    [data-entry][data-song] .reading { --row:-9.6em; --line-width:2.03em }
-    [data-entry][data-song] .skip { --row:-10.8em; --line-width:6.16em }
-    [data-entry][data-song] :is(#accessTitle,[data-reading-language="zh-Hant"],.access-form label span[lang="zh-Hant"],.reading,.skip span[lang="zh-Hant"])::before,
-    [data-entry][data-song]:lang(zh) .access-submit::before {
-      content:""; pointer-events:none; position:absolute;
-      top:50%; transform:translateY(-50%); left:var(--start,0px); width:var(--line-width); height:1.2em;
-      background-color:currentColor;
-      -webkit-mask:var(--song-art) 0 var(--row) / 7em 12em no-repeat;
-      mask:var(--song-art) 0 var(--row) / 7em 12em no-repeat;
-    }
-  }
+html[data-entry] {
+  --entry-type:"Realm Typewriter","Realm Woodblock","Songti TC","Noto Serif TC","Studio Geist",serif;
 }
+[data-entry] :is(#accessTitle,.realm-english,.access-form label,.access-form input,.access-submit,
+   #entryMessage,.languages button,.skip,#retry, #entryExtras .entry-menu a,#entryExtras .entry-menu button) {
+  font-family:var(--entry-type);
+  font-weight:400;
+  font-synthesis:none;
+}
+[data-entry] .languages button { font-size:1.02rem }
+[data-entry] [data-reading-language="zh-Hant"] { font-size:1.22rem; letter-spacing:.03em }
+[data-entry] #entryExtras .entry-menu :is(a,button) { min-width:10.65rem; font-size:1rem }
+[data-entry]:lang(zh) #entryExtras .entry-menu :is(a,button) { font-size:1.18rem }
+[data-entry] .access-form label { font-size:1.075rem; color:var(--ink) }
+[data-entry]:lang(zh) .access-form label { font-size:1.4rem; line-height:1.15; letter-spacing:.075em }
+[data-entry]:lang(zh) .access-submit { font-size:1.5rem; letter-spacing:.18em; text-indent:.18em }
+[data-entry]:lang(zh) #entryMessage { font-size:1.2rem; letter-spacing:.035em }
+[data-entry] .access-form input { font-size:1.06rem }
+[data-entry] .access-submit { font-size:1.16rem }
+
+@media (max-width:699px) and (max-height:730px) {
+  [data-entry] #studioHome { padding-bottom:.5rem }
+}
+
