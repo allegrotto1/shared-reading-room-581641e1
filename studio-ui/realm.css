@@ -1,4 +1,4 @@
-/* The same home link carries a text credit at entry and the studio mark inside. */
+/* The same home link carries the production signature at entry and the studio mark inside. */
 .wordmark .production { display:none }
 .wordmark { min-width:2.75rem; min-height:2.75rem }
 .wordmark .monogram {
@@ -43,9 +43,16 @@ html[data-entry][data-theme="light"] {
 [data-entry] .studio-nav, [data-entry] .site-footer,
 [data-entry] .languages [aria-pressed="true"] { display:none }
 [data-entry] .wordmark .monogram { display:none }
+[data-entry] .wordmark { gap:.4rem; color:var(--ink) }
+[data-entry] .wordmark::before {
+  content:""; flex:none; width:2.25rem; height:2.25rem;
+  background:currentColor;
+  -webkit-mask:url(./einstein-line.svg) center/contain no-repeat;
+  mask:url(./einstein-line.svg) center/contain no-repeat;
+}
 [data-entry] .wordmark .production {
-  display:block; color:var(--ink); white-space:normal; letter-spacing:0;
-  font:400 clamp(1.125rem,1.5vw,1.375rem)/1.2 var(--entry-type);
+  display:block; white-space:normal; letter-spacing:0;
+  font:400 1.125rem/1.2 var(--entry-type);
 }
 [data-entry] .utilities { gap:.3rem }
 [data-entry] .utilities :is(button,summary) {
@@ -163,7 +170,16 @@ html[data-entry][data-theme="light"] {
     --sky:clamp(13rem,min(49svh,100svh - 21.5rem - var(--title-size)),43rem);
   }
   [data-entry] .masthead { padding-top:max(1rem,env(safe-area-inset-top)) }
-  [data-entry] .wordmark .production { font-size:clamp(.82rem,8.15vw - .82rem,1.125rem) }
+  /* Let the signature borrow the gutters on small phones, keeping 44px controls. */
+  [data-entry] .bar { margin-inline:clamp(.75rem,30vw - 5.25rem,var(--inset)); gap:.5rem }
+  [data-entry] .wordmark { gap:.25rem }
+  [data-entry] .wordmark::before {
+    width:clamp(1.5rem,7vw,1.875rem); height:auto; aspect-ratio:1;
+  }
+  [data-entry] .wordmark .production {
+    font-size:clamp(.875rem,4vw,.96875rem); letter-spacing:-.02em;
+    -webkit-text-stroke:.015em;
+  }
   [data-entry] .utilities { gap:0; margin-right:-.65rem }
   [data-entry] .hero { height:var(--sky) }
   .realm-view {
@@ -233,7 +249,7 @@ html[data-entry][data-theme="light"] {
 #realmLight { visibility:hidden }
 [data-projecting] #realmLight { visibility:visible }
 @media (forced-colors:active) {
-  .wordmark .monogram { background:CanvasText !important; forced-color-adjust:none }
+  [data-entry] .wordmark::before, .wordmark .monogram { background:CanvasText !important; forced-color-adjust:none }
   [data-entry] .access-submit { border:1px solid ButtonText }
   [data-entry] .access-form input:focus { outline:2px solid Highlight }
 }
