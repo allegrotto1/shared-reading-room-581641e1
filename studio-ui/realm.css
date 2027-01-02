@@ -1,13 +1,14 @@
-/* The same home link carries the production signature at entry and the studio mark inside. */
+/* One mark throughout. Only the sign-in page adds the production credit. */
 .wordmark .production { display:none }
 .wordmark { min-width:2.75rem; min-height:2.75rem }
-.wordmark .monogram {
-  display:block; width:2.5rem; height:2.5rem;
-  background:#c2cfe9;
-  -webkit-mask:url(./realm-mark.svg?v=portal-1) center/contain no-repeat;
-  mask:url(./realm-mark.svg?v=portal-1) center/contain no-repeat;
+.wordmark .monogram, [data-entry] .wordmark::before {
+  background:currentColor;
+  -webkit-mask:url(./einstein-line.svg) center/contain no-repeat;
+  mask:url(./einstein-line.svg) center/contain no-repeat;
 }
-[data-theme="light"] .wordmark .monogram { background:#394c6a }
+.wordmark .monogram {
+  display:block; width:2.5rem; height:2.5rem; color:var(--studio-foreground);
+}
 .realm-english { display:none }
 #accessTitle { font-size:1.3rem }
 html:not([data-entry]) #studioHome > .hero { display:none }
@@ -46,9 +47,6 @@ html[data-entry][data-theme="light"] {
 [data-entry] .wordmark { gap:.4rem; color:var(--ink) }
 [data-entry] .wordmark::before {
   content:""; flex:none; width:2.25rem; height:2.25rem;
-  background:currentColor;
-  -webkit-mask:url(./einstein-line.svg) center/contain no-repeat;
-  mask:url(./einstein-line.svg) center/contain no-repeat;
 }
 [data-entry] .wordmark .production {
   display:block; white-space:normal; letter-spacing:0;
